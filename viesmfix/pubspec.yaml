@@ -81,7 +81,13 @@ dependencies:
   
   # Video Embeds
   youtube_player_iframe: ^5.1.2
+  
+  # Streaming & Websockets
+  video_player: ^2.8.2
+  web_socket_channel: 3.0.3
 
+  sqflite: any
+  path: any
 dev_dependencies:
   flutter_test:
     sdk: flutter

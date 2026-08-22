@@ -27,44 +27,18 @@ class SportsRemoteDataSource {
     String subpath,
     Map<String, dynamic> body,
   ) async {
-    dynamic raw;
-    for (final name in functionNames) {
-      try {
-        final response = await supabase.functions.invoke(
-          '$name/$subpath',
-          body: body,
-          headers: {
-            'Authorization': 'Bearer ${Environment.supabaseAnonKey}',
-            'Content-Type': 'application/json',
-          },
-        );
-        raw = response.data;
-        break;
-      } catch (_) {
-        try {
-          final response = await supabase.functions.invoke(
-            name,
-            body: {'path': subpath, ...body},
-            headers: {
-              'Authorization': 'Bearer ${Environment.supabaseAnonKey}',
-              'Content-Type': 'application/json',
-            },
-          );
-          raw = response.data;
-          break;
-        } catch (_) {
-          // try next name
-        }
-      }
-    }
-
-    if (raw == null) throw Exception('Empty response from function');
-    if (raw is Map<String, dynamic>) return raw;
-    if (raw is String && raw.isNotEmpty) {
-      final decoded = jsonDecode(raw);
-      if (decoded is Map<String, dynamic>) return decoded;
-    }
-    throw Exception('Unexpected function result format');
+    final response = await dio.get(
+      '${Environment.backendBaseUrl}/sports/$subpath',
+      queryParameters: body,
+      options: Options(
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      ),
+    );
+    return response.data is Map<String, dynamic>
+        ? response.data
+        : jsonDecode(response.data.toString());
   }
 
   /// Fetch live matches

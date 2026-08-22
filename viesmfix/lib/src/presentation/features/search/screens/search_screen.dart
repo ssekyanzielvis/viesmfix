@@ -20,9 +20,23 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     super.dispose();
   }
 
+  void _showFiltersBottomSheet() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF1E1E2A),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) => const _AdvancedFiltersSheet(),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final searchResults = ref.watch(searchResultsProvider);
+    final currentFilters = ref.watch(searchFiltersProvider);
+    final bool hasFilters = currentFilters.isNotEmpty;
 
     return Scaffold(
       appBar: AppBar(
@@ -30,7 +44,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           controller: _searchController,
           autofocus: true,
           decoration: InputDecoration(
-            hintText: 'Search movies...',
+            hintText: 'Search movies, actors, tags...',
             border: InputBorder.none,
             suffixIcon: _searchController.text.isNotEmpty
                 ? IconButton(
@@ -51,10 +65,42 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             });
           },
         ),
+        actions: [
+          Stack(
+            alignment: Alignment.center,
+            children: [
+              IconButton(
+                icon: const Icon(Icons.tune),
+                tooltip: 'Advanced Filters',
+                onPressed: _showFiltersBottomSheet,
+              ),
+              if (hasFilters)
+                Positioned(
+                  right: 8,
+                  top: 8,
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFF43F5E),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Text(
+                      currentFilters.length.toString(),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
       ),
       body: searchResults.when(
         data: (movies) {
-          if (_searchController.text.isEmpty) {
+          if (_searchController.text.isEmpty && !hasFilters) {
             return Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -66,7 +112,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'Search for movies',
+                    'Search or apply filters',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                 ],
@@ -86,7 +132,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'No movies found',
+                    'No results found',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                 ],
@@ -107,13 +153,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               final movie = movies[index];
               return MovieCard(
                 movie: movie,
-                width: double.infinity,
-                height: double.infinity,
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(
-                      builder: (context) =>
-                          MovieDetailScreen(movieId: movie.id),
+                      builder: (context) => MovieDetailScreen(movieId: movie.id),
                     ),
                   );
                 },
@@ -141,6 +184,263 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _AdvancedFiltersSheet extends ConsumerStatefulWidget {
+  const _AdvancedFiltersSheet();
+
+  @override
+  ConsumerState<_AdvancedFiltersSheet> createState() => _AdvancedFiltersSheetState();
+}
+
+class _AdvancedFiltersSheetState extends ConsumerState<_AdvancedFiltersSheet> {
+  final Map<String, dynamic> _localFilters = {};
+
+  final _actorCtrl = TextEditingController();
+  final _directorCtrl = TextEditingController();
+  final _genreCtrl = TextEditingController();
+  final _yearCtrl = TextEditingController();
+  final _countryCtrl = TextEditingController();
+  final _studioCtrl = TextEditingController();
+
+  double _minRating = 0.0;
+  double _minDuration = 0.0;
+
+  String _sortValue = 'popularity';
+  String? _ageRatingValue;
+  String? _subTypeValue;
+
+  @override
+  void initState() {
+    super.initState();
+    final current = ref.read(searchFiltersProvider);
+    _localFilters.addAll(current);
+
+    _actorCtrl.text = _localFilters['actor'] ?? '';
+    _directorCtrl.text = _localFilters['director'] ?? '';
+    _genreCtrl.text = _localFilters['genre'] ?? '';
+    _yearCtrl.text = _localFilters['release_year']?.toString() ?? '';
+    _countryCtrl.text = _localFilters['country'] ?? '';
+    _studioCtrl.text = _localFilters['studio'] ?? '';
+    
+    _minRating = (_localFilters['min_rating'] as num?)?.toDouble() ?? 0.0;
+    _minDuration = (_localFilters['duration_min'] as num?)?.toDouble() ?? 0.0;
+
+    _sortValue = _localFilters['sort_by'] ?? 'popularity';
+    _ageRatingValue = _localFilters['age_rating'];
+    _subTypeValue = _localFilters['subscription_type'];
+  }
+
+  void _applyFilters() {
+    if (_actorCtrl.text.isNotEmpty) _localFilters['actor'] = _actorCtrl.text;
+    else _localFilters.remove('actor');
+
+    if (_directorCtrl.text.isNotEmpty) _localFilters['director'] = _directorCtrl.text;
+    else _localFilters.remove('director');
+
+    if (_genreCtrl.text.isNotEmpty) _localFilters['genre'] = _genreCtrl.text;
+    else _localFilters.remove('genre');
+
+    if (_yearCtrl.text.isNotEmpty) _localFilters['release_year'] = int.tryParse(_yearCtrl.text);
+    else _localFilters.remove('release_year');
+
+    if (_countryCtrl.text.isNotEmpty) _localFilters['country'] = _countryCtrl.text;
+    else _localFilters.remove('country');
+
+    if (_studioCtrl.text.isNotEmpty) _localFilters['studio'] = _studioCtrl.text;
+    else _localFilters.remove('studio');
+
+    if (_minRating > 0) _localFilters['min_rating'] = _minRating;
+    else _localFilters.remove('min_rating');
+
+    if (_minDuration > 0) _localFilters['duration_min'] = _minDuration.toInt();
+    else _localFilters.remove('duration_min');
+
+    _localFilters['sort_by'] = _sortValue;
+    
+    if (_ageRatingValue != null && _ageRatingValue!.isNotEmpty) _localFilters['age_rating'] = _ageRatingValue;
+    else _localFilters.remove('age_rating');
+
+    if (_subTypeValue != null && _subTypeValue!.isNotEmpty) _localFilters['subscription_type'] = _subTypeValue;
+    else _localFilters.remove('subscription_type');
+
+    ref.read(searchFiltersProvider.notifier).state = Map.from(_localFilters);
+    Navigator.pop(context);
+  }
+
+  void _clearFilters() {
+    ref.read(searchFiltersProvider.notifier).state = {};
+    Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+        left: 24,
+        right: 24,
+        top: 24,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text('Advanced Filters', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white)),
+              IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context)),
+            ],
+          ),
+          const SizedBox(height: 16),
+          
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  DropdownButtonFormField<String>(
+                    decoration: const InputDecoration(labelText: 'Sort By'),
+                    dropdownColor: const Color(0xFF1E1E2A),
+                    value: _sortValue,
+                    items: const [
+                      DropdownMenuItem(value: 'popularity', child: Text('Popularity')),
+                      DropdownMenuItem(value: 'trending', child: Text('Trending')),
+                      DropdownMenuItem(value: 'latest', child: Text('Latest (Release Date)')),
+                      DropdownMenuItem(value: 'highest_rated', child: Text('Highest Rated')),
+                      DropdownMenuItem(value: 'most_viewed', child: Text('Most Viewed')),
+                      DropdownMenuItem(value: 'recently_added', child: Text('Recently Added')),
+                    ],
+                    onChanged: (val) {
+                      if (val != null) setState(() => _sortValue = val);
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: DropdownButtonFormField<String?>(
+                          decoration: const InputDecoration(labelText: 'Age Rating'),
+                          dropdownColor: const Color(0xFF1E1E2A),
+                          value: _ageRatingValue,
+                          items: const [
+                            DropdownMenuItem(value: null, child: Text('Any')),
+                            DropdownMenuItem(value: 'G', child: Text('G (General)')),
+                            DropdownMenuItem(value: 'PG', child: Text('PG')),
+                            DropdownMenuItem(value: 'PG-13', child: Text('PG-13')),
+                            DropdownMenuItem(value: 'R', child: Text('R (Restricted)')),
+                            DropdownMenuItem(value: 'NC-17', child: Text('NC-17')),
+                          ],
+                          onChanged: (val) => setState(() => _ageRatingValue = val),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: DropdownButtonFormField<String?>(
+                          decoration: const InputDecoration(labelText: 'Subscription'),
+                          dropdownColor: const Color(0xFF1E1E2A),
+                          value: _subTypeValue,
+                          items: const [
+                            DropdownMenuItem(value: null, child: Text('Any')),
+                            DropdownMenuItem(value: 'free', child: Text('Free')),
+                            DropdownMenuItem(value: 'premium', child: Text('Premium')),
+                            DropdownMenuItem(value: 'purchased', child: Text('Purchased')),
+                          ],
+                          onChanged: (val) => setState(() => _subTypeValue = val),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _genreCtrl,
+                    decoration: const InputDecoration(labelText: 'Genre (e.g., Action, Comedy)'),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _actorCtrl,
+                    decoration: const InputDecoration(labelText: 'Actor Name'),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _directorCtrl,
+                    decoration: const InputDecoration(labelText: 'Director Name'),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _yearCtrl,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(labelText: 'Release Year'),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: TextField(
+                          controller: _countryCtrl,
+                          decoration: const InputDecoration(labelText: 'Country'),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _studioCtrl,
+                    decoration: const InputDecoration(labelText: 'Studio / Network'),
+                  ),
+                  const SizedBox(height: 24),
+                  
+                  Text('Minimum Rating: ${_minRating.toStringAsFixed(1)}', style: const TextStyle(color: Colors.white70)),
+                  Slider(
+                    value: _minRating,
+                    min: 0,
+                    max: 10,
+                    divisions: 20,
+                    activeColor: const Color(0xFFF43F5E),
+                    onChanged: (val) => setState(() => _minRating = val),
+                  ),
+
+                  Text('Minimum Duration: ${_minDuration.toInt()} mins', style: const TextStyle(color: Colors.white70)),
+                  Slider(
+                    value: _minDuration,
+                    min: 0,
+                    max: 240,
+                    divisions: 24,
+                    activeColor: const Color(0xFFF43F5E),
+                    onChanged: (val) => setState(() => _minDuration = val),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 24),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: _clearFilters,
+                  child: const Text('Clear'),
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFF43F5E)),
+                  onPressed: _applyFilters,
+                  child: const Text('Apply'),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
+        ],
       ),
     );
   }

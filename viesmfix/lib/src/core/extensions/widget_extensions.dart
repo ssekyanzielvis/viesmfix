@@ -239,7 +239,7 @@ extension WidgetExtensions on Widget {
   }
 }
 
-/// Extensions for List<Widget>
+/// Extensions for `List<Widget>`
 extension WidgetListExtensions on List<Widget> {
   /// Wraps list in a Column
   Widget column({

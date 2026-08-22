@@ -164,7 +164,7 @@ class _SportsSettingsScreenState extends ConsumerState<SportsSettingsScreen> {
                           league.logo!,
                           width: 32,
                           height: 32,
-                          errorBuilder: (_, __, ___) =>
+                          errorBuilder: (_, _, _) =>
                               const Icon(Icons.sports),
                         )
                       : const Icon(Icons.sports),
@@ -274,7 +274,7 @@ class _SportsSettingsScreenState extends ConsumerState<SportsSettingsScreen> {
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
-            value: _selectedRegion,
+            initialValue: _selectedRegion,
             decoration: const InputDecoration(
               border: OutlineInputBorder(),
               labelText: 'Region',

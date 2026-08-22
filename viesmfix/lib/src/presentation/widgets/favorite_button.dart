@@ -56,7 +56,7 @@ class FavoriteBadge extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
-          color: Colors.red.withOpacity(0.9),
+          color: Colors.red.withValues(alpha: 0.9),
           shape: BoxShape.circle,
         ),
         child: const Icon(Icons.favorite, size: 16, color: Colors.white),

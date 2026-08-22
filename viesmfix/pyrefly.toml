@@ -1,0 +1,11 @@
+[pyrefly]
+python_interpreter = "c:\\Users\\ANY\\Desktop\\Stream\\viesmfix\\viesmfix\\backend\\venv\\Scripts\\python.exe"
+site_package_path = [
+  "c:\\Users\\ANY\\Desktop\\Stream\\viesmfix\\viesmfix\\backend\\venv\\Lib\\site-packages",
+  "c:\\Python314\\DLLs",
+  "c:\\Python314\\Lib",
+  "c:\\Python314"
+]
+search_path = [
+  "c:\\Users\\ANY\\Desktop\\Stream\\viesmfix\\viesmfix\\backend"
+]

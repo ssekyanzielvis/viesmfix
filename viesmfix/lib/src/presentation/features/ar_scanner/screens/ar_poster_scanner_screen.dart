@@ -51,20 +51,20 @@ class _ARPosterScannerScreenState extends ConsumerState<ARPosterScannerScreen> {
                   Icon(
                     Icons.camera_alt,
                     size: 100,
-                    color: Colors.white.withOpacity(0.3),
+                    color: Colors.white.withValues(alpha: 0.3),
                   ),
                   const SizedBox(height: 16),
                   Text(
                     'Camera View',
                     style: theme.textTheme.titleLarge?.copyWith(
-                      color: Colors.white.withOpacity(0.5),
+                      color: Colors.white.withValues(alpha: 0.5),
                     ),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     'Point at a movie poster to scan',
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      color: Colors.white.withOpacity(0.5),
+                      color: Colors.white.withValues(alpha: 0.5),
                     ),
                   ),
                 ],
@@ -115,7 +115,7 @@ class _ARPosterScannerScreenState extends ConsumerState<ARPosterScannerScreen> {
               left: 20,
               right: 20,
               child: Card(
-                color: Colors.black.withOpacity(0.7),
+                color: Colors.black.withValues(alpha: 0.7),
                 child: Padding(
                   padding: const EdgeInsets.all(20),
                   child: Column(
@@ -231,7 +231,7 @@ class _ARPosterScannerScreenState extends ConsumerState<ARPosterScannerScreen> {
               gradient: LinearGradient(
                 colors: [
                   Colors.transparent,
-                  Colors.blue.withOpacity(0.8),
+                  Colors.blue.withValues(alpha: 0.8),
                   Colors.transparent,
                 ],
               ),
@@ -249,7 +249,7 @@ class _ARPosterScannerScreenState extends ConsumerState<ARPosterScannerScreen> {
 
   Widget _buildDetectionCard(ThemeData theme) {
     return Card(
-      color: Colors.black.withOpacity(0.9),
+      color: Colors.black.withValues(alpha: 0.9),
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(

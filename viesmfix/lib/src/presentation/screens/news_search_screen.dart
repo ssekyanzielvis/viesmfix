@@ -1,3 +1,4 @@
+// ignore_for_file: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/entities/news_article_entity.dart';
@@ -214,7 +215,7 @@ class _NewsSearchScreenState extends ConsumerState<NewsSearchScreen> {
                 );
                 if (date != null) {
                   setState(() => _fromDate = date);
-                  Navigator.pop(context);
+                  if (context.mounted) Navigator.pop(context);
                 }
               },
             ),
@@ -231,7 +232,7 @@ class _NewsSearchScreenState extends ConsumerState<NewsSearchScreen> {
                 );
                 if (date != null) {
                   setState(() => _toDate = date);
-                  Navigator.pop(context);
+                  if (context.mounted) Navigator.pop(context);
                 }
               },
             ),
@@ -281,10 +282,12 @@ class _NewsSearchScreenState extends ConsumerState<NewsSearchScreen> {
 
   String _buildFilterText() {
     final filters = <String>[];
-    if (_fromDate != null)
+    if (_fromDate != null) {
       filters.add('From: ${_fromDate!.toString().split(' ')[0]}');
-    if (_toDate != null)
+    }
+    if (_toDate != null) {
       filters.add('To: ${_toDate!.toString().split(' ')[0]}');
+    }
     if (_sortBy != 'publishedAt') filters.add('Sort: $_sortBy');
     return filters.join(' • ');
   }

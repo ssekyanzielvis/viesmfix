@@ -1,10 +1,14 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/utils/validation_utils.dart';
 import '../../../widgets/custom_button.dart';
 import '../../../widgets/custom_text_field.dart';
+import '../../profile/widgets/avatar_editor.dart';
+import 'package:go_router/go_router.dart';
 import '../providers/auth_provider.dart';
+import '../../../../core/router/app_router.dart';
 
 class SignupScreen extends ConsumerStatefulWidget {
   const SignupScreen({super.key});
@@ -19,6 +23,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
+  File? _selectedAvatar;
   bool _isLoading = false;
 
   @override
@@ -42,11 +47,12 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             email: _emailController.text.trim(),
             password: _passwordController.text,
             username: _usernameController.text.trim(),
+            avatarFile: _selectedAvatar,
           );
 
       if (mounted) {
         context.showSuccessSnackBar('Account created successfully!');
-        Navigator.pop(context);
+        GoRouter.of(context).go('/');
       }
     } catch (e) {
       if (mounted) {
@@ -67,7 +73,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
 
       if (mounted) {
         context.showSuccessSnackBar('Account created with Google');
-        Navigator.pop(context);
+        GoRouter.of(context).go('/');
       }
     } catch (e) {
       if (mounted) {
@@ -104,7 +110,20 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   'Create an account to save your favorite movies',
                   style: context.textTheme.bodyLarge,
                 ),
-                const SizedBox(height: 32),
+                const SizedBox(height: 24),
+                
+                // Avatar Editor
+                Center(
+                  child: AvatarEditor(
+                    size: 100,
+                    onImageSelected: (file) {
+                      setState(() {
+                        _selectedAvatar = file;
+                      });
+                    },
+                  ),
+                ),
+                const SizedBox(height: 24),
 
                 // Username field
                 CustomTextField(
@@ -226,6 +245,22 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   'By creating an account, you agree to our Terms of Service and Privacy Policy',
                   style: context.textTheme.bodySmall,
                   textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                
+                // Login Link
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      'Already have an account?',
+                      style: context.textTheme.bodyMedium,
+                    ),
+                    TextButton(
+                      onPressed: () => GoRouter.of(context).push(AppRoutes.login),
+                      child: const Text('Sign In'),
+                    ),
+                  ],
                 ),
               ],
             ),

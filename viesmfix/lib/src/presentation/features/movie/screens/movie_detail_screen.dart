@@ -3,62 +3,261 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:go_router/go_router.dart';
+import 'package:share_plus/share_plus.dart';
+import 'dart:ui';
 import '../../../../domain/entities/movie_entity.dart';
-import '../../../../core/constants/environment.dart';
+import '../../../../core/utils/image_utils.dart';
 import '../../../../services/api/tmdb_service.dart';
+import '../../../../services/api/backend_api_service.dart';
 import '../../../providers/movie_providers.dart';
 import '../../../utils/responsive.dart';
+import '../../../../core/themes/colors.dart';
+import '../../../../core/constants/environment.dart';
+import '../../auth/providers/auth_provider.dart';
+import '../../auth/widgets/auth_prompt_sheet.dart';
+import 'movie_player_screen.dart';
 
-class MovieDetailScreen extends ConsumerWidget {
+class MovieDetailScreen extends ConsumerStatefulWidget {
   final int movieId;
-
   const MovieDetailScreen({super.key, required this.movieId});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final movieDetail = ref.watch(movieDetailsProvider(movieId));
-    final tmdbService = TMDBService();
+  ConsumerState<MovieDetailScreen> createState() => _MovieDetailScreenState();
+}
+
+class _MovieDetailScreenState extends ConsumerState<MovieDetailScreen> {
+  final BackendApiService _api = BackendApiService.instance;
+  
+  bool _isFavorite = false;
+  bool _isWatchLater = false;
+  int _userRating = 0;
+  
+  final TextEditingController _commentController = TextEditingController();
+  final List<Map<String, dynamic>> _mockComments = [
+    {
+      'id': 1, 'user': 'John Doe', 'content': 'This movie was absolutely mind-blowing!', 'likes': 12, 'loves': 5, 'laughs': 0, 'dislikes': 0,
+    },
+    {
+      'id': 2, 'user': 'Jane Smith', 'content': 'The cinematography was great, but the pacing felt a bit slow in the second act.', 'likes': 8, 'loves': 1, 'laughs': 0, 'dislikes': 2,
+    }
+  ];
+
+  @override
+  void dispose() {
+    _commentController.dispose();
+    super.dispose();
+  }
+
+  void _toggleFavorite() {
+    setState(() => _isFavorite = !_isFavorite);
+    _api.toggleFavorite(widget.movieId);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_isFavorite ? 'Added to Favorites' : 'Removed from Favorites')));
+  }
+
+  void _toggleWatchLater() {
+    setState(() => _isWatchLater = !_isWatchLater);
+    _api.toggleWatchLater(widget.movieId);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_isWatchLater ? 'Added to Watch Later' : 'Removed from Watch Later')));
+  }
+
+  void _shareMovie(String title) {
+    Share.share('Check out this amazing movie: $title!\n\nWatch it now on ViesMFix.');
+  }
+
+  void _showRatingDialog() {
+    showDialog(
+      context: context,
+      builder: (context) {
+        int tempRating = _userRating;
+        return StatefulBuilder(
+          builder: (context, setStateDialog) {
+            return AlertDialog(
+              backgroundColor: darkSurface,
+              title: const Text('Rate this Movie', style: TextStyle(color: Colors.white)),
+              content: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(5, (index) {
+                  return IconButton(
+                    icon: Icon(
+                      index < tempRating ? Icons.star : Icons.star_border,
+                      color: accentGold,
+                      size: 36,
+                    ),
+                    onPressed: () => setStateDialog(() => tempRating = index + 1),
+                  );
+                }),
+              ),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(backgroundColor: primaryPurple),
+                  onPressed: () {
+                    setState(() => _userRating = tempRating);
+                    _api.rateMovie(widget.movieId, tempRating);
+                    Navigator.pop(context);
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Rating saved!')));
+                  },
+                  child: const Text('Submit', style: TextStyle(color: Colors.white)),
+                )
+              ],
+            );
+          }
+        );
+      }
+    );
+  }
+
+  void _showReportDialog() {
+    String reason = 'spam';
+    showDialog(
+      context: context,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setStateDialog) {
+            return AlertDialog(
+              backgroundColor: darkSurface,
+              title: const Text('Report Content', style: TextStyle(color: Colors.white)),
+              content: DropdownButtonFormField<String>(
+                value: reason,
+                dropdownColor: darkSurfaceVariant,
+                style: const TextStyle(color: Colors.white),
+                decoration: const InputDecoration(filled: true, fillColor: darkSurfaceVariant),
+                items: const [
+                  DropdownMenuItem(value: 'spam', child: Text('Spam or misleading')),
+                  DropdownMenuItem(value: 'inappropriate', child: Text('Inappropriate content')),
+                  DropdownMenuItem(value: 'copyright', child: Text('Copyright violation')),
+                  DropdownMenuItem(value: 'playback', child: Text('Playback issues')),
+                ],
+                onChanged: (v) => setStateDialog(() => reason = v!),
+              ),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(backgroundColor: errorRed),
+                  onPressed: () {
+                    _api.reportContent(widget.movieId, reason);
+                    Navigator.pop(context);
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Report submitted. Our team will review this.')));
+                  },
+                  child: const Text('Report', style: TextStyle(color: Colors.white)),
+                )
+              ],
+            );
+          }
+        );
+      }
+    );
+  }
+
+  void _postComment() {
+    if (_commentController.text.trim().isEmpty) return;
+    
+    final content = _commentController.text.trim();
+    _api.postComment(widget.movieId, content);
+    
+    setState(() {
+      _mockComments.insert(0, {
+        'id': DateTime.now().millisecondsSinceEpoch,
+        'user': 'You',
+        'content': content,
+        'likes': 0, 'loves': 0, 'laughs': 0, 'dislikes': 0,
+      });
+      _commentController.clear();
+    });
+    FocusScope.of(context).unfocus();
+  }
+
+  void _reactToComment(int index, String reactionType) {
+    final comment = _mockComments[index];
+    _api.reactToComment(comment['id'], reactionType);
+    
+    setState(() {
+      String key = '${reactionType}s';
+      comment[key] = (comment[key] as int) + 1;
+    });
+  }
+
+  void _showDownloadOptions() {
+    final isAuthenticated = ref.read(authStateProvider).isAuthenticated;
+    if (!isAuthenticated) {
+      AuthPromptSheet.show(context);
+      return;
+    }
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: darkSurface,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (context) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Padding(
+                padding: EdgeInsets.all(24.0),
+                child: Text('Select Download Quality', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+              ),
+              _buildDownloadTile(Icons.sd, '480p (Standard)', '~800 MB', '480p'),
+              _buildDownloadTile(Icons.hd, '720p (High)', '~1.5 GB', '720p'),
+              _buildDownloadTile(Icons.four_k, '1080p (FHD)', '~3.2 GB', '1080p'),
+              const SizedBox(height: 16),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildDownloadTile(IconData icon, String title, String subtitle, String quality) {
+    return ListTile(
+      leading: Icon(icon, color: primaryPurpleLight),
+      title: Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+      subtitle: Text(subtitle, style: const TextStyle(color: Colors.white54)),
+      trailing: const Icon(Icons.download, color: Colors.white38),
+      onTap: () {
+        _api.startDownload(widget.movieId, quality);
+        Navigator.pop(context);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Downloading $quality...')));
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final movieDetail = ref.watch(movieDetailsProvider(widget.movieId));
 
     return Scaffold(
       body: movieDetail.when(
         data: (movie) {
-          final backdropUrl = tmdbService.getImageUrl(
-            movie.backdropPath,
-            size: Environment.imageSizes['backdrop']!,
-          );
-          final posterUrl = tmdbService.getImageUrl(
-            movie.posterPath,
-            size: Environment.imageSizes['poster']!,
-          );
+          final backdropUrl = ImageUtils.getBackdropUrl(movie.backdropPath, highQuality: true);
+          final posterUrl = ImageUtils.getPosterUrl(movie.posterPath);
 
           return CustomScrollView(
             slivers: [
-              // App Bar with Backdrop
               SliverAppBar(
-                expandedHeight: Responsive.appBarExpandedHeight(context),
+                expandedHeight: 450,
                 pinned: true,
+                backgroundColor: darkBackground,
+                elevation: 0,
                 flexibleSpace: FlexibleSpaceBar(
                   background: Stack(
                     fit: StackFit.expand,
                     children: [
                       if (backdropUrl.isNotEmpty)
-                        CachedNetworkImage(
-                          imageUrl: backdropUrl,
-                          fit: BoxFit.cover,
-                        )
+                        CachedNetworkImage(imageUrl: backdropUrl, fit: BoxFit.cover, alignment: Alignment.topCenter)
                       else
-                        Container(color: Colors.grey[900]),
-
-                      // Gradient overlay
+                        Container(color: darkSurfaceVariant),
+                      
+                      // Dark gradient overlay
                       Container(
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
+                            begin: Alignment.topCenter, end: Alignment.bottomCenter,
                             colors: [
                               Colors.transparent,
-                              Theme.of(context).scaffoldBackgroundColor,
+                              darkBackground.withValues(alpha: 0.5),
+                              darkBackground,
                             ],
+                            stops: const [0.3, 0.7, 1.0],
                           ),
                         ),
                       ),
@@ -67,389 +266,271 @@ class MovieDetailScreen extends ConsumerWidget {
                 ),
               ),
 
-              // Movie Details
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Title and Poster Row
+                      // Header Row
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Poster
                           if (posterUrl.isNotEmpty)
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(8),
-                              child: CachedNetworkImage(
-                                imageUrl: posterUrl,
-                                width: Responsive.posterWidth(context),
-                                height: Responsive.posterHeight(context),
-                                fit: BoxFit.cover,
-                              ),
-                            )
-                          else
                             Container(
-                              width: Responsive.posterWidth(context),
-                              height: Responsive.posterHeight(context),
                               decoration: BoxDecoration(
-                                color: Colors.grey[900],
-                                borderRadius: BorderRadius.circular(8),
+                                borderRadius: BorderRadius.circular(16),
+                                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.5), blurRadius: 16, offset: const Offset(0, 8))],
                               ),
-                              child: const Icon(Icons.movie, size: 48),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(16),
+                                child: CachedNetworkImage(imageUrl: posterUrl, width: 140, height: 210, fit: BoxFit.cover),
+                              ),
                             ),
-
-                          const SizedBox(width: 16),
-
-                          // Title and Info
+                          const SizedBox(width: 24),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  movie.title,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .headlineSmall
-                                      ?.copyWith(fontWeight: FontWeight.bold),
-                                ),
-                                const SizedBox(height: 8),
-
-                                // Rating
-                                if (movie.voteAverage != null)
-                                  Row(
-                                    children: [
-                                      const Icon(
-                                        Icons.star,
-                                        color: Colors.amber,
-                                        size: 20,
-                                      ),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        '${movie.voteAverage!.toStringAsFixed(1)}/10',
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .bodyMedium
-                                            ?.copyWith(
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Text(
-                                        '(${movie.voteCount ?? 0} votes)',
-                                        style: Theme.of(
-                                          context,
-                                        ).textTheme.bodySmall,
-                                      ),
-                                    ],
+                                  movie.title, 
+                                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: -0.5,
                                   ),
-
-                                const SizedBox(height: 8),
-
-                                // Release Date & Runtime
-                                if (movie.releaseDate != null ||
-                                    movie.runtime != null)
-                                  Wrap(
-                                    spacing: 8,
-                                    children: [
-                                      if (movie.releaseDate != null)
-                                        Chip(
-                                          label: Text(movie.releaseDate!),
-                                          visualDensity: VisualDensity.compact,
-                                        ),
-                                      if (movie.runtime != null)
-                                        Chip(
-                                          label: Text('${movie.runtime} min'),
-                                          visualDensity: VisualDensity.compact,
-                                        ),
+                                ),
+                                const SizedBox(height: 12),
+                                
+                                // Ratings & Badges
+                                Row(
+                                  children: [
+                                    if (movie.voteAverage != null) ...[
+                                      const Icon(Icons.star, color: accentGold, size: 20),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        '${movie.voteAverage!.toStringAsFixed(1)}', 
+                                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                                      ),
                                     ],
+                                    const SizedBox(width: 16),
+                                    _buildBadge('4K Ultra HD'),
+                                    const SizedBox(width: 8),
+                                    _buildBadge('Dolby Atmos'),
+                                  ],
+                                ),
+                                const SizedBox(height: 16),
+                                
+                                // Genres
+                                if (movie.genres.isNotEmpty)
+                                  Wrap(
+                                    spacing: 8, runSpacing: 8,
+                                    children: movie.genres.map((genre) => Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                      decoration: BoxDecoration(
+                                        color: primaryPurple.withValues(alpha: 0.15),
+                                        border: Border.all(color: primaryPurple.withValues(alpha: 0.3)),
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      child: Text(genre.name, style: const TextStyle(color: primaryPurpleLight, fontSize: 12, fontWeight: FontWeight.bold)),
+                                    )).toList(),
                                   ),
                               ],
                             ),
                           ),
                         ],
                       ),
+                      const SizedBox(height: 32),
 
+                      // Actions: Watch Now
+                      Row(
+                        children: [
+                          Expanded(
+                            child: InkWell(
+                              onTap: () {
+                                final isAuthenticated = ref.read(authStateProvider).isAuthenticated;
+                                if (!isAuthenticated) {
+                                  AuthPromptSheet.show(context);
+                                  return;
+                                }
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(builder: (context) => MoviePlayerScreen(movieId: movie.id, title: movie.title)),
+                                );
+                              },
+                              borderRadius: BorderRadius.circular(16),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(vertical: 16),
+                                decoration: BoxDecoration(
+                                  gradient: const LinearGradient(colors: [primaryPurple, primaryPurpleLight]),
+                                  borderRadius: BorderRadius.circular(16),
+                                  boxShadow: [BoxShadow(color: primaryPurple.withValues(alpha: 0.3), blurRadius: 12, offset: const Offset(0, 4))],
+                                ),
+                                child: const Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(Icons.play_arrow_rounded, color: Colors.white, size: 32),
+                                    SizedBox(width: 8),
+                                    Text('Watch Now', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                       const SizedBox(height: 24),
 
-                      // Genres
-                      if (movie.genres.isNotEmpty)
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: movie.genres.map((genre) {
-                            return Chip(
-                              label: Text(genre.name),
-                              backgroundColor: Theme.of(
-                                context,
-                              ).colorScheme.primary.withOpacity(0.2),
-                            );
-                          }).toList(),
-                        ),
-
-                      const SizedBox(height: 24),
-
-                      // Tagline
-                      if (movie.tagline != null && movie.tagline!.isNotEmpty)
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '"${movie.tagline}"',
-                              style: Theme.of(context).textTheme.titleMedium
-                                  ?.copyWith(
-                                    fontStyle: FontStyle.italic,
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.primary,
-                                  ),
+                      // Glassmorphic Action Bar
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: BackdropFilter(
+                          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.05),
+                              border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+                              borderRadius: BorderRadius.circular(16),
                             ),
-                            const SizedBox(height: 16),
-                          ],
-                        ),
-
-                      // Overview
-                      if (movie.overview != null && movie.overview!.isNotEmpty)
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Overview',
-                              style: Theme.of(context).textTheme.titleLarge
-                                  ?.copyWith(fontWeight: FontWeight.bold),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              movie.overview!,
-                              style: Theme.of(context).textTheme.bodyMedium,
-                            ),
-                          ],
-                        ),
-
-                      const SizedBox(height: 24),
-
-                      // Cast
-                      if (movie.cast.isNotEmpty)
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Cast',
-                              style: Theme.of(context).textTheme.titleLarge
-                                  ?.copyWith(fontWeight: FontWeight.bold),
-                            ),
-                            const SizedBox(height: 12),
-                            // Actions: Watch Now + Trailer
-                            Wrap(
-                              spacing: 12,
-                              runSpacing: 8,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                               children: [
-                                ElevatedButton.icon(
-                                  onPressed: () {
-                                    final region =
-                                        Environment.defaultLanguage.contains(
-                                          '-',
-                                        )
-                                        ? Environment.defaultLanguage
-                                              .split('-')
-                                              .last
-                                        : 'US';
-                                    context.pushNamed(
-                                      'where-to-watch',
-                                      pathParameters: {
-                                        'id': movie.id.toString(),
-                                      },
-                                      queryParameters: {'country': region},
-                                    );
-                                  },
-                                  style: ElevatedButton.styleFrom(
-                                    minimumSize: Size(
-                                      Responsive.buttonMinWidth(context),
-                                      Responsive.buttonHeight(context),
-                                    ),
-                                  ),
-                                  icon: const Icon(Icons.tv),
-                                  label: const Text('Where to Watch'),
-                                ),
-                                ElevatedButton.icon(
-                                  onPressed: () =>
-                                      _showWatchOptions(context, movie),
-                                  style: ElevatedButton.styleFrom(
-                                    minimumSize: Size(
-                                      Responsive.buttonMinWidth(context),
-                                      Responsive.buttonHeight(context),
-                                    ),
-                                  ),
-                                  icon: const Icon(Icons.play_circle_fill),
-                                  label: const Text('Watch Now'),
-                                ),
-                                if (_findYoutubeTrailerKey(movie) != null)
-                                  ElevatedButton.icon(
-                                    onPressed: () => _openTrailer(movie),
-                                    style: ElevatedButton.styleFrom(
-                                      minimumSize: Size(
-                                        Responsive.buttonMinWidth(context),
-                                        Responsive.buttonHeight(context),
-                                      ),
-                                    ),
-                                    icon: const Icon(Icons.ondemand_video),
-                                    label: const Text('Watch Trailer'),
-                                  ),
+                                _buildActionBtn(Icons.favorite, _isFavorite ? errorRed : Colors.white, _isFavorite ? 'Favorited' : 'Favorite', _toggleFavorite),
+                                _buildActionBtn(Icons.watch_later, _isWatchLater ? primaryPurpleLight : Colors.white, _isWatchLater ? 'Saved' : 'Watch Later', _toggleWatchLater),
+                                _buildActionBtn(Icons.download, Colors.white, 'Download', _showDownloadOptions),
+                                _buildActionBtn(Icons.star, _userRating > 0 ? accentGold : Colors.white, 'Rate', _showRatingDialog),
+                                _buildActionBtn(Icons.share, Colors.white, 'Share', () => _shareMovie(movie.title)),
                               ],
                             ),
-                            const SizedBox(height: 12),
-                            SizedBox(
-                              height: Responsive.castListHeight(context),
-                              child: ListView.separated(
-                                scrollDirection: Axis.horizontal,
-                                itemCount: movie.cast.take(10).length,
-                                separatorBuilder: (context, index) =>
-                                    const SizedBox(width: 12),
-                                itemBuilder: (context, index) {
-                                  final castMember = movie.cast[index];
-                                  final profileUrl = tmdbService.getImageUrl(
-                                    castMember.profilePath,
-                                    size: Environment.imageSizes['profile']!,
-                                  );
-
-                                  return SizedBox(
-                                    width: 80,
-                                    child: Column(
-                                      children: [
-                                        CircleAvatar(
-                                          radius: 40,
-                                          backgroundImage: profileUrl.isNotEmpty
-                                              ? CachedNetworkImageProvider(
-                                                  profileUrl,
-                                                )
-                                              : null,
-                                          child: profileUrl.isEmpty
-                                              ? const Icon(
-                                                  Icons.person,
-                                                  size: 40,
-                                                )
-                                              : null,
-                                        ),
-                                        const SizedBox(height: 8),
-                                        Text(
-                                          castMember.name,
-                                          style: Theme.of(
-                                            context,
-                                          ).textTheme.labelSmall,
-                                          maxLines: 2,
-                                          textAlign: TextAlign.center,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                        if (castMember.character != null)
-                                          Text(
-                                            castMember.character!,
-                                            style: Theme.of(context)
-                                                .textTheme
-                                                .labelSmall
-                                                ?.copyWith(
-                                                  color: Theme.of(context)
-                                                      .colorScheme
-                                                      .onSurfaceVariant,
-                                                ),
-                                            maxLines: 1,
-                                            textAlign: TextAlign.center,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                      ],
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
+                      ),
+                      const SizedBox(height: 32),
 
-                      const SizedBox(height: 24),
+                      // Overview
+                      if (movie.overview != null && movie.overview!.isNotEmpty) ...[
+                        const Text('Overview', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                        const SizedBox(height: 12),
+                        Text(
+                          movie.overview!, 
+                          style: const TextStyle(fontSize: 15, height: 1.6, color: Colors.white70),
+                        ),
+                        const SizedBox(height: 32),
+                      ],
 
-                      // Similar Movies
-                      if (movie.similar.isNotEmpty)
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Similar Movies',
-                              style: Theme.of(context).textTheme.titleLarge
-                                  ?.copyWith(fontWeight: FontWeight.bold),
-                            ),
-                            const SizedBox(height: 12),
-                            SizedBox(
-                              height: Responsive.similarListHeight(context),
-                              child: ListView.separated(
-                                scrollDirection: Axis.horizontal,
-                                itemCount: movie.similar.take(10).length,
-                                separatorBuilder: (context, index) =>
-                                    const SizedBox(width: 12),
-                                itemBuilder: (context, index) {
-                                  final similarMovie = movie.similar[index];
-                                  final similarPosterUrl = tmdbService
-                                      .getImageUrl(
-                                        similarMovie.posterPath,
-                                        size: Environment.imageSizes['poster']!,
-                                      );
-
-                                  return GestureDetector(
-                                    onTap: () {
-                                      Navigator.of(context).push(
-                                        MaterialPageRoute(
-                                          builder: (context) =>
-                                              MovieDetailScreen(
-                                                movieId: similarMovie.id,
-                                              ),
-                                        ),
-                                      );
-                                    },
-                                    child: SizedBox(
-                                      width: 120,
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          ClipRRect(
-                                            borderRadius: BorderRadius.circular(
-                                              8,
-                                            ),
-                                            child: similarPosterUrl.isNotEmpty
-                                                ? CachedNetworkImage(
-                                                    imageUrl: similarPosterUrl,
-                                                    width: 120,
-                                                    height: 160,
-                                                    fit: BoxFit.cover,
-                                                  )
-                                                : Container(
-                                                    width: 120,
-                                                    height: 160,
-                                                    color: Colors.grey[900],
-                                                    child: const Icon(
-                                                      Icons.movie,
-                                                    ),
-                                                  ),
-                                          ),
-                                          const SizedBox(height: 4),
-                                          Text(
-                                            similarMovie.title,
-                                            style: Theme.of(
-                                              context,
-                                            ).textTheme.labelSmall,
-                                            maxLines: 2,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                        ],
+                      // Cast
+                      if (movie.cast.isNotEmpty) ...[
+                        const Text('Cast', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                        const SizedBox(height: 16),
+                        SizedBox(
+                          height: 140,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            itemCount: movie.cast.take(10).length,
+                            separatorBuilder: (context, index) => const SizedBox(width: 16),
+                            itemBuilder: (context, index) {
+                              final castMember = movie.cast[index];
+                              final profileUrl = TMDBService().getImageUrl(castMember.profilePath, size: Environment.imageSizes['profile']!);
+                              return SizedBox(
+                                width: 90,
+                                child: Column(
+                                  children: [
+                                    Container(
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.3), blurRadius: 8)],
+                                      ),
+                                      child: CircleAvatar(
+                                        radius: 42,
+                                        backgroundImage: profileUrl.isNotEmpty ? CachedNetworkImageProvider(profileUrl) : null,
+                                        backgroundColor: darkSurfaceVariant,
+                                        child: profileUrl.isEmpty ? const Icon(Icons.person, size: 40, color: Colors.white54) : null,
                                       ),
                                     ),
-                                  );
-                                },
+                                    const SizedBox(height: 12),
+                                    Text(
+                                      castMember.name, 
+                                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600), 
+                                      maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                        const SizedBox(height: 32),
+                      ],
+                      
+                      // Comments
+                      const Text('Comments', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          const CircleAvatar(backgroundColor: primaryPurple, child: Icon(Icons.person, color: Colors.white)),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: TextField(
+                              controller: _commentController,
+                              style: const TextStyle(color: Colors.white),
+                              decoration: InputDecoration(
+                                hintText: 'Add a comment...',
+                                hintStyle: const TextStyle(color: Colors.white54),
+                                filled: true,
+                                fillColor: darkSurface,
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
                               ),
                             ),
-                          ],
-                        ),
+                          ),
+                          const SizedBox(width: 12),
+                          InkWell(
+                            onTap: _postComment,
+                            borderRadius: BorderRadius.circular(24),
+                            child: Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: const BoxDecoration(shape: BoxShape.circle, color: primaryPurple),
+                              child: const Icon(Icons.send, color: Colors.white, size: 20),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 32),
 
-                      const SizedBox(height: 24),
+                      ListView.separated(
+                        physics: const NeverScrollableScrollPhysics(),
+                        shrinkWrap: true,
+                        itemCount: _mockComments.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 24),
+                        itemBuilder: (context, index) {
+                          final comment = _mockComments[index];
+                          return Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              CircleAvatar(backgroundColor: darkSurfaceVariant, child: Text(comment['user'][0], style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(comment['user'], style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.bold, fontSize: 14)),
+                                    const SizedBox(height: 6),
+                                    Text(comment['content'], style: const TextStyle(color: Colors.white, height: 1.4)),
+                                    const SizedBox(height: 12),
+                                    Row(
+                                      children: [
+                                        _buildReactionBtn(index, 'like', '👍', comment['likes']),
+                                        const SizedBox(width: 8),
+                                        _buildReactionBtn(index, 'love', '❤️', comment['loves']),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              )
+                            ],
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 48),
                     ],
                   ),
                 ),
@@ -457,226 +538,60 @@ class MovieDetailScreen extends ConsumerWidget {
             ],
           );
         },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stack) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.error_outline, size: 48, color: Colors.red),
-                const SizedBox(height: 16),
-                Text(
-                  'Error loading movie details',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  error.toString(),
-                  style: Theme.of(context).textTheme.bodySmall,
-                  textAlign: TextAlign.center,
-                ),
-              ],
-            ),
-          ),
+        loading: () => const Center(child: CircularProgressIndicator(color: primaryPurple)),
+        error: (error, stack) => Center(child: Text(error.toString(), style: const TextStyle(color: errorRed))),
+      ),
+    );
+  }
+
+  Widget _buildBadge(String text) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        border: Border.all(color: Colors.white30),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Text(text, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white70)),
+    );
+  }
+
+  Widget _buildActionBtn(IconData icon, Color color, String label, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: Column(
+          children: [
+            Icon(icon, color: color, size: 28),
+            const SizedBox(height: 6),
+            Text(label, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600)),
+          ],
         ),
       ),
     );
   }
-}
 
-String? _findYoutubeTrailerKey(MovieDetailEntity movie) {
-  final results = movie.videos;
-  for (final v in results) {
-    final isYoutube = v.site.toLowerCase() == 'youtube';
-    final isTrailerLike =
-        v.type.toLowerCase() == 'trailer' || v.type.toLowerCase() == 'teaser';
-    if (isYoutube && isTrailerLike && v.key.isNotEmpty) {
-      return v.key;
-    }
+  Widget _buildReactionBtn(int index, String type, String emoji, int count) {
+    return InkWell(
+      onTap: () => _reactToComment(index, type),
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: darkSurface,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(
+          children: [
+            Text(emoji, style: const TextStyle(fontSize: 14)),
+            if (count > 0) ...[
+              const SizedBox(width: 6),
+              Text(count.toString(), style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.bold)),
+            ]
+          ],
+        ),
+      ),
+    );
   }
-  // Fallback: first YouTube video
-  for (final v in results) {
-    if (v.site.toLowerCase() == 'youtube' && v.key.isNotEmpty) {
-      return v.key;
-    }
-  }
-  return null;
-}
-
-Future<void> _openTrailer(MovieDetailEntity movie) async {
-  final key = _findYoutubeTrailerKey(movie);
-  if (key == null) return;
-  final uri = Uri.parse('https://www.youtube.com/watch?v=$key');
-  if (await canLaunchUrl(uri)) {
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
-  }
-}
-
-Future<void> _showWatchOptions(
-  BuildContext context,
-  MovieDetailEntity movie,
-) async {
-  final title = movie.title;
-  // Optional: include release year to refine search
-  final year = (movie.releaseDate != null && movie.releaseDate!.length >= 4)
-      ? movie.releaseDate!.substring(0, 4)
-      : null;
-
-  await showModalBottomSheet(
-    context: context,
-    builder: (context) {
-      final tmdb = TMDBService();
-      final region = Environment.defaultLanguage.contains('-')
-          ? Environment.defaultLanguage.split('-').last
-          : 'US';
-      return FutureBuilder<Map<String, dynamic>>(
-        future: tmdb.getWatchProviders(movie.id),
-        builder: (context, snapshot) {
-          final results = snapshot.data != null
-              ? (snapshot.data!['results'] as Map<String, dynamic>?)
-              : null;
-          final regionData = results != null
-              ? (results[region] ??
-                    results['US'] ??
-                    (results.isNotEmpty ? results.values.first : null))
-              : null;
-
-          List<dynamic> collectProviders(dynamic rd) {
-            if (rd is Map<String, dynamic>) {
-              final lists = <List<dynamic>>[];
-              for (final key in ['flatrate', 'ads', 'free', 'rent', 'buy']) {
-                final v = rd[key];
-                if (v is List<dynamic>) lists.add(v);
-              }
-              return lists.expand((e) => e).toList();
-            }
-            return const [];
-          }
-
-          final providers = collectProviders(regionData);
-          final justWatchLink = (regionData is Map<String, dynamic>)
-              ? (regionData['link'] as String?)
-              : null;
-
-          String buildSearchUrl(String providerName) {
-            final query = year != null ? '$title $year' : title;
-            return 'https://www.google.com/search?q=' +
-                Uri.encodeComponent('watch $query on $providerName');
-          }
-
-          return SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Watch "$title"',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  if (snapshot.connectionState == ConnectionState.waiting)
-                    const Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(16),
-                        child: CircularProgressIndicator(),
-                      ),
-                    )
-                  else if (providers.isNotEmpty) ...[
-                    Text(
-                      'Available via:',
-                      style: Theme.of(context).textTheme.bodyMedium,
-                    ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: providers.map((p) {
-                        final name = (p is Map<String, dynamic>)
-                            ? (p['provider_name'] as String?) ?? 'Provider'
-                            : 'Provider';
-                        final url = justWatchLink ?? buildSearchUrl(name);
-                        return OutlinedButton.icon(
-                          onPressed: () async {
-                            final uri = Uri.parse(url);
-                            if (await canLaunchUrl(uri)) {
-                              await launchUrl(
-                                uri,
-                                mode: LaunchMode.externalApplication,
-                              );
-                            }
-                            if (context.mounted) Navigator.pop(context);
-                          },
-                          icon: const Icon(Icons.open_in_new),
-                          label: Text(name),
-                        );
-                      }).toList(),
-                    ),
-                    if (justWatchLink != null) ...[
-                      const SizedBox(height: 12),
-                      OutlinedButton.icon(
-                        onPressed: () async {
-                          final uri = Uri.parse(justWatchLink);
-                          if (await canLaunchUrl(uri)) {
-                            await launchUrl(
-                              uri,
-                              mode: LaunchMode.externalApplication,
-                            );
-                          }
-                          if (context.mounted) Navigator.pop(context);
-                        },
-                        icon: const Icon(Icons.tv),
-                        label: const Text('Open on JustWatch'),
-                      ),
-                    ],
-                  ] else ...[
-                    Text(
-                      'Couldn\'t find availability. Try searching:',
-                      style: Theme.of(context).textTheme.bodyMedium,
-                    ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children:
-                          [
-                            'Netflix',
-                            'Prime Video',
-                            'Disney+',
-                            'Hulu',
-                            'Max',
-                            'Apple TV',
-                            'JustWatch',
-                            'Google',
-                          ].map((name) {
-                            final url = buildSearchUrl(name);
-                            return OutlinedButton.icon(
-                              onPressed: () async {
-                                final uri = Uri.parse(url);
-                                if (await canLaunchUrl(uri)) {
-                                  await launchUrl(
-                                    uri,
-                                    mode: LaunchMode.externalApplication,
-                                  );
-                                }
-                                if (context.mounted) Navigator.pop(context);
-                              },
-                              icon: const Icon(Icons.open_in_new),
-                              label: Text(name),
-                            );
-                          }).toList(),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          );
-        },
-      );
-    },
-  );
 }

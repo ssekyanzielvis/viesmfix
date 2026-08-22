@@ -38,13 +38,16 @@ final movieDetailsProvider = FutureProvider.family<MovieDetailEntity, int>((
 
 // Search Results Provider
 final searchQueryProvider = StateProvider<String>((ref) => '');
+final searchFiltersProvider = StateProvider<Map<String, dynamic>>((ref) => {});
 
 final searchResultsProvider = FutureProvider<List<MovieEntity>>((ref) async {
   final query = ref.watch(searchQueryProvider);
-  if (query.isEmpty) return [];
+  final filters = ref.watch(searchFiltersProvider);
+  
+  if (query.isEmpty && filters.isEmpty) return [];
 
   final repository = ref.watch(movieRepositoryProvider);
-  return repository.searchMovies(query);
+  return repository.searchMovies(query: query, filters: filters);
 });
 
 // Genres Provider

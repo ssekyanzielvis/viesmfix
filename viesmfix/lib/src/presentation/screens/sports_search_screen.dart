@@ -14,7 +14,7 @@ class SportsSearchScreen extends ConsumerStatefulWidget {
 
 class _SportsSearchScreenState extends ConsumerState<SportsSearchScreen> {
   final TextEditingController _searchController = TextEditingController();
-  Set<SportType> _selectedSports = {};
+  final Set<SportType> _selectedSports = {};
   EventStatus? _selectedStatus;
   bool _showFilters = false;
 
@@ -148,7 +148,7 @@ class _SportsSearchScreenState extends ConsumerState<SportsSearchScreen> {
                             });
                           },
                         );
-                      }).toList(),
+                      }),
                     ],
                   ),
                   const SizedBox(height: 16),
@@ -339,7 +339,7 @@ class _SearchResultCard extends ConsumerWidget {
                             match.homeTeamLogo!,
                             height: 32,
                             width: 32,
-                            errorBuilder: (_, __, ___) =>
+                            errorBuilder: (_, _, _) =>
                                 const Icon(Icons.shield, size: 32),
                           ),
                         const SizedBox(height: 4),
@@ -375,7 +375,7 @@ class _SearchResultCard extends ConsumerWidget {
                             match.awayTeamLogo!,
                             height: 32,
                             width: 32,
-                            errorBuilder: (_, __, ___) =>
+                            errorBuilder: (_, _, _) =>
                                 const Icon(Icons.shield, size: 32),
                           ),
                         const SizedBox(height: 4),

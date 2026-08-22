@@ -1,0 +1,39 @@
+version: '3.8'
+
+services:
+  web:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://postgres:postgres@db:5432/postgres
+      - REDIS_URL=redis://redis:6379/0
+      - SUPABASE_JWT_SECRET=your_jwt_secret_here
+      - CLOUDFLARE_ACCOUNT_ID=mock
+      - CLOUDFLARE_R2_ACCESS_KEY=mock
+      - CLOUDFLARE_R2_SECRET_KEY=mock
+      - CLOUDFLARE_R2_BUCKET=mock
+    depends_on:
+      - redis
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  worker:
+    build: .
+    command: celery -A app.workers.tasks.celery_app worker --loglevel=info
+    volumes:
+      - .:/app
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://postgres:postgres@db:5432/postgres
+      - REDIS_URL=redis://redis:6379/0
+      - CLOUDFLARE_ACCOUNT_ID=mock
+      - CLOUDFLARE_R2_ACCESS_KEY=mock
+      - CLOUDFLARE_R2_SECRET_KEY=mock
+      - CLOUDFLARE_R2_BUCKET=mock
+    depends_on:
+      - redis

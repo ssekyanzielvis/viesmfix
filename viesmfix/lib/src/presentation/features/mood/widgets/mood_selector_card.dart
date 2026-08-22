@@ -70,7 +70,7 @@ class _MoodSelectorCardState extends State<MoodSelectorCard>
                       end: Alignment.bottomRight,
                       colors: [
                         theme.colorScheme.primary,
-                        theme.colorScheme.primary.withOpacity(0.7),
+                        theme.colorScheme.primary.withValues(alpha: 0.7),
                       ],
                     )
                   : LinearGradient(
@@ -93,7 +93,7 @@ class _MoodSelectorCardState extends State<MoodSelectorCard>
               boxShadow: isSelected || _isHovered
                   ? [
                       BoxShadow(
-                        color: theme.colorScheme.primary.withOpacity(0.3),
+                        color: theme.colorScheme.primary.withValues(alpha: 0.3),
                         blurRadius: 12,
                         offset: const Offset(0, 4),
                       ),

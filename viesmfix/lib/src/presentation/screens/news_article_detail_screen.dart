@@ -35,7 +35,7 @@ class NewsArticleDetailScreen extends ConsumerWidget {
                   vertical: isTablet ? 6 : 4,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.black.withOpacity(0.6),
+                  color: Colors.black.withValues(alpha: 0.6),
                   borderRadius: BorderRadius.circular(isTablet ? 6 : 4),
                 ),
                 child: Text(
@@ -67,7 +67,7 @@ class NewsArticleDetailScreen extends ConsumerWidget {
                               end: Alignment.bottomCenter,
                               colors: [
                                 Colors.transparent,
-                                Colors.black.withOpacity(0.7),
+                                Colors.black.withValues(alpha: 0.7),
                               ],
                             ),
                           ),
@@ -192,7 +192,7 @@ class NewsArticleDetailScreen extends ConsumerWidget {
                     ),
                     SizedBox(height: isTablet ? 20 : 16),
                     Card(
-                      color: theme.colorScheme.surfaceVariant,
+                      color: theme.colorScheme.surfaceContainerHighest,
                       child: Padding(
                         padding: EdgeInsets.all(isTablet ? 20 : 16),
                         child: Column(

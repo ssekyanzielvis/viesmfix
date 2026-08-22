@@ -6,13 +6,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// Avatar editor widget for profile image
 class AvatarEditor extends ConsumerStatefulWidget {
   final String? currentAvatarUrl;
-  final Function(File) onImageSelected;
+  final void Function(File)? onImageSelected;
   final double size;
 
   const AvatarEditor({
     super.key,
     this.currentAvatarUrl,
-    required this.onImageSelected,
+    this.onImageSelected,
     this.size = 120,
   });
 
@@ -41,7 +41,7 @@ class _AvatarEditorState extends ConsumerState<AvatarEditor> {
         setState(() {
           _selectedImage = file;
         });
-        widget.onImageSelected(file);
+        widget.onImageSelected?.call(file);
       }
     } catch (e) {
       if (mounted) {
@@ -115,9 +115,9 @@ class _AvatarEditorState extends ConsumerState<AvatarEditor> {
       height: widget.size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: colorScheme.surfaceVariant,
+        color: colorScheme.surfaceContainerHighest,
         border: Border.all(
-          color: colorScheme.outline.withOpacity(0.2),
+          color: colorScheme.outline.withValues(alpha: 0.2),
           width: 2,
         ),
       ),
@@ -158,34 +158,35 @@ class _AvatarEditorState extends ConsumerState<AvatarEditor> {
                 height: widget.size,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: colorScheme.surfaceVariant,
+                  color: colorScheme.surfaceContainerHighest,
                 ),
                 child: const Center(child: CircularProgressIndicator()),
               )
             : _buildAvatar(),
 
         // Edit button
-        Positioned(
-          right: 0,
-          bottom: 0,
-          child: Material(
-            color: colorScheme.primary,
-            shape: const CircleBorder(),
-            elevation: 2,
-            child: InkWell(
-              onTap: _isLoading ? null : _showImageSourceDialog,
-              customBorder: const CircleBorder(),
-              child: Container(
-                padding: const EdgeInsets.all(8),
-                child: Icon(
-                  Icons.camera_alt,
-                  size: 20,
-                  color: colorScheme.onPrimary,
+        if (widget.onImageSelected != null)
+          Positioned(
+            right: 0,
+            bottom: 0,
+            child: Material(
+              color: colorScheme.primary,
+              shape: const CircleBorder(),
+              elevation: 2,
+              child: InkWell(
+                onTap: _isLoading ? null : _showImageSourceDialog,
+                customBorder: const CircleBorder(),
+                child: Container(
+                  padding: const EdgeInsets.all(8),
+                  child: Icon(
+                    Icons.camera_alt,
+                    size: 20,
+                    color: colorScheme.onPrimary,
+                  ),
                 ),
               ),
             ),
           ),
-        ),
       ],
     );
   }

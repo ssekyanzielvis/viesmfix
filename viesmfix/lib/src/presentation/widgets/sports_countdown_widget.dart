@@ -196,10 +196,10 @@ class _LiveIndicatorState extends State<LiveIndicator>
               height: widget.size,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.red.withOpacity(_animation.value),
+                color: Colors.red.withValues(alpha: _animation.value),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.red.withOpacity(_animation.value * 0.5),
+                    color: Colors.red.withValues(alpha: _animation.value * 0.5),
                     blurRadius: widget.size,
                     spreadRadius: widget.size / 4,
                   ),

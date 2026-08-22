@@ -120,7 +120,7 @@ class _GamificationDashboardState extends ConsumerState<GamificationDashboard>
                             Text(
                               '${profile.currentLevelXp} / ${profile.nextLevelXp} XP',
                               style: theme.textTheme.bodyLarge?.copyWith(
-                                color: Colors.white.withOpacity(0.9),
+                                color: Colors.white.withValues(alpha: 0.9),
                               ),
                             ),
                             const SizedBox(height: 12),
@@ -129,7 +129,7 @@ class _GamificationDashboardState extends ConsumerState<GamificationDashboard>
                               child: LinearProgressIndicator(
                                 value: profile.levelProgress,
                                 minHeight: 8,
-                                backgroundColor: Colors.white.withOpacity(0.3),
+                                backgroundColor: Colors.white.withValues(alpha: 0.3),
                                 valueColor: const AlwaysStoppedAnimation<Color>(
                                   Colors.white,
                                 ),
@@ -282,7 +282,7 @@ class _GamificationDashboardState extends ConsumerState<GamificationDashboard>
                     size: 32,
                     color: achievement.isUnlocked
                         ? Colors.white
-                        : theme.colorScheme.onSurfaceVariant.withOpacity(0.5),
+                        : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -492,7 +492,7 @@ class _GamificationDashboardState extends ConsumerState<GamificationDashboard>
         ),
         Text(
           label,
-          style: TextStyle(color: color.withOpacity(0.9), fontSize: 12),
+          style: TextStyle(color: color.withValues(alpha: 0.9), fontSize: 12),
         ),
       ],
     );

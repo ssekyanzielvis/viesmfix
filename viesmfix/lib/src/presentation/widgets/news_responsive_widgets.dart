@@ -48,9 +48,16 @@ class NewsResponsiveLayout {
   /// Get text scale factor with accessibility consideration
   static double getTextScale(BuildContext context) {
     final mediaQuery = MediaQuery.of(context);
-    final textScale = mediaQuery.textScaleFactor;
+    final textScale = mediaQuery.textScaler.scale(1.0);
     // Clamp between 0.8 and 1.5 for better layout control
     return textScale.clamp(0.8, 1.5);
+  }
+
+  /// Get optimal fixed height for article cards to prevent bottom overflow
+  static double getCardHeight(BuildContext context) {
+    if (isDesktop(context)) return 480.0;
+    if (isTabletOrLarger(context)) return 460.0;
+    return 400.0;
   }
 }
 
@@ -164,7 +171,7 @@ class NewsGridShimmer extends StatelessWidget {
         crossAxisCount: columnCount,
         crossAxisSpacing: spacing,
         mainAxisSpacing: spacing,
-        childAspectRatio: 0.75,
+        mainAxisExtent: NewsResponsiveLayout.getCardHeight(context),
       ),
       itemCount: 6,
       itemBuilder: (context, index) => const NewsCardShimmer(),
@@ -410,7 +417,7 @@ class ResponsiveNewsBuilder extends StatelessWidget {
           crossAxisCount: columnCount,
           crossAxisSpacing: spacing,
           mainAxisSpacing: spacing,
-          childAspectRatio: 0.75,
+          mainAxisExtent: NewsResponsiveLayout.getCardHeight(context),
         ),
         itemCount: children.length,
         itemBuilder: (context, index) => children[index],

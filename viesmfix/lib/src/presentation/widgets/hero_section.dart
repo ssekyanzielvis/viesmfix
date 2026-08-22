@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'dart:math';
 import '../../core/extensions/context_extensions.dart';
+import '../../core/utils/image_utils.dart';
+import '../../core/themes/colors.dart';
 
-class HeroSection extends StatelessWidget {
+class HeroSection extends StatefulWidget {
   final dynamic movie; // MovieEntity
   final VoidCallback? onPlayPressed;
   final VoidCallback? onInfoPressed;
@@ -14,19 +17,38 @@ class HeroSection extends StatelessWidget {
   });
 
   @override
+  State<HeroSection> createState() => _HeroSectionState();
+}
+
+class _HeroSectionState extends State<HeroSection> with SingleTickerProviderStateMixin {
+  late AnimationController _gradientAnimController;
+  final int _aiMatch = 85 + Random().nextInt(14); // Simulate 85-98% match
+
+  @override
+  void initState() {
+    super.initState();
+    _gradientAnimController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 10),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _gradientAnimController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 500,
+      height: 600,
+      width: double.infinity,
       child: Stack(
         fit: StackFit.expand,
         children: [
-          // Background Image
           _buildBackgroundImage(context),
-
-          // Gradient Overlay
-          _buildGradientOverlay(context),
-
-          // Content
+          _buildAnimatedGradientOverlay(context),
           _buildContent(context),
         ],
       ),
@@ -34,37 +56,45 @@ class HeroSection extends StatelessWidget {
   }
 
   Widget _buildBackgroundImage(BuildContext context) {
+    final imageUrl = ImageUtils.getBackdropUrl(
+      widget.movie.backdropPath ?? widget.movie.posterPath,
+      highQuality: true,
+    );
     return Image.network(
-      'https://image.tmdb.org/t/p/original${movie.backdropPath ?? movie.posterPath}',
+      imageUrl.isNotEmpty ? imageUrl : '',
       fit: BoxFit.cover,
+      alignment: Alignment.topCenter,
       errorBuilder: (context, error, stackTrace) {
         return Container(
-          color: context.colorScheme.surfaceContainerHighest,
-          child: Icon(
-            Icons.movie,
-            size: 100,
-            color: context.colorScheme.onSurfaceVariant,
+          color: darkSurface,
+          child: const Center(
+            child: Icon(Icons.movie, size: 100, color: darkSurfaceVariant),
           ),
         );
       },
     );
   }
 
-  Widget _buildGradientOverlay(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Colors.transparent,
-            Colors.black.withOpacity(0.5),
-            Colors.black.withOpacity(0.8),
-            Colors.black,
-          ],
-          stops: const [0.0, 0.5, 0.8, 1.0],
-        ),
-      ),
+  Widget _buildAnimatedGradientOverlay(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _gradientAnimController,
+      builder: (context, child) {
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                darkBackground.withValues(alpha: 0.1),
+                darkBackground.withValues(alpha: 0.4 + (_gradientAnimController.value * 0.1)),
+                darkBackground.withValues(alpha: 0.8),
+                darkBackground,
+              ],
+              stops: const [0.0, 0.4, 0.75, 1.0],
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -73,100 +103,141 @@ class HeroSection extends StatelessWidget {
       bottom: 0,
       left: 0,
       right: 0,
-      child: Padding(
-        padding: const EdgeInsets.all(24),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 32),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Title
+            _buildMetadataRow(),
+            const SizedBox(height: 12),
             Text(
-              movie.title,
-              style: context.textTheme.headlineLarge?.copyWith(
+              widget.movie.title,
+              style: context.textTheme.displaySmall?.copyWith(
                 color: Colors.white,
-                fontWeight: FontWeight.bold,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.5,
                 shadows: [
-                  Shadow(
-                    offset: const Offset(0, 2),
-                    blurRadius: 8,
-                    color: Colors.black.withOpacity(0.5),
-                  ),
+                  Shadow(offset: const Offset(0, 4), blurRadius: 16, color: Colors.black.withValues(alpha: 0.8)),
                 ],
               ),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
-            const SizedBox(height: 8),
-
-            // Metadata
-            Row(
-              children: [
-                if (movie.releaseDate != null) ...[
-                  Text(
-                    movie.releaseDate.year.toString(),
-                    style: const TextStyle(color: Colors.white70, fontSize: 14),
+            const SizedBox(height: 16),
+            if (widget.movie.overview.isNotEmpty)
+              SizedBox(
+                width: 600, // Constrain width on desktop
+                child: Text(
+                  widget.movie.overview,
+                  style: const TextStyle(
+                    color: Colors.white70,
+                    fontSize: 15,
+                    height: 1.5,
                   ),
-                  const SizedBox(width: 12),
-                ],
-                if (movie.voteAverage > 0) ...[
-                  const Icon(Icons.star, size: 16, color: Colors.amber),
-                  const SizedBox(width: 4),
-                  Text(
-                    movie.voteAverage.toStringAsFixed(1),
-                    style: const TextStyle(color: Colors.white70, fontSize: 14),
-                  ),
-                ],
-              ],
-            ),
-            const SizedBox(height: 12),
-
-            // Overview
-            if (movie.overview.isNotEmpty)
-              Text(
-                movie.overview,
-                style: const TextStyle(
-                  color: Colors.white70,
-                  fontSize: 14,
-                  height: 1.4,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
               ),
             const SizedBox(height: 24),
-
-            // Action Buttons
-            Row(
-              children: [
-                Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: onPlayPressed,
-                    icon: const Icon(Icons.play_arrow),
-                    label: const Text('Play'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: Colors.black,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: onInfoPressed,
-                    icon: const Icon(Icons.info_outline),
-                    label: const Text('More Info'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      side: const BorderSide(color: Colors.white),
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            _buildActionButtons(),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildMetadataRow() {
+    return Row(
+      children: [
+        // AI Match
+        Text(
+          '$_aiMatch% Match',
+          style: const TextStyle(color: successGreen, fontWeight: FontWeight.bold, fontSize: 14),
+        ),
+        const SizedBox(width: 16),
+        // Year
+        if (widget.movie.releaseDate != null) ...[
+          Text(
+            widget.movie.releaseDate.year.toString(),
+            style: const TextStyle(color: Colors.white70, fontSize: 14, fontWeight: FontWeight.w500),
+          ),
+          const SizedBox(width: 16),
+        ],
+        // Rating Badge
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.2),
+            borderRadius: BorderRadius.circular(4),
+          ),
+          child: const Text('TV-MA', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
+        ),
+        const SizedBox(width: 16),
+        // Quality Badges
+        _buildQualityBadge('4K'),
+        const SizedBox(width: 8),
+        _buildQualityBadge('HDR'),
+      ],
+    );
+  }
+
+  Widget _buildQualityBadge(String text) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        border: Border.all(color: Colors.white.withValues(alpha: 0.4)),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Text(text, style: const TextStyle(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.bold)),
+    );
+  }
+
+  Widget _buildActionButtons() {
+    return Row(
+      children: [
+        InkWell(
+          onTap: widget.onPlayPressed,
+          borderRadius: BorderRadius.circular(30),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 14),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [primaryPurple, primaryPurpleLight]),
+              borderRadius: BorderRadius.circular(30),
+              boxShadow: [
+                BoxShadow(color: primaryPurple.withValues(alpha: 0.4), blurRadius: 12, offset: const Offset(0, 4)),
+              ],
+            ),
+            child: const Row(
+              children: [
+                Icon(Icons.play_arrow_rounded, color: Colors.white, size: 28),
+                SizedBox(width: 8),
+                Text('Play Now', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 16),
+        InkWell(
+          onTap: widget.onInfoPressed,
+          borderRadius: BorderRadius.circular(30),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 14),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(30),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
+            ),
+            child: const Row(
+              children: [
+                Icon(Icons.info_outline_rounded, color: Colors.white, size: 28),
+                SizedBox(width: 8),
+                Text('More Info', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

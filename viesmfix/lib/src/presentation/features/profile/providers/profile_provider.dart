@@ -50,6 +50,6 @@ final watchlistCountProvider = Provider<int>((ref) {
   return watchlistState.when(
     data: (items) => items.length,
     loading: () => 0,
-    error: (_, __) => 0,
+    error: (_, _) => 0,
   );
 });

@@ -75,6 +75,7 @@ class StreamingDeepLinks {
     }
 
     // Fallback to app store if neither worked
+    if (!context.mounted) return;
     await _showInstallOptions(context, option.provider);
   }
 

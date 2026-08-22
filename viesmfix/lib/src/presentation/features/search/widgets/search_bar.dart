@@ -102,7 +102,7 @@ class _CustomSearchBarState extends State<CustomSearchBar> {
             Container(
               width: 1,
               height: 24,
-              color: context.colorScheme.outline.withOpacity(0.3),
+              color: context.colorScheme.outline.withValues(alpha: 0.3),
               margin: const EdgeInsets.symmetric(horizontal: 8),
             ),
             IconButton(

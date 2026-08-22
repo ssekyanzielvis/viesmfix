@@ -1,3 +1,4 @@
+// ignore_for_file: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/settings/app_settings.dart';
@@ -483,7 +484,7 @@ class _PreviewCard extends StatelessWidget {
             : null,
         color: settings.enableGradients
             ? null
-            : Theme.of(context).colorScheme.surfaceVariant,
+            : Theme.of(context).colorScheme.surfaceContainerHighest,
       ),
       padding: const EdgeInsets.all(16),
       child: Column(

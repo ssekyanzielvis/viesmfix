@@ -36,7 +36,7 @@ class AchievementBadge extends StatelessWidget {
           border: Border.all(
             color: isUnlocked
                 ? _getRarityColors(achievement.rarity)[0]
-                : theme.colorScheme.outline.withOpacity(0.3),
+                : theme.colorScheme.outline.withValues(alpha: 0.3),
             width: 2,
           ),
         ),
@@ -52,7 +52,7 @@ class AchievementBadge extends StatelessWidget {
                   height: 64,
                   decoration: BoxDecoration(
                     color: isUnlocked
-                        ? Colors.white.withOpacity(0.2)
+                        ? Colors.white.withValues(alpha: 0.2)
                         : theme.colorScheme.surfaceContainer,
                     shape: BoxShape.circle,
                   ),
@@ -61,7 +61,7 @@ class AchievementBadge extends StatelessWidget {
                     size: 32,
                     color: isUnlocked
                         ? Colors.white
-                        : theme.colorScheme.onSurfaceVariant.withOpacity(0.5),
+                        : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
                   ),
                 ),
                 if (!isUnlocked)
@@ -75,7 +75,7 @@ class AchievementBadge extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
                 color: isUnlocked
-                    ? Colors.white.withOpacity(0.2)
+                    ? Colors.white.withValues(alpha: 0.2)
                     : theme.colorScheme.surfaceContainer,
                 borderRadius: BorderRadius.circular(12),
               ),
@@ -106,8 +106,8 @@ class AchievementBadge extends StatelessWidget {
               achievement.description,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: isUnlocked
-                    ? Colors.white.withOpacity(0.9)
-                    : theme.colorScheme.onSurfaceVariant.withOpacity(0.7),
+                    ? Colors.white.withValues(alpha: 0.9)
+                    : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
               ),
               textAlign: TextAlign.center,
               maxLines: 2,

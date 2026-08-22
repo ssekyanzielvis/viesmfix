@@ -1,4 +1,5 @@
 /// Supabase models for database entities
+library;
 
 /// Profile model from Supabase
 class SupabaseProfileModel {

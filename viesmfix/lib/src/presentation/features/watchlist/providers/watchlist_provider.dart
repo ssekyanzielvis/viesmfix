@@ -8,7 +8,7 @@ final watchlistCountProvider = Provider<int>((ref) {
   return watchlist.when(
     data: (items) => items.length,
     loading: () => 0,
-    error: (_, __) => 0,
+    error: (_, _) => 0,
   );
 });
 
@@ -50,6 +50,6 @@ final sortedWatchlistProvider = Provider<List<WatchlistItemEntity>>((ref) {
       return sorted;
     },
     loading: () => [],
-    error: (_, __) => [],
+    error: (_, _) => [],
   );
 });

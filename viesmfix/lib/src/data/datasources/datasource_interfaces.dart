@@ -1,4 +1,5 @@
 /// Interface definitions for data sources
+library;
 
 /// Base interface for remote data sources
 abstract class RemoteDataSource {

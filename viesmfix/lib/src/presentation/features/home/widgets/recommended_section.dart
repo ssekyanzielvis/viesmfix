@@ -90,11 +90,15 @@ class RecommendedSection extends ConsumerWidget {
                   itemCount: movies.length,
                   itemBuilder: (context, index) {
                     final movie = movies[index];
-                    return MovieCard(
-                      movie: movie,
+                    return SizedBox(
                       width: 120,
-                      height: 180,
-                      onTap: () => onMovieTap?.call(movie.id),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4.0),
+                        child: MovieCard(
+                          movie: movie,
+                          onTap: () => onMovieTap?.call(movie.id),
+                        ),
+                      ),
                     );
                   },
                 ),

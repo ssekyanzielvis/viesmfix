@@ -11,7 +11,7 @@ class AppTheme {
       colorScheme: colorScheme,
       scaffoldBackgroundColor: colorScheme.surface,
       appBarTheme: AppBarTheme(
-        color: colorScheme.surface,
+        backgroundColor: colorScheme.surface,
         elevation: 0,
         scrolledUnderElevation: 2,
         iconTheme: IconThemeData(color: colorScheme.onSurface),
@@ -172,7 +172,7 @@ class AppTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
       dividerTheme: DividerThemeData(
-        color: colorScheme.outline.withOpacity(0.12),
+        color: colorScheme.outline.withValues(alpha: 0.12),
         thickness: 1,
         space: 1,
       ),
@@ -193,7 +193,7 @@ class AppTheme {
       colorScheme: colorScheme,
       scaffoldBackgroundColor: darkBackground,
       appBarTheme: AppBarTheme(
-        color: darkBackground,
+        backgroundColor: darkBackground,
         elevation: 0,
         scrolledUnderElevation: 2,
         iconTheme: IconThemeData(color: colorScheme.onSurface),
@@ -369,7 +369,7 @@ class AppTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
       dividerTheme: DividerThemeData(
-        color: colorScheme.outline.withOpacity(0.12),
+        color: colorScheme.outline.withValues(alpha: 0.12),
         thickness: 1,
         space: 1,
       ),

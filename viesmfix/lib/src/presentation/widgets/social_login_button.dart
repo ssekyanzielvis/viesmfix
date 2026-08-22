@@ -32,7 +32,7 @@ class SocialLoginButton extends StatelessWidget {
       label: Text(_getLabel(), style: TextStyle(color: _getColor(context))),
       style: OutlinedButton.styleFrom(
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-        side: BorderSide(color: _getColor(context).withOpacity(0.3)),
+        side: BorderSide(color: _getColor(context).withValues(alpha: 0.3)),
       ),
     );
   }

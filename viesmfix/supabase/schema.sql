@@ -467,3 +467,36 @@ END$$;
 -- review-images:  review-images/{auth.uid()}/<uuid>.png
 -- posters:        posters/<tmdb_id>.jpg
 -- backdrops:      backdrops/<tmdb_id>.jpg
+
+-- ==========================================
+-- USER FEEDBACK / SUPPORT TICKETS
+-- ==========================================
+
+CREATE TABLE IF NOT EXISTS public.user_feedback (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID REFERENCES auth.users(id) ON DELETE SET NULL, -- Nullable for guest feedback
+    category TEXT NOT NULL CHECK (category IN ('Bug', 'Feature Request', 'General Inquiry', 'Other')),
+    subject TEXT NOT NULL,
+    message TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'Open' CHECK (status IN ('Open', 'In Progress', 'Resolved')),
+    priority TEXT NOT NULL DEFAULT 'Normal' CHECK (priority IN ('Low', 'Normal', 'High', 'Urgent')),
+    ai_sentiment TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+-- RLS Policies for user_feedback
+ALTER TABLE public.user_feedback ENABLE ROW LEVEL SECURITY;
+
+-- Anyone (including guests) can insert feedback
+CREATE POLICY "Anyone can insert feedback" 
+ON public.user_feedback 
+FOR INSERT 
+TO public
+WITH CHECK (true);
+
+-- Only admins or the creators themselves can view (for now, just the user who created it)
+CREATE POLICY "Users can view their own feedback" 
+ON public.user_feedback 
+FOR SELECT 
+TO authenticated 
+USING (auth.uid() = user_id);

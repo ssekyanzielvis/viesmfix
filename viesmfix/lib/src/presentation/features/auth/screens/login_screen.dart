@@ -4,6 +4,7 @@ import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/utils/validation_utils.dart';
 import '../../../widgets/custom_button.dart';
 import '../../../widgets/custom_text_field.dart';
+import 'package:go_router/go_router.dart';
 import '../providers/auth_provider.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -41,7 +42,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
       if (mounted) {
         context.showSuccessSnackBar('Welcome back!');
-        // Navigation handled by router
+        if (GoRouter.of(context).canPop()) {
+          GoRouter.of(context).pop();
+        } else {
+          GoRouter.of(context).go('/');
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -62,6 +67,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
       if (mounted) {
         context.showSuccessSnackBar('Signed in with Google');
+        if (GoRouter.of(context).canPop()) {
+          GoRouter.of(context).pop();
+        } else {
+          GoRouter.of(context).go('/');
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -75,7 +85,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   void _navigateToSignUp() {
-    Navigator.pushNamed(context, '/auth/signup');
+    GoRouter.of(context).push('/signup');
   }
 
   void _navigateToForgotPassword() {
@@ -86,6 +96,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        leading: GoRouter.of(context).canPop()
+            ? IconButton(
+                icon: const Icon(Icons.close),
+                onPressed: () => GoRouter.of(context).pop(),
+              )
+            : null,
+      ),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(

@@ -14,62 +14,221 @@ class MovieDNAScreen extends ConsumerWidget {
     // TODO: Get from provider
     final movieDNA = _getMockMovieDNA();
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Your Movie DNA'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.share),
-            onPressed: () {
-              // TODO: Share DNA profile
-            },
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Your Movie DNA'),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.share),
+              onPressed: () {},
+            ),
+          ],
+          bottom: const TabBar(
+            indicatorColor: Colors.pinkAccent,
+            labelColor: Colors.pinkAccent,
+            unselectedLabelColor: Colors.white54,
+            tabs: [
+              Tab(text: 'MY PROFILE'),
+              Tab(text: 'FRIEND COMPATIBILITY'),
+            ],
           ),
-        ],
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        ),
+        body: TabBarView(
           children: [
-            // Personality card
-            _buildPersonalityCard(movieDNA.personality, theme),
-            const SizedBox(height: 24),
+            SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildPersonalityCard(movieDNA.personality, theme),
+                  const SizedBox(height: 24),
+                  
+                  // New Radar & Pie Charts
+                  _buildAdvancedVisualizations(movieDNA.genrePreferences, theme),
+                  const SizedBox(height: 24),
 
-            // Genre preferences chart
-            _buildGenreChart(movieDNA.genrePreferences, theme),
-            const SizedBox(height: 24),
-
-            // Decade preferences
-            _buildDecadeTimeline(movieDNA.decadePreferences, theme),
-            const SizedBox(height: 24),
-
-            // Favorite actors
-            _buildFavoriteSection(
-              'Favorite Actors',
-              Icons.person,
-              movieDNA.actorFrequency,
-              theme,
+                  _buildGenreChart(movieDNA.genrePreferences, theme),
+                  const SizedBox(height: 24),
+                  _buildDecadeTimeline(movieDNA.decadePreferences, theme),
+                  const SizedBox(height: 24),
+                  _buildFavoriteSection('Favorite Actors', Icons.person, movieDNA.actorFrequency, theme),
+                  const SizedBox(height: 24),
+                  _buildFavoriteSection('Favorite Directors', Icons.movie_filter, movieDNA.directorFrequency, theme),
+                  const SizedBox(height: 24),
+                  _buildRatingInsights(movieDNA, theme),
+                  const SizedBox(height: 24),
+                  _buildKeywordsCloud(movieDNA.favoriteKeywords, theme),
+                ],
+              ),
             ),
-            const SizedBox(height: 24),
-
-            // Favorite directors
-            _buildFavoriteSection(
-              'Favorite Directors',
-              Icons.movie_filter,
-              movieDNA.directorFrequency,
-              theme,
-            ),
-            const SizedBox(height: 24),
-
-            // Rating insights
-            _buildRatingInsights(movieDNA, theme),
-            const SizedBox(height: 24),
-
-            // Keywords cloud
-            _buildKeywordsCloud(movieDNA.favoriteKeywords, theme),
+            _buildFriendCompatibilityTab(theme),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildAdvancedVisualizations(Map<String, double> genrePrefs, ThemeData theme) {
+    return Column(
+      children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('DNA Radar Map', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 24),
+                SizedBox(
+                  height: 250,
+                  child: RadarChart(
+                    RadarChartData(
+                      dataSets: [
+                        RadarDataSet(
+                          fillColor: theme.colorScheme.primary.withValues(alpha: 0.2),
+                          borderColor: theme.colorScheme.primary,
+                          entryRadius: 3,
+                          dataEntries: [
+                            RadarEntry(value: genrePrefs['Action'] ?? 0.0),
+                            RadarEntry(value: genrePrefs['Sci-Fi'] ?? 0.0),
+                            RadarEntry(value: genrePrefs['Drama'] ?? 0.0),
+                            RadarEntry(value: genrePrefs['Comedy'] ?? 0.0),
+                            RadarEntry(value: genrePrefs['Thriller'] ?? 0.0),
+                          ],
+                        )
+                      ],
+                      radarBackgroundColor: Colors.transparent,
+                      borderData: FlBorderData(show: false),
+                      radarBorderData: const BorderSide(color: Colors.white24),
+                      getTitle: (index, angle) {
+                        const titles = ['Action', 'Sci-Fi', 'Drama', 'Comedy', 'Thriller'];
+                        return RadarChartTitle(text: titles[index], angle: angle);
+                      },
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 24),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Mood Distribution', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 24),
+                SizedBox(
+                  height: 200,
+                  child: PieChart(
+                    PieChartData(
+                      sectionsSpace: 2,
+                      centerSpaceRadius: 40,
+                      sections: [
+                        PieChartSectionData(color: Colors.pinkAccent, value: 40, title: 'Thoughtful', radius: 50, titleStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white)),
+                        PieChartSectionData(color: Colors.blueAccent, value: 30, title: 'Adventurous', radius: 50, titleStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white)),
+                        PieChartSectionData(color: Colors.amber, value: 20, title: 'Happy', radius: 50, titleStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white)),
+                        PieChartSectionData(color: Colors.purpleAccent, value: 10, title: 'Dark', radius: 50, titleStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white)),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFriendCompatibilityTab(ThemeData theme) {
+    return ListView(
+      padding: const EdgeInsets.all(24),
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Column(
+              children: [
+                CircleAvatar(radius: 30, backgroundColor: Colors.pinkAccent, child: Icon(Icons.person, color: Colors.white)),
+                SizedBox(height: 8),
+                Text('You', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+              ],
+            ),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 24),
+              child: Icon(Icons.compare_arrows, color: Colors.white54, size: 32),
+            ),
+            Column(
+              children: [
+                CircleAvatar(radius: 30, backgroundColor: Colors.blueAccent, child: Text('A', style: TextStyle(color: Colors.white, fontSize: 24))),
+                const SizedBox(height: 8),
+                const Text('Alex', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+              ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 48),
+        Center(
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              SizedBox(
+                width: 150, height: 150,
+                child: CircularProgressIndicator(value: 0.85, strokeWidth: 12, backgroundColor: Colors.white10, color: Colors.pinkAccent),
+              ),
+              const Column(
+                children: [
+                  Text('85%', style: TextStyle(color: Colors.white, fontSize: 36, fontWeight: FontWeight.bold)),
+                  Text('Match', style: TextStyle(color: Colors.white54)),
+                ],
+              )
+            ],
+          ),
+        ),
+        const SizedBox(height: 32),
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: Colors.pinkAccent.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: Colors.pinkAccent.withValues(alpha: 0.3)),
+          ),
+          child: const Column(
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.auto_awesome, color: Colors.pinkAccent, size: 20),
+                  SizedBox(width: 8),
+                  Text('AI Synergy Report', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                ],
+              ),
+              SizedBox(height: 12),
+              Text(
+                'You and Alex have incredibly similar tastes in Psychological Thrillers and Sci-Fi. You both heavily favor Christopher Nolan and David Fincher.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.white70, height: 1.5),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 32),
+        ElevatedButton.icon(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.pinkAccent,
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+          onPressed: () {},
+          icon: const Icon(Icons.add, color: Colors.white),
+          label: const Text('Create Collaborative Watchlist', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+        )
+      ],
     );
   }
 
@@ -115,7 +274,7 @@ class MovieDNAScreen extends ConsumerWidget {
               children: personality.traits.map((trait) {
                 return Chip(
                   label: Text(trait),
-                  backgroundColor: theme.colorScheme.primary.withOpacity(0.2),
+                  backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.2),
                 );
               }).toList(),
             ),

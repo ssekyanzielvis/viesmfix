@@ -1,19 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../../core/constants/environment.dart';
 import '../../services/mltv/mltv_api.dart';
 
 final mltvSupabaseClientProvider = Provider<SupabaseClient?>((ref) {
-  // Prefer dedicated MLTV Supabase if configured; otherwise fallback to primary
-  final mltvUrl = Environment.supabaseMltvUrl.trim();
-  final mltvKey = Environment.supabaseMltvAnonKey.trim();
-  if (mltvUrl.isNotEmpty && mltvKey.isNotEmpty) {
-    return SupabaseClient(mltvUrl, mltvKey);
-  }
   try {
     return Supabase.instance.client;
   } catch (_) {
-    // Supabase not initialized; return null so downstream can handle gracefully
     return null;
   }
 });

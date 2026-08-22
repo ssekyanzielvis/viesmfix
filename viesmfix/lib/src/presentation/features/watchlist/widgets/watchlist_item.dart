@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/utils/image_utils.dart';
 import '../../../../domain/entities/watchlist_item_entity.dart';
 
 class WatchlistItem extends StatelessWidget {
@@ -28,7 +29,7 @@ class WatchlistItem extends StatelessWidget {
               width: 100,
               height: 150,
               child: Image.network(
-                'https://image.tmdb.org/t/p/w342${item.moviePosterPath}',
+                ImageUtils.getPosterUrl(item.moviePosterPath),
                 fit: BoxFit.cover,
                 errorBuilder: (context, error, stackTrace) {
                   return Container(

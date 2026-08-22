@@ -18,7 +18,7 @@ class SupabaseService {
   static Future<void> initialize() async {
     await Supabase.initialize(
       url: Environment.supabaseUrl,
-      anonKey: Environment.supabaseAnonKey,
+      publishableKey: Environment.supabaseAnonKey,
       authOptions: const FlutterAuthClientOptions(
         authFlowType: AuthFlowType.pkce,
       ),

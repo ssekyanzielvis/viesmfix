@@ -16,6 +16,6 @@ class SearchMovies {
     }
 
     // Note: includeAdult parameter is ignored as the repository doesn't support it
-    return await repository.searchMovies(query, page: page);
+    return await repository.searchMovies(query: query, page: page);
   }
 }

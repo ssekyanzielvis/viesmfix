@@ -78,7 +78,7 @@ class EnhancedNewsArticleCard extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Colors.transparent, Colors.black.withOpacity(0.7)],
+                colors: [Colors.transparent, Colors.black.withValues(alpha: 0.7)],
               ),
             ),
           ),
@@ -98,7 +98,7 @@ class EnhancedNewsArticleCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(isTablet ? 8 : 6),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.3),
+                    color: Colors.black.withValues(alpha: 0.3),
                     blurRadius: 4,
                   ),
                 ],
@@ -125,7 +125,7 @@ class EnhancedNewsArticleCard extends StatelessWidget {
               child: Container(
                 padding: EdgeInsets.all(isTablet ? 10 : 8),
                 decoration: BoxDecoration(
-                  color: Colors.black.withOpacity(0.5),
+                  color: Colors.black.withValues(alpha: 0.5),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
@@ -181,6 +181,7 @@ class EnhancedNewsArticleCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
+                flex: 3,
                 child: Row(
                   children: [
                     Icon(
@@ -204,22 +205,29 @@ class EnhancedNewsArticleCard extends StatelessWidget {
                 ),
               ),
               SizedBox(width: isTablet ? 12 : 8),
-              Row(
-                children: [
-                  Icon(
-                    Icons.access_time,
-                    size: isTablet ? 14 : 12,
-                    color: Colors.grey.shade600,
-                  ),
-                  SizedBox(width: isTablet ? 4 : 2),
-                  Text(
-                    _formatDate(article.publishedAt),
-                    style: TextStyle(
-                      fontSize: isTablet ? 12 : 11,
+              Expanded(
+                flex: 2,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    Icon(
+                      Icons.access_time,
+                      size: isTablet ? 14 : 12,
                       color: Colors.grey.shade600,
                     ),
-                  ),
-                ],
+                    SizedBox(width: isTablet ? 4 : 2),
+                    Flexible(
+                      child: Text(
+                        _formatDate(article.publishedAt),
+                        style: TextStyle(
+                          fontSize: isTablet ? 12 : 11,
+                          color: Colors.grey.shade600,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),

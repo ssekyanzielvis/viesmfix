@@ -15,6 +15,12 @@ import '../../presentation/screens/sports_search_screen.dart';
 import '../../presentation/screens/sports_bookmarks_screen.dart';
 import '../../presentation/screens/sports_settings_screen.dart';
 import '../../domain/entities/sport_event_entity.dart';
+import '../../presentation/features/auth/screens/login_screen.dart';
+import '../../presentation/features/auth/screens/signup_screen.dart';
+
+import '../../presentation/screens/main_screen.dart';
+import '../../presentation/features/home/screens/home_screen.dart';
+import '../../presentation/features/profile/screens/contact_support_screen.dart';
 
 // Route names
 class AppRoutes {
@@ -51,7 +57,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.home,
         name: 'home',
-        builder: (context, state) => const HomeScreen(),
+        builder: (context, state) => const MainScreen(),
       ),
       GoRoute(
         path: '/movie/:id',
@@ -128,7 +134,21 @@ final routerProvider = Provider<GoRouter>((ref) {
         name: 'sports-settings',
         builder: (context, state) => const SportsSettingsScreen(),
       ),
-      // TODO: Add authentication routes
+      GoRoute(
+        path: AppRoutes.login,
+        name: 'login',
+        builder: (context, state) => const LoginScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.signup,
+        name: 'signup',
+        builder: (context, state) => const SignupScreen(),
+      ),
+      GoRoute(
+        path: '/contact-support',
+        name: 'contact-support',
+        builder: (context, state) => const ContactSupportScreen(),
+      ),
       // TODO: Add watchlist route
       // TODO: Add profile route
       // TODO: Add settings route

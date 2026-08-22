@@ -310,7 +310,7 @@ class MatchCard extends ConsumerWidget {
                             match.homeTeamLogo!,
                             height: 32,
                             width: 32,
-                            errorBuilder: (_, __, ___) =>
+                            errorBuilder: (_, _, _) =>
                                 const Icon(Icons.sports),
                           ),
                         const SizedBox(height: 4),
@@ -363,7 +363,7 @@ class MatchCard extends ConsumerWidget {
                             match.awayTeamLogo!,
                             height: 32,
                             width: 32,
-                            errorBuilder: (_, __, ___) =>
+                            errorBuilder: (_, _, _) =>
                                 const Icon(Icons.sports),
                           ),
                         const SizedBox(height: 4),
@@ -492,7 +492,7 @@ class MatchDetailScreen extends ConsumerWidget {
             // Match header
             Container(
               padding: const EdgeInsets.all(16),
-              color: Theme.of(context).primaryColor.withOpacity(0.1),
+              color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
               child: Column(
                 children: [
                   Text(

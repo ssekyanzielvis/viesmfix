@@ -1,6 +1,8 @@
-/// News Feature Analytics Events
-///
-/// Track user interactions with the news feature for analytics and monitoring
+// News Feature Analytics Events
+//
+// Track user interactions with the news feature for analytics and monitoring
+import 'dart:developer' as developer;
+
 class NewsAnalytics {
   NewsAnalytics._();
 
@@ -137,7 +139,7 @@ class NewsAnalytics {
 
     // For now, just print in debug mode
     if (const bool.fromEnvironment('dart.vm.product') == false) {
-      print('📊 Analytics: $eventName - $parameters');
+      developer.log('📊 Analytics: $eventName - $parameters', name: 'NewsAnalytics');
     }
   }
 }
@@ -169,7 +171,7 @@ class NewsPerformanceMonitor {
   static void _logPerformance(String metric, Duration duration) {
     // TODO: Integrate with performance monitoring service
     if (const bool.fromEnvironment('dart.vm.product') == false) {
-      print('⚡ Performance: $metric took ${duration.inMilliseconds}ms');
+      developer.log('⚡ Performance: $metric took ${duration.inMilliseconds}ms', name: 'NewsPerformance');
     }
   }
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/utils/image_utils.dart';
 import '../../../../domain/entities/watch_party_entity.dart';
 
 /// Screen for creating and joining watch parties
@@ -219,7 +220,7 @@ class _WatchPartyScreenState extends ConsumerState<WatchPartyScreen>
                     borderRadius: BorderRadius.circular(8),
                     child: party.moviePosterPath != null
                         ? Image.network(
-                            'https://image.tmdb.org/t/p/w92${party.moviePosterPath}',
+                            ImageUtils.getPosterUrl(party.moviePosterPath),
                             width: 60,
                             height: 90,
                             fit: BoxFit.cover,
@@ -328,7 +329,7 @@ class _WatchPartyScreenState extends ConsumerState<WatchPartyScreen>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: statusInfo.$2.withOpacity(0.1),
+        color: statusInfo.$2.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: statusInfo.$2, width: 1),
       ),

@@ -9,12 +9,12 @@ class MLTVCard extends StatelessWidget {
   final double height;
 
   const MLTVCard({
-    Key? key,
+    super.key,
     required this.item,
     required this.width,
     required this.height,
     this.onTap,
-  }) : super(key: key);
+  });
 
   String _pickPoster(Map<String, dynamic> item) {
     return item['poster_path']?.toString() ?? '';
@@ -26,7 +26,7 @@ class MLTVCard extends StatelessWidget {
     final posterUrl = _pickPoster(item);
     final videoUrl = item['video_url']?.toString();
 
-    Future<void> _launchVideo() async {
+    Future<void> launchVideo() async {
       if (videoUrl == null || videoUrl.isEmpty) return;
       final uri = Uri.tryParse(videoUrl);
       if (uri != null && await canLaunchUrl(uri)) {
@@ -37,7 +37,7 @@ class MLTVCard extends StatelessWidget {
     return GestureDetector(
       onTap:
           onTap ??
-          (videoUrl != null && videoUrl.isNotEmpty ? _launchVideo : null),
+          (videoUrl != null && videoUrl.isNotEmpty ? launchVideo : null),
       child: Container(
         width: width,
         height: height,
@@ -45,7 +45,7 @@ class MLTVCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.3),
+              color: Colors.black.withValues(alpha: 0.3),
               blurRadius: 8,
               offset: const Offset(0, 4),
             ),
@@ -87,7 +87,7 @@ class MLTVCard extends StatelessWidget {
                     shape: const CircleBorder(),
                     child: IconButton(
                       icon: const Icon(Icons.play_arrow, color: Colors.white),
-                      onPressed: _launchVideo,
+                      onPressed: launchVideo,
                       tooltip: 'Play',
                     ),
                   ),
@@ -102,7 +102,7 @@ class MLTVCard extends StatelessWidget {
                       begin: Alignment.bottomCenter,
                       end: Alignment.topCenter,
                       colors: [
-                        Colors.black.withOpacity(0.8),
+                        Colors.black.withValues(alpha: 0.8),
                         Colors.transparent,
                       ],
                     ),

@@ -93,7 +93,7 @@ class LanguageSelectorBottomSheet extends ConsumerWidget {
                         )
                       : null,
                   selected: isSelected,
-                  selectedTileColor: theme.colorScheme.primary.withOpacity(0.1),
+                  selectedTileColor: theme.colorScheme.primary.withValues(alpha: 0.1),
                   onTap: () async {
                     await ref
                         .read(localeProvider.notifier)

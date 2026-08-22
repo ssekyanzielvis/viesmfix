@@ -67,7 +67,7 @@ class SettingsScreen extends ConsumerWidget {
                           Text(
                             '100+ settings to make this app truly yours',
                             style: TextStyle(
-                              color: Colors.white.withOpacity(0.9),
+                              color: Colors.white.withValues(alpha: 0.9),
                               fontSize: 13,
                             ),
                           ),
@@ -87,7 +87,7 @@ class SettingsScreen extends ConsumerWidget {
             leading: Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: Colors.purple.withOpacity(0.1),
+                color: Colors.purple.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: const Icon(Icons.palette, color: Colors.purple),
@@ -109,7 +109,7 @@ class SettingsScreen extends ConsumerWidget {
             leading: Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: Colors.blue.withOpacity(0.1),
+                color: Colors.blue.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: const Icon(Icons.dashboard, color: Colors.blue),
@@ -131,7 +131,7 @@ class SettingsScreen extends ConsumerWidget {
             leading: Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: Colors.green.withOpacity(0.1),
+                color: Colors.green.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: const Icon(Icons.touch_app, color: Colors.green),
@@ -153,7 +153,7 @@ class SettingsScreen extends ConsumerWidget {
             leading: Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: Colors.orange.withOpacity(0.1),
+                color: Colors.orange.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: const Icon(Icons.accessibility_new, color: Colors.orange),
@@ -228,13 +228,13 @@ class SettingsScreen extends ConsumerWidget {
             },
           ),
 
-          SwitchListTile(
-            secondary: const Icon(Icons.notifications),
-            title: const Text('Notifications'),
-            subtitle: const Text('Push notifications for updates'),
-            value: settings.enablePushNotifications,
-            onChanged: (value) {
-              ref.read(settingsProvider.notifier).updateNotifications(value);
+          ListTile(
+            leading: const Icon(Icons.notifications),
+            title: const Text('Notification Preferences'),
+            subtitle: const Text('Push, Email, and In-App alerts'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () {
+              _showNotificationPreferencesDialog(context);
             },
           ),
 
@@ -429,5 +429,61 @@ void _showResetDialog(BuildContext context, WidgetRef ref) {
         ),
       ],
     ),
+  );
+}
+
+void _showNotificationPreferencesDialog(BuildContext context) {
+  showDialog(
+    context: context,
+    builder: (context) {
+      bool pushEnabled = true;
+      bool emailEnabled = false;
+      bool inAppEnabled = true;
+
+      return StatefulBuilder(
+        builder: (context, setStateDialog) {
+          return AlertDialog(
+            backgroundColor: const Color(0xFF1E1E2A),
+            title: const Text('Notification Preferences', style: TextStyle(color: Colors.white)),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SwitchListTile(
+                  title: const Text('Push Notifications', style: TextStyle(color: Colors.white)),
+                  value: pushEnabled,
+                  onChanged: (val) => setStateDialog(() => pushEnabled = val),
+                  activeColor: const Color(0xFFF43F5E),
+                ),
+                SwitchListTile(
+                  title: const Text('Email Notifications', style: TextStyle(color: Colors.white)),
+                  value: emailEnabled,
+                  onChanged: (val) => setStateDialog(() => emailEnabled = val),
+                  activeColor: const Color(0xFFF43F5E),
+                ),
+                SwitchListTile(
+                  title: const Text('In-App Notifications', style: TextStyle(color: Colors.white)),
+                  value: inAppEnabled,
+                  onChanged: (val) => setStateDialog(() => inAppEnabled = val),
+                  activeColor: const Color(0xFFF43F5E),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Cancel', style: TextStyle(color: Colors.white54)),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFF43F5E)),
+                onPressed: () {
+                  Navigator.pop(context);
+                },
+                child: const Text('Save'),
+              ),
+            ],
+          );
+        },
+      );
+    },
   );
 }

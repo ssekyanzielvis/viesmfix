@@ -38,8 +38,6 @@ const ColorScheme lightColorScheme = ColorScheme(
   surfaceContainer: Color(0xFFF6EBE8),
   surfaceContainerLow: Color(0xFFFCF0EE),
   surfaceContainerLowest: Color(0xFFFFFFFF),
-
-  surfaceVariant: Color(0xFFF5DDD7),
   onSurfaceVariant: Color(0xFF52443F),
 
   // Outline colors

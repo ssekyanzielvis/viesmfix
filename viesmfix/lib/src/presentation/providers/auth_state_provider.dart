@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../domain/entities/user_entity.dart';
@@ -100,22 +101,42 @@ class AuthStateNotifier extends StateNotifier<AuthState> {
 
   Future<void> _loadUserProfile(String userId) async {
     try {
-      final response = await _supabase
+      var response = await _supabase
           .from('profiles')
           .select()
           .eq('id', userId)
-          .single();
+          .maybeSingle();
+          
+      if (response == null) {
+        // Profile doesn't exist, create it (fallback if trigger failed)
+        final user = state.user;
+        if (user != null) {
+          final username = user.userMetadata?['username'] ?? user.email?.split('@').first ?? 'User';
+          await _supabase.from('profiles').upsert({
+            'id': userId,
+            'email': user.email,
+            'username': username,
+          });
+          response = await _supabase
+              .from('profiles')
+              .select()
+              .eq('id', userId)
+              .maybeSingle();
+        }
+      }
 
-      final userProfile = UserEntity(
-        id: response['id'] as String,
-        email: response['email'] as String,
-        username: response['username'] as String?,
-        avatarUrl: response['avatar_url'] as String?,
-        bio: response['bio'] as String?,
-        createdAt: DateTime.parse(response['created_at'] as String),
-      );
+      if (response != null) {
+        final userProfile = UserEntity(
+          id: response['id'] as String,
+          email: response['email'] as String,
+          username: response['username'] as String?,
+          avatarUrl: response['avatar_url'] as String?,
+          bio: response['bio'] as String?,
+          createdAt: response['created_at'] != null ? DateTime.parse(response['created_at'] as String) : DateTime.now(),
+        );
 
-      state = state.copyWith(userProfile: userProfile);
+        state = state.copyWith(userProfile: userProfile);
+      }
     } catch (e) {
       state = state.copyWith(error: 'Failed to load user profile: $e');
     }
@@ -141,25 +162,69 @@ class AuthStateNotifier extends StateNotifier<AuthState> {
     required String email,
     required String password,
     required String username,
+    File? avatarFile,
   }) async {
     try {
       state = state.copyWith(isLoading: true, error: null);
       final response = await _supabase.auth.signUp(
         email: email,
         password: password,
+        data: {'username': username},
       );
 
       if (response.user != null) {
-        // Create user profile
-        await _supabase.from('profiles').insert({
-          'id': response.user!.id,
-          'email': email,
-          'username': username,
-        });
+        // Upload avatar if provided
+        if (avatarFile != null) {
+          final fileExt = avatarFile.path.split('.').last;
+          final fileName = '${response.user!.id}.$fileExt';
+          
+          await _supabase.storage.from('avatars').upload(
+            fileName,
+            avatarFile,
+            fileOptions: const FileOptions(upsert: true),
+          );
+          
+          final avatarUrl = _supabase.storage.from('avatars').getPublicUrl(fileName);
+
+          // UPDATE user profile (do not insert, trigger already created it)
+          await _supabase.from('profiles').update({
+            'avatar_url': avatarUrl,
+          }).eq('id', response.user!.id);
+        }
       }
       // Auth state change listener will update state
     } catch (e) {
       state = state.copyWith(isLoading: false, error: 'Failed to sign up: $e');
+      rethrow;
+    }
+  }
+
+  /// Upload a new avatar and update profile
+  Future<void> updateAvatar(File avatarFile) async {
+    final user = state.user;
+    if (user == null) throw Exception('Must be logged in to update avatar');
+
+    try {
+      state = state.copyWith(isLoading: true, error: null);
+      
+      final fileExt = avatarFile.path.split('.').last;
+      final fileName = '${user.id}.$fileExt';
+      
+      await _supabase.storage.from('avatars').upload(
+        fileName,
+        avatarFile,
+        fileOptions: const FileOptions(upsert: true),
+      );
+      
+      final avatarUrl = _supabase.storage.from('avatars').getPublicUrl(fileName);
+      
+      await _supabase.from('profiles').update({
+        'avatar_url': avatarUrl,
+      }).eq('id', user.id);
+      
+      await refreshProfile();
+    } catch (e) {
+      state = state.copyWith(isLoading: false, error: 'Failed to update avatar: $e');
       rethrow;
     }
   }

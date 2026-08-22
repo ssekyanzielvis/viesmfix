@@ -1,0 +1,579 @@
+Flutterwave is one of the strongest payment gateways you can choose, especially if your initial users are in Uganda and East Africa.
+
+It integrates well with a FastAPI backend and supports many payment methods relevant to your audience, including cards and Ugandan mobile money. Flutterwave also supports recurring payments and provides webhooks so your backend can react automatically when payments succeed or fail.
+
+Why Flutterwave fits your platform
+
+Your system will have subscriptions like:
+
+Single movie rental
+1-day pass
+1-week subscription
+1-month subscription (if you add it)
+1-year subscription
+Sports event pass
+Premium membership
+
+Flutterwave supports payment methods such as:
+
+Visa
+Mastercard
+Bank transfers
+Mobile Money (MTN and Airtel in Uganda)
+Apple Pay (where supported)
+USSD (in supported countries)
+QR payments (in supported regions)
+How it fits into your architecture
+Flutter Mobile
+Flutter Web
+React Admin
+        │
+        ▼
+      FastAPI
+        │
+        ▼
+   Flutterwave API
+        │
+        ▼
+ Payment Completed
+        │
+        ▼
+ Flutterwave Webhook
+        │
+        ▼
+      FastAPI
+        │
+        ▼
+Supabase PostgreSQL
+
+Notice that Flutter and React never talk directly to Flutterwave.
+
+Your FastAPI backend does.
+
+Recommended payment flow
+
+When a user reaches the 5-minute limit:
+
+Movie Playing
+
+↓
+
+5 Minutes Reached
+
+↓
+
+Subscription Required
+
+↓
+
+Choose Plan
+
+↓
+
+Flutterwave Checkout
+
+↓
+
+Customer Pays
+
+↓
+
+Flutterwave
+
+↓
+
+Webhook
+
+↓
+
+FastAPI verifies payment
+
+↓
+
+Supabase updated
+
+↓
+
+Continue Movie
+
+This keeps payment verification secure because the backend—not the client—decides whether access should be granted. Flutterwave recommends using webhooks and transaction verification before providing access.
+
+Subscription plans
+
+Your administrator can manage plans from the React Admin Dashboard.
+
+Example:
+
+Plan	Price
+Single Movie	UGX 2,000
+1 Day	UGX 5,000
+1 Week	UGX 12,000
+1 Month	UGX 30,000
+1 Year	UGX 200,000
+
+These values should live in your database so they can be changed without modifying code.
+
+Database design
+
+For example:
+
+Subscription Plans
+id
+name
+price
+currency
+duration
+active
+Payments
+id
+user_id
+plan_id
+movie_id
+flutterwave_tx_id
+amount
+status
+payment_method
+paid_at
+expires_at
+Flutterwave webhooks
+
+Webhooks are one of the most important parts of the integration.
+
+Suppose a user pays using MTN Mobile Money.
+
+Your app doesn't immediately know whether the payment succeeded.
+
+Flutterwave sends a webhook to your FastAPI endpoint such as:
+
+POST /payments/flutterwave/webhook
+
+Your backend should:
+
+Verify the webhook signature.
+Verify the transaction with Flutterwave.
+Update the payment record.
+Activate the subscription.
+Notify the user that access has been granted.
+Admin capabilities
+
+Your admin panel can include:
+
+View all payments
+Filter by date
+Search by customer
+Search by transaction ID
+Refund (where supported)
+View failed payments
+Revenue dashboard
+Daily income
+Monthly income
+Subscription statistics
+Export reports
+AI features around payments
+
+You mentioned wanting AI throughout the platform. For payments, AI could help by:
+
+Detecting unusual payment patterns
+Highlighting failed-payment trends
+Forecasting subscription revenue
+Recommending promotional pricing
+Identifying inactive subscribers who might respond to discounts
+One thing to verify before committing
+
+Since you're based in Uganda, I recommend confirming that your business can complete Flutterwave's current onboarding requirements before building your production payment flow. Flutterwave supports Ugandan payment methods, including Mobile Money, but merchant onboarding requirements and availability can change over time.
+
+My recommendation
+
+For your architecture:
+
+Frontend: Flutter (Android, iOS, Web) + React Admin
+Backend: FastAPI
+Authentication: Supabase Auth
+Database: Supabase PostgreSQL
+Storage: Cloudflare R2
+Payments: Flutterwave
+Notifications: FastAPI + Firebase Cloud Messaging (mobile) and web notifications
+Real-time updates: WebSockets
+AI: FastAPI AI services
+
+I would integrate Flutterwave through your FastAPI backend, never directly from the Flutter app. That gives you full control over subscriptions, pricing, audit logs, refunds, reporting, and future support for multiple payment gateways. It also makes it easy to add another gateway later (such as DPO, PesaPal, or Stripe) without changing your mobile or web applications.
+Flutterwave should be integrated into the FastAPI backend, not directly into the Flutter app or React Admin. This is the same approach used by most production applications because it keeps your secret keys secure and allows the backend to control access after verifying payments.
+
+Overall Payment Architecture
+                    Flutter Mobile
+                    Flutter Web
+                    React Admin
+                          │
+                          │
+                    HTTPS Requests
+                          │
+                          ▼
+                  FastAPI Backend
+                          │
+        ┌─────────────────┼───────────────────┐
+        │                 │                   │
+        ▼                 ▼                   ▼
+ Flutterwave API    Supabase PostgreSQL   Cloudflare R2
+        │
+        ▼
+Payment Verification
+        │
+        ▼
+Webhooks
+        │
+        ▼
+Activate Subscription
+Step 1: Create a Flutterwave Business Account
+
+Register as a merchant on Flutterwave.
+
+After account verification you'll receive:
+
+Public Key
+
+Secret Key
+
+Encryption Key (if required for some APIs)
+
+Webhook Secret Hash
+
+These belong only on your backend.
+
+Example:
+
+FLW_PUBLIC_KEY=FLWPUBK_TEST-xxxxxxxxxxxxxxxx
+FLW_SECRET_KEY=FLWSECK_TEST-xxxxxxxxxxxxxxxx
+FLW_SECRET_HASH=my_webhook_secret
+Step 2: Database Design
+
+Create tables such as:
+
+Subscription Plans
+subscription_plans
+
+id
+name
+price
+currency
+duration_days
+subscription_type
+is_active
+created_at
+updated_at
+
+Example records:
+
+Name	Price
+Single Movie	2,000 UGX
+One Day	5,000 UGX
+One Week	12,000 UGX
+One Month	30,000 UGX
+One Year	200,000 UGX
+
+The admin changes these values whenever needed.
+
+Payments
+payments
+
+id
+user_id
+movie_id
+plan_id
+flutterwave_tx_ref
+flutterwave_transaction_id
+amount
+currency
+payment_method
+status
+created_at
+paid_at
+expires_at
+User Subscriptions
+subscriptions
+
+id
+user_id
+plan_id
+movie_id
+status
+start_date
+expiry_date
+Step 3: User Starts Watching
+
+The user opens
+
+Avatar
+
+FastAPI checks
+
+Does this user have access?
+
+If YES
+
+Play Movie
+
+If NO
+
+Movie plays for
+
+5 Minutes
+
+After five minutes
+
+Subscription Required
+Step 4: Flutter Requests Payment
+
+Flutter calls
+
+POST /payments/create
+
+Example body
+
+{
+    "movie_id": 25,
+    "plan_id": 3
+}
+Step 5: FastAPI Creates Flutterwave Transaction
+
+FastAPI
+
+↓
+
+Looks up
+
+subscription_plans
+
+Gets
+
+One Week
+
+UGX 12,000
+
+Then FastAPI sends a request to Flutterwave.
+
+Flutterwave returns
+
+Payment Link
+
+Example
+
+https://checkout.flutterwave.com/v3/hosted/pay/....
+Step 6: Flutter Opens Checkout
+
+Flutter simply opens
+
+Flutterwave Checkout
+
+The user chooses
+
+MTN MoMo
+Airtel Money
+Visa
+Mastercard
+Bank
+Step 7: User Pays
+
+Flutterwave processes payment.
+
+When complete
+
+Flutterwave
+
+↓
+
+Sends
+
+Webhook
+
+to your backend.
+
+Example
+
+POST
+
+/payments/flutterwave/webhook
+Step 8: FastAPI Verifies Payment
+
+Never trust the webhook alone.
+
+Your backend should:
+
+Verify Transaction
+
+↓
+
+Verify Amount
+
+↓
+
+Verify Currency
+
+↓
+
+Verify Status
+
+↓
+
+Verify User
+
+↓
+
+Verify Plan
+
+Only then should it grant access.
+
+Step 9: Update Database
+
+If payment succeeds
+
+payments
+
+↓
+
+status = Successful
+
+Create
+
+subscriptions
+
+Example
+
+Expiry
+
+Today
+
++
+
+7 Days
+Step 10: Continue Watching
+
+Flutter requests
+
+GET /movies/25
+
+FastAPI now sees
+
+Subscription Active
+
+Movie resumes from
+
+5 Minutes
+
+instead of restarting.
+
+React Admin
+
+The admin should have a complete payment management module.
+
+Dashboard
+Revenue
+
+Today's Income
+
+Monthly Income
+
+Annual Income
+
+Number of Subscribers
+
+Popular Subscription Plan
+Subscription Plans
+
+The admin can:
+
+Create
+
+Update
+
+Delete
+
+Activate
+
+Deactivate
+
+No coding required.
+
+Payments
+
+The admin can view:
+
+Successful Payments
+
+Failed Payments
+
+Pending Payments
+
+Refunded Payments
+
+Cancelled Payments
+Reports
+
+Generate reports by:
+
+Date
+Movie
+User
+Country
+Payment Method
+Revenue
+Free Content Mode
+
+One feature you mentioned earlier is allowing the administrator to temporarily disable subscriptions.
+
+Store a system setting like:
+
+subscriptions_enabled = true
+
+If the admin changes it to:
+
+false
+
+FastAPI skips subscription checks and everyone can watch content without paying until it's turned back on.
+
+AI Integration
+
+Your AI services can also enhance payments by:
+
+Detecting potentially fraudulent payment patterns.
+Recommending discounts based on user engagement.
+Predicting which users are likely to subscribe.
+Forecasting monthly revenue.
+Identifying users at risk of cancelling and suggesting retention offers.
+Your Complete Payment Flow
+User Opens Movie
+        │
+        ▼
+FastAPI Checks Subscription
+        │
+   ┌────┴─────┐
+   │          │
+Active     Not Active
+   │          │
+Play      Allow 5 Minutes
+               │
+               ▼
+      Subscription Screen
+               │
+               ▼
+        Flutterwave Checkout
+               │
+               ▼
+      User Completes Payment
+               │
+               ▼
+    Flutterwave Sends Webhook
+               │
+               ▼
+ FastAPI Verifies Transaction
+               │
+               ▼
+ Update Supabase Database
+               │
+               ▼
+ Grant Access
+               │
+               ▼
+ Resume Movie Playback
+My recommendation
+
+Given everything you've shared about your platform, I would build the payment module as a separate FastAPI service (for example, app/services/payments/) with its own routers, models, webhook handlers, and business logic. That keeps it modular and makes it much easier in the future to add another gateway like Stripe, PesaPal, or DPO without changing your Flutter app or React Admin Dashboard. The frontends would always talk only to your FastAPI API, while the backend handles all communication with Flutterwave securely.

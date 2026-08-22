@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../providers/watchlist_provider.dart';
+import '../../../../core/utils/image_utils.dart';
 
 class WatchlistScreen extends ConsumerWidget {
   const WatchlistScreen({super.key});
@@ -54,9 +55,9 @@ class WatchlistScreen extends ConsumerWidget {
                 child: ListTile(
                   leading: item.moviePosterPath != null
                       ? Image.network(
-                          'https://image.tmdb.org/t/p/w92${item.moviePosterPath}',
+                          ImageUtils.getPosterUrl(item.moviePosterPath),
                           width: 50,
-                          errorBuilder: (_, __, ___) => const Icon(Icons.movie),
+                          errorBuilder: (_, _, _) => const Icon(Icons.movie),
                         )
                       : const Icon(Icons.movie),
                   title: Text(item.movieTitle),

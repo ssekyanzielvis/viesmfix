@@ -228,7 +228,7 @@ class MLTVApi {
   }) async {
     final out = <Map<String, dynamic>>[];
 
-    Future<List<Map<String, dynamic>>> _searchTable(String table) async {
+    Future<List<Map<String, dynamic>>> searchTable(String table) async {
       return _withPublishedFallback((usePublished) async {
         var qb = supabase.from(table).select('*');
         if (usePublished) qb = qb.eq('published', true);
@@ -276,10 +276,10 @@ class MLTVApi {
     }
 
     if (contentType != 'series') {
-      out.addAll(await _searchTable('movies'));
+      out.addAll(await searchTable('movies'));
     }
     if (contentType != 'movies') {
-      out.addAll(await _searchTable('series'));
+      out.addAll(await searchTable('series'));
     }
 
     if (sortBy == 'relevance' && query.isNotEmpty) {

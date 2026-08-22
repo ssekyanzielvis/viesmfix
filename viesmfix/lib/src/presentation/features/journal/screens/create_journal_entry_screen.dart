@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/utils/image_utils.dart';
 import '../../../../domain/entities/journal_entry_entity.dart';
 
 /// Screen for creating/editing journal entries
@@ -135,7 +136,7 @@ class _CreateJournalEntryScreenState
               ClipRRect(
                 borderRadius: BorderRadius.circular(8),
                 child: Image.network(
-                  'https://image.tmdb.org/t/p/w92${widget.moviePosterPath}',
+                  ImageUtils.getPosterUrl(widget.moviePosterPath),
                   width: 60,
                   height: 90,
                   fit: BoxFit.cover,

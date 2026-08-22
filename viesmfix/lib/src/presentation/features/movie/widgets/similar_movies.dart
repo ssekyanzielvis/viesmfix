@@ -34,11 +34,15 @@ class SimilarMovies extends StatelessWidget {
             itemCount: movies.length,
             itemBuilder: (context, index) {
               final movie = movies[index];
-              return MovieCard(
-                movie: movie,
-                onTap: onMovieTap != null ? () => onMovieTap!(movie) : null,
+              return SizedBox(
                 width: 140,
-                height: 210,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4.0),
+                  child: MovieCard(
+                    movie: movie,
+                    onTap: onMovieTap != null ? () => onMovieTap!(movie) : null,
+                  ),
+                ),
               );
             },
           ),

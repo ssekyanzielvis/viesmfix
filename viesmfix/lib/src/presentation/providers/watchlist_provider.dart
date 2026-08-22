@@ -28,7 +28,7 @@ final watchlistIdsProvider = Provider<Set<int>>((ref) {
   return watchlistState.when(
     data: (items) => items.map((item) => item.movieId).toSet(),
     loading: () => {},
-    error: (_, __) => {},
+    error: (_, _) => {},
   );
 });
 

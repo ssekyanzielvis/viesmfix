@@ -1,21 +1,25 @@
 import 'package:flutter/material.dart';
 
-// Netflix-inspired Dark Theme Colors
-const Color primaryRed = Color(0xFFE50914);
-const Color darkBackground = Color(0xFF0F0F0F);
-const Color darkSurface = Color(0xFF1A1A1A);
-const Color darkSurfaceVariant = Color(0xFF2A2A2A);
+// Premium Dark Theme Colors
+const Color primaryPurple = Color(0xFF6C3BFF); // Vibrant royal purple
+const Color primaryPurpleLight = Color(0xFF8B5CFF); // Gradient end
 
-// Light Theme Colors
+// Backgrounds
+const Color darkBackground = Color(0xFF0B0B0F); // Deep charcoal
+const Color darkSurface = Color(0xFF121212); // Near-black surface
+const Color darkSurfaceVariant = Color(0xFF1A1A24); // Elevated cards
+
+// Light Theme Colors (kept for compatibility)
 const Color lightBackground = Color(0xFFFAFAFA);
 const Color lightSurface = Color(0xFFFFFFFF);
 const Color lightSurfaceVariant = Color(0xFFF5F5F5);
 
-// Common Colors
-const Color accentGold = Color(0xFFFFD700);
-const Color successGreen = Color(0xFF4CAF50);
+// Semantic Colors
+const Color accentGold = Color(0xFFF5C242); // VIP, Achievements
+const Color successGreen = Color(0xFF34C759); // Success, Active subs
+const Color errorRed = Color(0xFFFF3B30); // Live sports, errors, recording
+const Color coolBlue = Color(0xFF4DA3FF); // Analytics, AI insights
 const Color warningOrange = Color(0xFFFF9800);
-const Color errorRed = Color(0xFFE53935);
 
 // Text Colors - Dark Theme
 const Color darkTextPrimary = Color(0xFFFFFFFF);
@@ -30,7 +34,7 @@ const Color lightTextTertiary = Color(0xFF999999);
 // Color Schemes
 const ColorScheme darkColorScheme = ColorScheme(
   brightness: Brightness.dark,
-  primary: primaryRed,
+  primary: primaryPurple,
   onPrimary: Colors.white,
   secondary: accentGold,
   onSecondary: Colors.black,
@@ -40,14 +44,14 @@ const ColorScheme darkColorScheme = ColorScheme(
   onSurface: darkTextPrimary,
   surfaceContainerHighest: darkSurfaceVariant,
   onSurfaceVariant: darkTextSecondary,
-  outline: Color(0xFF404040),
+  outline: Color(0xFF4A4A60),
   inverseSurface: Colors.white,
   onInverseSurface: Colors.black,
 );
 
 const ColorScheme lightColorScheme = ColorScheme(
   brightness: Brightness.light,
-  primary: primaryRed,
+  primary: primaryPurple,
   onPrimary: Colors.white,
   secondary: accentGold,
   onSecondary: Colors.black,

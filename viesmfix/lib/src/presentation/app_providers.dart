@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/datasources/local/database_helper.dart';
 import '../data/datasources/remote/tmdb_api_service.dart';
+import '../services/api/backend_api_service.dart';
 import '../data/repositories/auth_repository_impl.dart';
 import '../data/repositories/movie_repository_impl.dart';
 import '../data/repositories/user_repository_impl.dart';
@@ -24,12 +25,17 @@ import './providers/auth_state_provider.dart';
 // DATA SOURCES
 // ============================================================================
 
-/// TMDB Service Provider
+/// Backend API Service Provider (PRIMARY — the app's movie data source)
+final backendApiServiceProvider = Provider<BackendApiService>((ref) {
+  return BackendApiService.instance;
+});
+
+/// TMDB Service Provider (last-resort, admin-only — NOT used by movie repository)
 final tmdbServiceProvider = Provider<TMDBService>((ref) {
   return TMDBService();
 });
 
-/// TMDB API Service Provider
+/// TMDB API Service Provider (legacy, kept for where_to_watch_screen only)
 final tmdbApiServiceProvider = Provider<TmdbApiService>((ref) {
   return TmdbApiService();
 });
@@ -48,9 +54,9 @@ final supabaseClientProvider = Provider((ref) {
 // REPOSITORIES
 // ============================================================================
 
-/// Movie Repository Provider
+/// Movie Repository Provider — backed by own backend, not TMDB
 final movieRepositoryProvider = Provider<MovieRepository>((ref) {
-  return MovieRepositoryImpl(ref.watch(tmdbServiceProvider));
+  return MovieRepositoryImpl(ref.watch(backendApiServiceProvider));
 });
 
 /// Auth Repository Provider
@@ -137,7 +143,7 @@ final watchlistIdsProvider = Provider<Set<int>>((ref) {
   return watchlistState.when(
     data: (items) => items.map((item) => item.movieId as int).toSet(),
     loading: () => {},
-    error: (_, __) => {},
+    error: (_, _) => {},
   );
 });
 

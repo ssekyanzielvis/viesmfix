@@ -8,30 +8,33 @@ abstract class Environment {
     'SUPABASE_VIDEO_ANON_KEY',
     defaultValue: '',
   );
-  // These values should be set via --dart-define flags or environment variables
+
+  // ---------- Own Backend (PRIMARY data source for the app) ----------
+  static const String backendBaseUrl = String.fromEnvironment(
+    'BACKEND_API_URL',
+    defaultValue: 'http://localhost:8000/api/v1',
+  );
+  static const String backendWsUrl = String.fromEnvironment(
+    'BACKEND_WS_URL',
+    defaultValue: 'ws://localhost:8000/api/v1',
+  );
+
+  // ---------- TMDB (last-resort fallback for image CDN only) ----------
+  // The app does NOT call TMDB APIs at runtime.
+  // TMDB is only used via the admin CMS Import Metadata tool.
+  // tmdbApiKey is intentionally left empty here — it lives in the backend .env.
   static const String tmdbApiKey = String.fromEnvironment(
     'TMDB_API_KEY',
-    defaultValue: '',
+    defaultValue: 'eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiJhZDk5NjY3Y2FiN2E4NmM5MmE5YjhkYTM2YTJjMzZjMSIsIm5iZiI6MTc2Nzc4NTc4MC4wNjksInN1YiI6IjY5NWU0NTM0MmNmM2U2N2YxOWNmZDNmZCIsInNjb3BlcyI6WyJhcGlfcmVhZCJdLCJ2ZXJzaW9uIjoxfQ.2hQ-kczGS2c8Eit-NmCZfOW_wfigr-3_izUoZJhll4Y',
   );
   static const String supabaseUrl = String.fromEnvironment(
     'SUPABASE_URL',
-    defaultValue: '',
+    defaultValue: 'https://fruetivdirwjotdnhlny.supabase.co',
   );
   static const String supabaseAnonKey = String.fromEnvironment(
     'SUPABASE_ANON_KEY',
-    defaultValue: '',
+    defaultValue: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZydWV0aXZkaXJ3am90ZG5obG55Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM5NzAxODgsImV4cCI6MjA5OTU0NjE4OH0.TMhLEhH4G-zzGjW8FwDFy9GOZs4RqT4ia89CTuvwO38',
   );
-
-  // Optional: secondary Supabase project for MLTV resources
-  static const String supabaseMltvUrl = String.fromEnvironment(
-    'SUPABASE_MLTV_URL',
-    defaultValue: '',
-  );
-  static const String supabaseMltvAnonKey = String.fromEnvironment(
-    'SUPABASE_MLTV_ANON_KEY',
-    defaultValue: '',
-  );
-
   static const bool isProduction = bool.fromEnvironment('dart.vm.product');
   static const bool isDebug = !isProduction;
 

@@ -82,7 +82,7 @@ class SportsBookmarksScreen extends ConsumerWidget {
                     ),
                     ...group.matches.map((match) {
                       return _BookmarkCard(match: match);
-                    }).toList(),
+                    }),
                     const SizedBox(height: 16),
                   ],
                 );
@@ -282,7 +282,7 @@ class _BookmarkCard extends ConsumerWidget {
                               match.homeTeamLogo!,
                               height: 40,
                               width: 40,
-                              errorBuilder: (_, __, ___) =>
+                              errorBuilder: (_, _, _) =>
                                   const Icon(Icons.shield, size: 40),
                             ),
                           const SizedBox(height: 8),
@@ -318,7 +318,7 @@ class _BookmarkCard extends ConsumerWidget {
                               match.awayTeamLogo!,
                               height: 40,
                               width: 40,
-                              errorBuilder: (_, __, ___) =>
+                              errorBuilder: (_, _, _) =>
                                   const Icon(Icons.shield, size: 40),
                             ),
                           const SizedBox(height: 8),

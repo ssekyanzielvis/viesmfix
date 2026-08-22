@@ -81,7 +81,7 @@ class PushNotificationService {
       title,
       body,
       details,
-      payload: data != null ? data.toString() : null,
+      payload: data?.toString(),
     );
   }
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/utils/image_utils.dart';
 
 class CastList extends StatelessWidget {
   final List<CastMember> cast;
@@ -64,9 +65,7 @@ class _CastCard extends StatelessWidget {
             radius: 40,
             backgroundColor: context.colorScheme.surfaceContainerHighest,
             backgroundImage: member.profilePath != null
-                ? NetworkImage(
-                    'https://image.tmdb.org/t/p/w185${member.profilePath}',
-                  )
+                ? NetworkImage(ImageUtils.getProfileUrl(member.profilePath))
                 : null,
             child: member.profilePath == null
                 ? Icon(

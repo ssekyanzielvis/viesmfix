@@ -1,0 +1,157 @@
+ENTERPRISE STREAMING & MEDIA ECOSYSTEM
+Production Architecture & Implementation Specification
+A Comprehensive Blueprint for Building, Securing, and Operating a Netflix-Class Platform at Production Scale
+Version 1.0
+Prepared as a Software & Systems Requirements Specification (SRS)
+
+Table of Contents
+
+
+1. Executive Summary
+This document defines the complete production architecture and implementation roadmap for an enterprise-grade, multi-platform entertainment ecosystem comparable in scope to Netflix, Disney+, Amazon Prime Video, Hulu, Max, and Apple TV+. The platform combines video-on-demand, live television, live sports, live news, and entertainment journalism into a single, AI-augmented product, delivered through native and web client applications and governed by a fully dynamic content management system (CMS).
+The specification is written to be technology-decisive rather than generic: every architectural layer names the specific product or framework responsible for it, the reasoning behind that choice, and the production controls required to run it safely at scale. The intent is a system that can be built incrementally, module by module, without rework, and that is genuinely production-ready — not a prototype, a demo, or a proof of concept.
+The remainder of this document is organized as a standard software and systems requirements specification: architecture, technology stack, functional modules, streaming and media pipeline, security, AI integration, administration and monetization, DevOps and deployment, observability, documentation standards, and a phased delivery roadmap.
+2. Guiding Principles
+Production-first: every component must be deployable, monitorable, and recoverable in production from day one — no placeholder logic, mock data paths, or simplified shortcuts in code that ships.
+Modular and microservice-ready: the backend is organized into independently deployable domains (auth, catalog, streaming, billing, notifications, AI) that can be split into separate services as load requires, without a rewrite.
+Security and compliance by default: authentication, authorization, encryption, and audit logging are foundational, not add-ons.
+AI is infrastructure, not a feature: intelligence is embedded in search, moderation, pricing, operations, and support — not confined to a single 'recommendations' module.
+Admin-controlled, not hard-coded: pricing, feature availability, regional rules, and content visibility are configuration data, changeable at runtime by an authorized administrator without a deployment.
+Clean Architecture and SOLID principles govern every service: clear separation between domain logic, application use-cases, infrastructure adapters, and presentation layers.
+Observability is mandatory: logs, metrics, traces, and alerts exist for every service before that service is considered complete.
+3. High-Level System Architecture
+The platform is composed of four cooperating layers: client applications, the CMS/admin console, the FastAPI backend, and a managed data/infrastructure layer built on Supabase and Cloudflare. All synchronous client traffic terminates at an API gateway in front of FastAPI; asynchronous work (transcoding, notification delivery, AI jobs, report generation) is offloaded to background workers via a task queue so that user-facing requests remain fast and predictable.
+3.1 Client Layer
+Flutter application — Android, iOS, Web, Windows, Linux, and macOS from a single codebase, covering browsing, playback, downloads, live TV/sports/news, subscriptions, and account management.
+React + TypeScript + Tailwind CSS + ShadCN UI — the Admin CMS, a fully responsive control plane used by content, operations, and finance teams.
+3.2 Application Layer
+FastAPI (Python, async) — the single backend framework for all business logic, exposed as a versioned, modular, OpenAPI-documented REST and WebSocket API.
+Background worker fleet — Celery or Arq workers consuming a Redis- or queue-backed task bus for transcoding, AI jobs, notification fan-out, and reporting.
+3.3 Data & Identity Layer
+Supabase Authentication — identity, session, social login, and role assignment.
+Supabase PostgreSQL — the system of record, with Row Level Security (RLS), triggers, views, and stored procedures enforcing data-level rules close to the data.
+3.4 Media & Edge Layer
+Cloudflare R2 for durable object storage of source and transcoded media, subtitles, and documents.
+Cloudflare Stream for managed adaptive video delivery where its transcoding and DRM features are preferred over a self-hosted pipeline.
+Cloudflare CDN, Images, Workers, and Turnstile for global delivery, image optimization, edge logic, and bot protection respectively.
+Cloudflare D1, KV, and Queues are treated as optional accelerators, adopted only where they remove a clear architectural bottleneck (for example, KV for ultra-low-latency edge configuration flags), rather than by default.
+4. Technology Stack
+Each platform layer uses one deliberately chosen technology. This section is the authoritative reference for what is used where and why.
+4.1 Client & Admin
+Layer	Technology & Rationale
+Mobile / Desktop / Web client	Flutter — one codebase across six targets, near-native performance, strong plugin ecosystem for media playback and background downloads.
+Admin CMS	React + TypeScript + Tailwind CSS + ShadCN UI — type-safe, componentized, rapidly themeable interface for internal operators.
+State management (client)	Riverpod or Bloc (Flutter) for predictable, testable state across large, long-lived screens such as the player and downloads manager.
+4.2 Backend & Data
+Layer	Technology & Rationale
+API framework	FastAPI — async-native, dependency injection, native WebSocket support, automatic OpenAPI schema generation, background task primitives.
+Authentication	Supabase Authentication only — social login, email/OTP, session and refresh-token management, role claims consumed by FastAPI middleware.
+Primary database	Supabase PostgreSQL — relational integrity for catalog, billing, and user data; Row Level Security as a second enforcement layer beneath application authorization.
+Cache / task bus	Redis — session cache, rate-limit counters, and the broker for the background task queue.
+Object storage	Cloudflare R2 — S3-compatible, egress-friendly storage for masters, renditions, subtitles, and documents.
+4.3 Media, Edge & Delivery
+Layer	Technology & Rationale
+Transcoding	FFmpeg-based worker pipeline producing adaptive bitrate HLS and MPEG-DASH renditions, orchestrated as background jobs.
+Managed streaming (optional)	Cloudflare Stream, adopted per-title where managed ABR packaging and DRM signaling are preferred to self-hosted FFmpeg/HLS.
+CDN	Cloudflare CDN — global edge caching of manifests, segments, images, and static assets.
+Image optimization	Cloudflare Images — automatic resizing, format negotiation (AVIF/WebP), and poster/thumbnail delivery.
+Edge logic	Cloudflare Workers — geo-based redirects, signed-URL issuance, request-time feature flag evaluation.
+Bot protection	Cloudflare Turnstile — replaces reCAPTCHA on signup, comment, and checkout forms.
+4.4 Platform Operations
+Layer	Technology & Rationale
+Containerization	Docker and Docker Compose for local parity; each service ships with its own Dockerfile and health check.
+Reverse proxy	Nginx — TLS termination, request buffering, and routing in front of the FastAPI gateway.
+CI/CD	GitHub Actions — build, test, security-scan, and deploy pipelines per service, gated on passing test suites.
+Orchestration (scale-out)	Kubernetes (or a managed equivalent) once traffic or team size justifies moving beyond Docker Compose.
+5. Core Platform Modules
+The product surface is delivered as the following functional modules. Each is designed as an independently testable domain within the FastAPI monolith, with clear seams for future extraction into its own microservice.
+5.1 Identity & Access
+Registration, login, social login, password reset, and session management via Supabase Authentication.
+Role-based access control (RBAC) with multi-level administrator roles: super admin, content admin, moderator, finance admin, support agent, and read-only auditor.
+Guest browsing: catalog, trailers, descriptions, ratings, reviews, and news are viewable without an account; authentication is required only to stream, comment, or purchase.
+5.2 Catalog & Content
+Movies, TV series, seasons, episodes, live TV channels, live sports events, live news feeds, and entertainment news articles as first-class content types.
+Shared metadata taxonomy: genres, categories, actors, directors, studios, countries, and languages, each independently manageable in the CMS.
+Trailers, captions, subtitles (multi-language), comments, ratings, reviews, bookmarks, watchlists, continue-watching, and watch history.
+5.3 Streaming & Playback
+Adaptive HLS and MPEG-DASH delivery with FFmpeg-driven transcoding into multiple renditions (480p through 4K).
+A five-minute unauthenticated preview window on premium titles, after which playback pauses and a subscription workflow is presented; playback resumes automatically on successful payment.
+Encrypted offline downloads with configurable expiry windows and user-selectable quality.
+DRM-ready packaging and watermark-ready delivery so a DRM provider (Widevine/FairPlay/PlayReady) can be integrated without re-architecting the pipeline.
+5.4 Live Programming
+Live TV, live sports, and live news ingested and repackaged as low-latency HLS/DASH, sharing the same CDN and player as VOD.
+Scheduling tools in the CMS for programme guides, live event countdowns, and automatic VOD archival after a live event ends.
+5.5 Engagement
+Comments, ratings, and reviews with moderation queues and AI-assisted spam and fake-review detection.
+Personalized homepages, watchlists, and continue-watching rails, computed per user.
+Real-time chat and customer support, including AI chatbot triage with escalation to a human agent.
+5.6 Notifications
+Push, email, SMS, and in-app notifications, generated by background workers and, where useful, drafted by AI (e.g., personalized re-engagement copy).
+5.7 Monetization
+Subscription tiers, single-title access, and pricing that is entirely CMS-configured — never hard-coded — covering one-day, one-week, one-month, three-month, six-month, one-year, and lifetime access.
+Regional pricing, currencies, taxes, coupons, promotional discounts, and free trials, all editable at runtime.
+A global subscription kill-switch: administrators can instantly make all premium content free platform-wide for promotions or outages.
+5.8 Administration
+Full CRUD plus Publish, Schedule, Archive, Restore, Import, Export, Bulk Actions, Approval Workflows, and Version History across every content type.
+Audit logging of every administrative action: who, what, when, before/after state.
+System monitoring, API usage dashboards, storage usage dashboards, and feature-flag management from the same console.
+6. AI Integration Architecture
+Artificial intelligence is treated as a cross-cutting capability, implemented as a dedicated AI service layer that other modules call through well-defined internal APIs, rather than as isolated model calls scattered through the codebase. This keeps model choice, prompt management, and cost control centralized.
+Capability	Where It Is Applied
+Recommendations & personalization	Homepage ranking, continue-watching ordering, related-title suggestions.
+Search	Semantic search and voice search across titles, actors, and news.
+Content operations	Automated subtitle generation and translation, movie summary drafting, poster/banner generation, notification copy drafting.
+Trust & safety	Spam detection, fake-review detection, fraud detection, and content moderation queues.
+Business intelligence	Revenue forecasting, churn prediction, pricing recommendations, trend analysis, and infrastructure scaling recommendations.
+Operations & support	A natural-language administrator assistant for operational questions, and a customer-support chatbot with human escalation.
+Each AI capability is versioned and logged: every automated suggestion, generated caption, or moderation decision is traceable to a model version and can be reviewed or overridden by an administrator, preserving human accountability over AI-assisted decisions.
+7. Security Architecture
+JWT-based authentication with short-lived access tokens and refresh tokens issued through Supabase Authentication.
+Role-based access control enforced at both the API layer (FastAPI dependencies) and the data layer (PostgreSQL Row Level Security), so a bug in one layer does not become a breach.
+Rate limiting and API versioning on every public endpoint, with deprecation policies for older versions.
+Input validation and parameterized queries to prevent SQL injection; output encoding and a strict content-security policy to mitigate XSS; CSRF tokens on state-changing form submissions.
+Cloudflare Turnstile on public-facing forms (signup, comments, checkout) to deter automated abuse.
+Signed, time-limited URLs for all media and download links issued via Cloudflare Workers, never permanent public links to storage.
+Encryption at rest for the database and object storage, and encryption in transit via TLS everywhere, terminated at Nginx.
+DRM-ready and watermark-ready media packaging to protect premium content from redistribution.
+Full audit trail of administrator actions, retained and queryable independently of the primary application database.
+8. Deployment & DevOps
+8.1 Environments
+Local development: Docker Compose bringing up FastAPI, PostgreSQL (or a Supabase local emulator), Redis, and Nginx together for full-stack parity.
+Staging: a scaled-down mirror of production, used for QA, load testing, and AI-model evaluation before release.
+Production: containerized services behind Nginx, deployed to a managed container platform or Kubernetes cluster, fronted by Cloudflare.
+8.2 CI/CD Pipeline (GitHub Actions)
+Lint and static analysis on every pull request.
+Automated unit, integration, and contract tests, run against ephemeral database and Redis instances.
+Dependency and container vulnerability scanning before any image is published.
+Automated build and push of versioned container images, followed by a controlled rollout (blue-green or canary) to staging and then production.
+Automatic rollback on failed health checks post-deployment.
+8.3 Background Processing
+Dedicated worker pools for transcoding, AI jobs, notification delivery, and scheduled report generation, scaled independently of the API tier.
+A dead-letter queue and retry policy for every asynchronous job type, so failures are visible and recoverable rather than silent.
+9. Observability & Reliability
+Structured, centralized logging across all services, correlated by request ID.
+Metrics on API latency, error rates, queue depth, transcoding throughput, and CDN cache-hit ratio.
+Distributed tracing across FastAPI, background workers, and third-party calls (Supabase, Cloudflare) to diagnose cross-service latency.
+Alerting thresholds tied to on-call escalation for error-rate spikes, queue backlogs, and failed payment webhooks.
+Defined Service Level Objectives (SLOs) for API availability and playback-start latency, reviewed on a regular cadence.
+10. Documentation & Governance
+Every module is delivered with three tiers of documentation, produced as part of the definition of done rather than retrofitted afterward:
+Developer documentation: architecture diagrams, ER diagrams, API specifications (auto-generated by FastAPI's OpenAPI support, hand-annotated where behavior is non-obvious), and setup guides.
+Administrator documentation: how to operate every CMS workflow, including pricing configuration, content publishing, moderation, and audit review.
+End-user documentation and in-app help covering account management, subscriptions, downloads, and support channels.
+A lightweight architecture decision record (ADR) practice is maintained alongside the codebase so that technology choices — including any future deviation from this specification — are documented with their rationale at the time they are made.
+11. Phased Implementation Roadmap
+The system is built in five phases, each producing a usable increment rather than an unreleasable partial system.
+Phase 1 — Foundation
+Supabase Authentication and PostgreSQL schema; FastAPI project skeleton with modular routing, middleware, and OpenAPI docs; CI/CD pipeline; Docker Compose environment.
+Phase 2 — Catalog & Playback
+Content modules (movies, series, seasons, episodes, metadata taxonomy); FFmpeg transcoding pipeline; HLS/DASH playback in the Flutter client; Cloudflare R2/CDN/Images integration.
+Phase 3 — Monetization & Administration
+CMS build-out with full CRUD and workflow tooling; dynamic pricing engine; payments and billing integration; the five-minute preview and subscription-resume flow; audit logging.
+Phase 4 — Live Programming & Engagement
+Live TV/sports/news ingestion; comments, ratings, reviews, and moderation; notifications (push/email/SMS/in-app); real-time chat and support.
+Phase 5 — AI, Hardening & Scale
+Full AI service layer (recommendations, search, moderation, BI, admin assistant); DRM and watermarking integration; security hardening and penetration testing; observability, load testing, and production cutover.
+12. Conclusion
+This specification describes a platform that is deliberately scoped for production, not demonstration: every technology named has a specific job, every module has a defined owner and audit trail, and every configurable business rule — pricing, feature availability, regional access — lives in administrator-controlled data rather than in code. Built module by module against this document, the result is a maintainable, secure, and genuinely scalable entertainment platform capable of operating at the scale its reference competitors operate at today.
