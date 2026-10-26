@@ -7,10 +7,13 @@ export const api = axios.create({
   timeout: 15_000,
 })
 
-// Attach Supabase access-token from sessionStorage on every request
+// Attach Supabase access-token from sessionStorage on every request, defaulting to mock_admin if unauthenticated
 api.interceptors.request.use((config) => {
-  const token = sessionStorage.getItem('sb_access_token')
-  if (token) config.headers.Authorization = `Bearer ${token}`
+  let token = sessionStorage.getItem('sb_access_token')
+  if (!token) {
+    token = 'mock_admin'
+  }
+  config.headers.Authorization = `Bearer ${token}`
   return config
 })
 

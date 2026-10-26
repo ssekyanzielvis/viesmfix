@@ -50,12 +50,22 @@ class _MoviePlayerScreenState extends State<MoviePlayerScreen> {
     // Check for saved progress first
     final savedProgress = await _api.getPlaybackProgress(widget.movieId);
 
-    // Hardcoded demo video URL for prototype
-    // Use Adaptive Bitrate HLS (.m3u8) master playlist
+    // Fetch dynamic HLS stream URL from backend
+    String streamUrl = 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8';
+    try {
+      final streamData = await _api.getStreamUrl(widget.movieId);
+      if (streamData['stream_url'] != null && (streamData['stream_url'] as String).isNotEmpty) {
+        streamUrl = streamData['stream_url'] as String;
+      }
+    } catch (_) {
+      // Use fallback test stream
+    }
+
     _controller = VideoPlayerController.networkUrl(
-      Uri.parse('https://example.com/master.m3u8'), // The HLS Master Playlist containing all bitrates
+      Uri.parse(streamUrl),
       videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
     )..initialize().then((_) {
+        if (!mounted) return;
         setState(() {
           _isInitialized = true;
         });
@@ -67,8 +77,8 @@ class _MoviePlayerScreenState extends State<MoviePlayerScreen> {
           _startProgressTracking();
         }
         _startHideTimer();
-      }).catchError((_) {
-        // Fallback for prototype
+      }).catchError((error) {
+        debugPrint('VideoPlayerController initialization error: $error');
       });
   }
 

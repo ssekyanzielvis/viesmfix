@@ -24,20 +24,34 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    // Get initial session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session)
-      setUser(session?.user ?? null)
-      
-      // Keep legacy token in sync for older API calls
-      if (session?.access_token) {
-        sessionStorage.setItem('sb_access_token', session.access_token)
-      } else {
-        sessionStorage.removeItem('sb_access_token')
-      }
-      
+    // Check if mock token is present
+    const mockToken = sessionStorage.getItem('sb_access_token')
+    if (mockToken) {
       setLoading(false)
-    })
+    }
+
+    // Get initial session with a fallback/timeout
+    const initAuth = async () => {
+      try {
+        const { data } = await Promise.race([
+          supabase.auth.getSession(),
+          new Promise<{ data: { session: null } }>((resolve) => 
+            setTimeout(() => resolve({ data: { session: null } }), 1500)
+          )
+        ])
+        if (data?.session) {
+          setSession(data.session)
+          setUser(data.session.user)
+          sessionStorage.setItem('sb_access_token', data.session.access_token)
+        }
+      } catch (err) {
+        console.warn('Supabase auth getSession error:', err)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    initAuth()
 
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -46,7 +60,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       
       if (session?.access_token) {
         sessionStorage.setItem('sb_access_token', session.access_token)
-      } else {
+      } else if (_event === 'SIGNED_OUT') {
         sessionStorage.removeItem('sb_access_token')
       }
       

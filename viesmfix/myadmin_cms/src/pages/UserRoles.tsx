@@ -13,9 +13,9 @@ const ROLE_COLORS: Record<string, string> = {
   user:           'badge-green',
 }
 const STATUS_COLORS: Record<string, string> = {
-  active:    'text-emerald-400',
-  suspended: 'text-amber-400',
-  banned:    'text-rose-400',
+  active:    'text-emerald-600 dark:text-emerald-400',
+  suspended: 'text-amber-600 dark:text-amber-400',
+  banned:    'text-zinc-600 dark:text-zinc-400',
 }
 
 interface UserRow {
@@ -153,7 +153,7 @@ export default function UserRoles() {
       )}
 
       {msg && (
-        <div className={`px-4 py-3 rounded-lg text-sm animate-slide-up ${msgType === 'success' ? 'bg-emerald-500/10 border border-emerald-500/25 text-emerald-400' : 'bg-rose-500/10 border border-rose-500/25 text-rose-400'}`}>
+        <div className={`px-4 py-3 rounded-lg text-sm animate-slide-up ${msgType === 'success' ? 'bg-emerald-500/10 border border-emerald-500/25 text-emerald-600 dark:text-emerald-400' : 'bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 text-zinc-900 dark:text-white'}`}>
           {msgType === 'success' ? '✓' : '✗'} {msg}
         </div>
       )}
@@ -244,7 +244,7 @@ export default function UserRoles() {
                             <button
                               onClick={() => updateStatus(u.id, 'banned')}
                               disabled={statusAction?.userId === u.id}
-                              className="btn-ghost text-xs py-1 px-2 text-rose-400 hover:text-rose-300"
+                              className="btn-ghost text-xs py-1 px-2 text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white"
                               title="Ban user"
                             >
                               <Ban size={12} />

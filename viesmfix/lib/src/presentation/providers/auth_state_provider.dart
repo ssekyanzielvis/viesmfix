@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../domain/entities/user_entity.dart';
@@ -130,6 +131,9 @@ class AuthStateNotifier extends StateNotifier<AuthState> {
           id: response['id'] as String,
           email: response['email'] as String,
           username: response['username'] as String?,
+          fullName: response['full_name'] as String?,
+          phoneNumber: response['phone_number'] as String?,
+          country: response['country'] as String?,
           avatarUrl: response['avatar_url'] as String?,
           bio: response['bio'] as String?,
           createdAt: response['created_at'] != null ? DateTime.parse(response['created_at'] as String) : DateTime.now(),
@@ -163,6 +167,7 @@ class AuthStateNotifier extends StateNotifier<AuthState> {
     required String password,
     required String username,
     File? avatarFile,
+    Uint8List? avatarBytes,
   }) async {
     try {
       state = state.copyWith(isLoading: true, error: null);
@@ -174,15 +179,24 @@ class AuthStateNotifier extends StateNotifier<AuthState> {
 
       if (response.user != null) {
         // Upload avatar if provided
-        if (avatarFile != null) {
-          final fileExt = avatarFile.path.split('.').last;
+        if (avatarFile != null || avatarBytes != null) {
+          final fileExt = avatarFile != null ? avatarFile.path.split('.').last : 'jpg';
           final fileName = '${response.user!.id}.$fileExt';
           
-          await _supabase.storage.from('avatars').upload(
-            fileName,
-            avatarFile,
-            fileOptions: const FileOptions(upsert: true),
-          );
+          if (kIsWeb || avatarBytes != null) {
+            final uploadData = avatarBytes ?? (avatarFile != null ? await avatarFile.readAsBytes() : Uint8List(0));
+            await _supabase.storage.from('avatars').uploadBinary(
+              fileName,
+              uploadData,
+              fileOptions: const FileOptions(upsert: true),
+            );
+          } else if (avatarFile != null) {
+            await _supabase.storage.from('avatars').upload(
+              fileName,
+              avatarFile,
+              fileOptions: const FileOptions(upsert: true),
+            );
+          }
           
           final avatarUrl = _supabase.storage.from('avatars').getPublicUrl(fileName);
 
@@ -200,21 +214,30 @@ class AuthStateNotifier extends StateNotifier<AuthState> {
   }
 
   /// Upload a new avatar and update profile
-  Future<void> updateAvatar(File avatarFile) async {
+  Future<void> updateAvatar(File? avatarFile, {Uint8List? bytes, String? fileExtension}) async {
     final user = state.user;
     if (user == null) throw Exception('Must be logged in to update avatar');
 
     try {
       state = state.copyWith(isLoading: true, error: null);
       
-      final fileExt = avatarFile.path.split('.').last;
-      final fileName = '${user.id}.$fileExt';
+      final ext = fileExtension ?? (avatarFile != null ? avatarFile.path.split('.').last : 'jpg');
+      final fileName = '${user.id}.${ext.replaceAll('.', '')}';
       
-      await _supabase.storage.from('avatars').upload(
-        fileName,
-        avatarFile,
-        fileOptions: const FileOptions(upsert: true),
-      );
+      if (kIsWeb || bytes != null) {
+        final uploadData = bytes ?? (avatarFile != null ? await avatarFile.readAsBytes() : Uint8List(0));
+        await _supabase.storage.from('avatars').uploadBinary(
+          fileName,
+          uploadData,
+          fileOptions: const FileOptions(upsert: true),
+        );
+      } else if (avatarFile != null) {
+        await _supabase.storage.from('avatars').upload(
+          fileName,
+          avatarFile,
+          fileOptions: const FileOptions(upsert: true),
+        );
+      }
       
       final avatarUrl = _supabase.storage.from('avatars').getPublicUrl(fileName);
       
@@ -225,6 +248,36 @@ class AuthStateNotifier extends StateNotifier<AuthState> {
       await refreshProfile();
     } catch (e) {
       state = state.copyWith(isLoading: false, error: 'Failed to update avatar: $e');
+      rethrow;
+    }
+  }
+
+  /// Update user profile details (full name, username, phone, country, bio)
+  Future<void> updateProfile({
+    String? fullName,
+    String? username,
+    String? phoneNumber,
+    String? country,
+    String? bio,
+  }) async {
+    final user = state.user;
+    if (user == null) throw Exception('Must be logged in to update profile');
+
+    try {
+      state = state.copyWith(isLoading: true, error: null);
+      final updateData = <String, dynamic>{
+        'updated_at': DateTime.now().toIso8601String(),
+      };
+      if (fullName != null) updateData['full_name'] = fullName;
+      if (username != null) updateData['username'] = username;
+      if (phoneNumber != null) updateData['phone_number'] = phoneNumber;
+      if (country != null) updateData['country'] = country;
+      if (bio != null) updateData['bio'] = bio;
+
+      await _supabase.from('profiles').update(updateData).eq('id', user.id);
+      await refreshProfile();
+    } catch (e) {
+      state = state.copyWith(isLoading: false, error: 'Failed to update profile: $e');
       rethrow;
     }
   }

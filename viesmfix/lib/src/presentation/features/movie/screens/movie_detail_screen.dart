@@ -347,11 +347,6 @@ class _MovieDetailScreenState extends ConsumerState<MovieDetailScreen> {
                           Expanded(
                             child: InkWell(
                               onTap: () {
-                                final isAuthenticated = ref.read(authStateProvider).isAuthenticated;
-                                if (!isAuthenticated) {
-                                  AuthPromptSheet.show(context);
-                                  return;
-                                }
                                 Navigator.of(context).push(
                                   MaterialPageRoute(builder: (context) => MoviePlayerScreen(movieId: movie.id, title: movie.title)),
                                 );

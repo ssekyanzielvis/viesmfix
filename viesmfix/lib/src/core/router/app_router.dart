@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../presentation/features/home/screens/home_screen.dart';
 import '../../presentation/features/movie/screens/movie_detail_screen.dart';
 import '../../presentation/features/movie/screens/where_to_watch_screen.dart';
 import '../../presentation/features/search/screens/search_screen.dart';
@@ -19,7 +18,6 @@ import '../../presentation/features/auth/screens/login_screen.dart';
 import '../../presentation/features/auth/screens/signup_screen.dart';
 
 import '../../presentation/screens/main_screen.dart';
-import '../../presentation/features/home/screens/home_screen.dart';
 import '../../presentation/features/profile/screens/contact_support_screen.dart';
 
 // Route names

@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { api } from '@/lib/api'
 import {
   Film, Upload, Search, RefreshCw, Loader2, Plus,
-  Download, Sparkles, X, ChevronRight, AlertCircle, CheckCircle2
+  Download, Sparkles, X, ChevronRight, AlertCircle, CheckCircle2, Edit3
 } from 'lucide-react'
 import MovieUploadWizard from '@/components/catalog/MovieUploadWizard'
 
@@ -32,6 +33,7 @@ const EMPTY_FORM: ContentForm = {
 }
 
 export default function Catalog() {
+  const navigate = useNavigate()
   const [entityType, setEntityType] = useState<'movies'|'tv'|'actors'>('movies')
   const [items, setItems] = useState<any[]>([])
   const [selectedIds, setSelectedIds] = useState<string[]>([])
@@ -261,7 +263,7 @@ export default function Catalog() {
         </div>
         <div className="flex gap-2">
           <button onClick={load} className="btn-ghost"><RefreshCw size={14} />Refresh</button>
-          <button onClick={openModal} className="btn-primary"><Plus size={14} />Add Content</button>
+          <button onClick={() => navigate('/content/create')} className="btn-primary"><Plus size={14} />Add Content</button>
         </div>
       </div>
 
@@ -362,21 +364,28 @@ export default function Catalog() {
                       <td className="text-xs text-surface-400 max-w-xs truncate">{m.bio}</td>
                     </>)}
                     <td>
-                      {entityType === 'movies' ? (
-                        uploadProgress[m.id] !== undefined ? (
-                          <div className="w-24 bg-surface-800 rounded-full h-2.5">
-                            <div className="bg-primary-500 h-2.5 rounded-full" style={{ width: `${uploadProgress[m.id]}%` }}></div>
-                          </div>
-                        ) : (
-                          <label className="btn-secondary px-2 py-1 text-xs cursor-pointer inline-flex items-center gap-1">
-                            <Upload size={12} /> Upload
-                            <input type="file" accept="video/mp4,video/x-m4v,video/*" className="hidden"
-                              onChange={(e) => { if (e.target.files?.[0]) handleUpload(m.id, e.target.files[0]) }} />
-                          </label>
-                        )
-                      ) : (
-                        <button className="btn-ghost text-xs">Edit</button>
-                      )}
+                      <div className="flex items-center gap-1.5">
+                        {entityType === 'movies' && (
+                          uploadProgress[m.id] !== undefined ? (
+                            <div className="w-20 bg-surface-800 rounded-full h-2.5">
+                              <div className="bg-primary-500 h-2.5 rounded-full" style={{ width: `${uploadProgress[m.id]}%` }}></div>
+                            </div>
+                          ) : (
+                            <label className="btn-secondary px-2 py-1 text-xs cursor-pointer inline-flex items-center gap-1">
+                              <Upload size={12} /> Upload
+                              <input type="file" accept="video/mp4,video/x-m4v,video/*" className="hidden"
+                                onChange={(e) => { if (e.target.files?.[0]) handleUpload(m.id, e.target.files[0]) }} />
+                            </label>
+                          )
+                        )}
+                        <button 
+                          onClick={() => navigate(`/content/edit/${m.id}`)}
+                          className="btn-ghost px-2 py-1 text-xs inline-flex items-center gap-1"
+                          title="Edit in Comprehensive Studio"
+                        >
+                          <Edit3 size={11} /> Edit
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 )

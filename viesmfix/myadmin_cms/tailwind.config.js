@@ -6,16 +6,16 @@ export default {
     extend: {
       colors: {
         brand: {
-          50:  '#f5f3ff',
-          100: '#ede9fe',
-          200: '#ddd6fe',
-          300: '#c4b5fd',
-          400: '#8B5CFF', // Gradient end
-          500: '#6C3BFF', // Primary accent (Royal Purple)
-          600: '#5B2EE6',
-          700: '#4C2A99',
-          800: '#3D1F7A',
-          900: '#2E175C',
+          50:  '#fafafa',
+          100: '#f4f4f5',
+          200: '#e4e4e7',
+          300: '#d4d4d8',
+          400: '#a1a1aa',
+          500: '#71717a',
+          600: '#52525b',
+          700: '#3f3f46',
+          800: '#27272a',
+          900: '#18181b',
         },
         surface: {
           50:  '#f8fafc',
@@ -43,7 +43,7 @@ export default {
       },
       boxShadow: {
         glass: '0 8px 32px 0 rgba(0,0,0,0.36)',
-        glow:  '0 0 20px rgba(108, 59, 255, 0.35)', // Purple glow
+        glow:  '0 0 20px rgba(0, 0, 0, 0.1)',
       },
       backdropBlur: {
         xs: '2px',

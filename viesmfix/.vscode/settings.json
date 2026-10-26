@@ -1,5 +1,10 @@
 {
-    "python.defaultInterpreterPath": "${workspaceFolder}/backend/venv/Scripts/python.exe",
+    "python.defaultInterpreterPath": "${workspaceFolder}/.venv/Scripts/python.exe",
     "python.analysis.extraPaths": ["${workspaceFolder}/backend"],
-    "pyrefly.interpreterPath": "${workspaceFolder}/backend/venv/Scripts/python.exe"
+    "pyrefly.interpreterPath": "${workspaceFolder}/.venv/Scripts/python.exe",
+    "css.lint.unknownAtRules": "ignore",
+    "scss.lint.unknownAtRules": "ignore",
+    "files.associations": {
+        "*.css": "tailwindcss"
+    }
 }

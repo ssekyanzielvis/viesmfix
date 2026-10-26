@@ -167,7 +167,7 @@ export default function Monetization() {
   const renderStatusBadge = (status: string) => {
     switch(status.toLowerCase()) {
       case 'successful': return <span className="flex items-center gap-1 text-xs text-emerald-400 bg-emerald-400/10 px-2 py-1 rounded-full"><CheckCircle2 size={12}/> Success</span>
-      case 'failed': return <span className="flex items-center gap-1 text-xs text-rose-400 bg-rose-400/10 px-2 py-1 rounded-full"><XCircle size={12}/> Failed</span>
+      case 'failed': return <span className="flex items-center gap-1 text-xs text-zinc-700 dark:text-zinc-300 bg-zinc-200 dark:bg-zinc-800 px-2 py-1 rounded-full"><XCircle size={12}/> Failed</span>
       case 'pending': return <span className="flex items-center gap-1 text-xs text-amber-400 bg-amber-400/10 px-2 py-1 rounded-full"><Clock size={12}/> Pending</span>
       case 'refunded': return <span className="flex items-center gap-1 text-xs text-blue-400 bg-blue-400/10 px-2 py-1 rounded-full"><RotateCcw size={12}/> Refunded</span>
       case 'cancelled': return <span className="flex items-center gap-1 text-xs text-surface-400 bg-surface-400/10 px-2 py-1 rounded-full"><XCircle size={12}/> Cancelled</span>
@@ -213,7 +213,7 @@ export default function Monetization() {
         <button onClick={() => setActiveTab('reports')} className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${activeTab === 'reports' ? 'bg-surface-800 text-brand-400 shadow' : 'text-surface-400 hover:text-surface-200 hover:bg-surface-800/50'}`}>
           <FileText size={16} /> Reports
         </button>
-        <button onClick={() => setActiveTab('ai_insights')} className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${activeTab === 'ai_insights' ? 'bg-surface-800 text-purple-400 shadow' : 'text-surface-400 hover:text-purple-300 hover:bg-surface-800/50'}`}>
+        <button onClick={() => setActiveTab('ai_insights')} className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${activeTab === 'ai_insights' ? 'bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 shadow' : 'text-zinc-600 dark:text-surface-400 hover:text-zinc-900 dark:hover:text-surface-200 hover:bg-zinc-100 dark:hover:bg-surface-800/50'}`}>
           <Sparkles size={16} /> AI Insights
         </button>
       </div>
@@ -255,7 +255,7 @@ export default function Monetization() {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {tiers.map((t: any) => (
-                <div key={t.id} className={`glass-card p-5 relative group border ${t.is_active !== false ? 'border-surface-800' : 'border-rose-500/30 opacity-60'}`}>
+                <div key={t.id} className={`glass-card p-5 relative group border ${t.is_active !== false ? 'border-zinc-200 dark:border-surface-800' : 'border-zinc-300 dark:border-zinc-700 opacity-60'}`}>
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center gap-2">
                       <DollarSign size={14} className={t.is_active !== false ? 'text-brand-400' : 'text-surface-500'} />
@@ -448,11 +448,11 @@ export default function Monetization() {
       {/* ── AI Insights Tab ── */}
       {activeTab === 'ai_insights' && (
         <div className="space-y-6 animate-fade-in">
-          <div className="glass-card p-6 border-purple-500/20 bg-purple-500/5">
-            <h3 className="text-lg font-semibold text-purple-300 mb-2 flex items-center gap-2">
+          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 shadow-sm">
+            <h3 className="text-lg font-bold text-zinc-900 dark:text-white mb-2 flex items-center gap-2">
               <Sparkles size={18} /> Payments AI Intelligence
             </h3>
-            <p className="text-sm text-surface-400 mb-6">
+            <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-6">
               Run simulated data through your backend Gemini integration to test your AI payment features.
             </p>
             
@@ -467,7 +467,7 @@ export default function Monetization() {
                   <option value="churn">Churn Risk Identifier</option>
                 </select>
               </div>
-              <button onClick={runAiTool} disabled={loadingAi} className="btn-primary bg-purple-600 hover:bg-purple-500">
+              <button onClick={runAiTool} disabled={loadingAi} className="btn-primary">
                 {loadingAi ? <Loader2 className="animate-spin" size={16} /> : <Sparkles size={16} />}
                 Run Prediction
               </button>

@@ -88,6 +88,7 @@ dependencies:
 
   sqflite: any
   path: any
+  camera: ^0.12.1
 dev_dependencies:
   flutter_test:
     sdk: flutter

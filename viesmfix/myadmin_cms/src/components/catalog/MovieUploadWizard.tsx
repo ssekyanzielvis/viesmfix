@@ -315,7 +315,7 @@ export default function MovieUploadWizard({ onClose, onSuccess, availableCategor
                       <button key={c.id} onClick={() => {
                         const has = form.category_ids.includes(c.id)
                         updateForm('category_ids', has ? form.category_ids.filter(x => x !== c.id) : [...form.category_ids, c.id])
-                      }} className={`px-3 py-1.5 rounded-full text-sm transition-colors ${form.category_ids.includes(c.id) ? 'bg-purple-500 text-white' : 'bg-gray-800 text-gray-400 hover:bg-gray-700'}`}>
+                      }} className={`px-3 py-1.5 rounded-full text-sm transition-colors ${form.category_ids.includes(c.id) ? 'bg-white text-zinc-950 font-semibold' : 'bg-gray-800 text-gray-400 hover:bg-gray-700'}`}>
                         {c.name}
                       </button>
                     ))}
@@ -423,7 +423,7 @@ export default function MovieUploadWizard({ onClose, onSuccess, availableCategor
                 <button 
                   onClick={handleAiAnalyze}
                   disabled={aiGenerating}
-                  className="flex items-center gap-2 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 px-4 py-1.5 rounded-lg text-sm font-medium transition-all shadow-lg disabled:opacity-50"
+                  className="btn-primary py-1.5 text-sm"
                 >
                   {aiGenerating ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
                   {aiGenerating ? 'Analyzing Content...' : 'Generate AI Metadata'}
@@ -466,7 +466,7 @@ export default function MovieUploadWizard({ onClose, onSuccess, availableCategor
                   
                   <div className="flex gap-2 flex-wrap">
                     {form.genres.map(g => <span key={g} className="px-2 py-1 bg-gray-700 rounded text-xs">{g}</span>)}
-                    <span className="px-2 py-1 bg-purple-500/20 text-purple-400 rounded text-xs border border-purple-500/30">
+                    <span className="px-2 py-1 bg-zinc-800 text-zinc-200 rounded text-xs border border-zinc-700">
                       {form.extended_metadata.subscription_rules.model.toUpperCase()}
                     </span>
                   </div>

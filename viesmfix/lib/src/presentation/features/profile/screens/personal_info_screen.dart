@@ -1,40 +1,80 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../providers/auth_state_provider.dart';
 
-class PersonalInfoScreen extends StatefulWidget {
+class PersonalInfoScreen extends ConsumerStatefulWidget {
   const PersonalInfoScreen({super.key});
 
   @override
-  State<PersonalInfoScreen> createState() => _PersonalInfoScreenState();
+  ConsumerState<PersonalInfoScreen> createState() => _PersonalInfoScreenState();
 }
 
-class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
+class _PersonalInfoScreenState extends ConsumerState<PersonalInfoScreen> {
   final _formKey = GlobalKey<FormState>();
-  late TextEditingController _nameController;
+  late TextEditingController _fullNameController;
+  late TextEditingController _usernameController;
   late TextEditingController _emailController;
   late TextEditingController _phoneController;
+  late TextEditingController _countryController;
+  late TextEditingController _bioController;
+  bool _isSaving = false;
 
   @override
   void initState() {
     super.initState();
-    _nameController = TextEditingController(text: 'Movie Fanatic');
-    _emailController = TextEditingController(text: 'movie.fanatic@example.com');
-    _phoneController = TextEditingController(text: '+1 (555) 123-4567');
+    final profile = ref.read(authStateProvider).userProfile;
+    final user = ref.read(authStateProvider).user;
+    
+    _fullNameController = TextEditingController(text: profile?.fullName ?? profile?.username ?? '');
+    _usernameController = TextEditingController(text: profile?.username ?? user?.userMetadata?['username'] ?? '');
+    _emailController = TextEditingController(text: profile?.email ?? user?.email ?? '');
+    _phoneController = TextEditingController(text: profile?.phoneNumber ?? '');
+    _countryController = TextEditingController(text: profile?.country ?? 'Uganda');
+    _bioController = TextEditingController(text: profile?.bio ?? '');
   }
 
   @override
   void dispose() {
-    _nameController.dispose();
+    _fullNameController.dispose();
+    _usernameController.dispose();
     _emailController.dispose();
     _phoneController.dispose();
+    _countryController.dispose();
+    _bioController.dispose();
     super.dispose();
   }
 
-  void _saveChanges() {
-    if (_formKey.currentState?.validate() ?? false) {
+  Future<void> _saveChanges() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+
+    setState(() => _isSaving = true);
+    try {
+      await ref.read(authStateProvider.notifier).updateProfile(
+        fullName: _fullNameController.text.trim(),
+        username: _usernameController.text.trim(),
+        phoneNumber: _phoneController.text.trim(),
+        country: _countryController.text.trim(),
+        bio: _bioController.text.trim(),
+      );
+
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Personal info updated successfully')),
+        const SnackBar(
+          content: Text('Profile information updated successfully!'),
+          backgroundColor: Colors.green,
+        ),
       );
       Navigator.pop(context);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to update profile: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
     }
   }
 
@@ -52,31 +92,35 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'Update your personal information to keep your profile up to date.',
-                style: TextStyle(color: Colors.white54, fontSize: 14),
+                'Update your personal information to keep your movie streaming profile up to date.',
+                style: TextStyle(color: Colors.white70, fontSize: 14),
               ),
-              const SizedBox(height: 32),
+              const SizedBox(height: 28),
               
               _buildTextField(
-                controller: _nameController,
+                controller: _fullNameController,
                 label: 'Full Name',
                 icon: Icons.person_outline,
-                validator: (value) => value == null || value.isEmpty ? 'Name cannot be empty' : null,
+                validator: (value) => value == null || value.trim().isEmpty ? 'Full name cannot be empty' : null,
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
+
+              _buildTextField(
+                controller: _usernameController,
+                label: 'Username',
+                icon: Icons.alternate_email,
+                validator: (value) => value == null || value.trim().isEmpty ? 'Username cannot be empty' : null,
+              ),
+              const SizedBox(height: 20),
               
               _buildTextField(
                 controller: _emailController,
                 label: 'Email Address',
                 icon: Icons.email_outlined,
                 keyboardType: TextInputType.emailAddress,
-                validator: (value) {
-                  if (value == null || value.isEmpty) return 'Email cannot be empty';
-                  if (!value.contains('@')) return 'Enter a valid email';
-                  return null;
-                },
+                readOnly: true,
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
               
               _buildTextField(
                 controller: _phoneController,
@@ -84,19 +128,40 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
                 icon: Icons.phone_outlined,
                 keyboardType: TextInputType.phone,
               ),
-              const SizedBox(height: 48),
+              const SizedBox(height: 20),
+
+              _buildTextField(
+                controller: _countryController,
+                label: 'Country / Region',
+                icon: Icons.public,
+              ),
+              const SizedBox(height: 20),
+
+              _buildTextField(
+                controller: _bioController,
+                label: 'Bio / About Me',
+                icon: Icons.edit_note,
+                maxLines: 3,
+              ),
+              const SizedBox(height: 40),
               
               SizedBox(
                 width: double.infinity,
                 height: 52,
                 child: ElevatedButton(
-                  onPressed: _saveChanges,
+                  onPressed: _isSaving ? null : _saveChanges,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Theme.of(context).colorScheme.primary,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
-                  child: const Text('Save Changes', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                  child: _isSaving
+                      ? const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        )
+                      : const Text('Save Profile Changes', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                 ),
               ),
             ],
@@ -112,11 +177,15 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
     required IconData icon,
     TextInputType? keyboardType,
     String? Function(String?)? validator,
+    bool readOnly = false,
+    int maxLines = 1,
   }) {
     return TextFormField(
       controller: controller,
       keyboardType: keyboardType,
       validator: validator,
+      readOnly: readOnly,
+      maxLines: maxLines,
       style: const TextStyle(color: Colors.white),
       decoration: InputDecoration(
         labelText: label,
@@ -140,3 +209,4 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
     );
   }
 }
+

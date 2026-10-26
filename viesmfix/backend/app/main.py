@@ -14,7 +14,7 @@ import os
 load_dotenv(os.path.join(os.path.dirname(__file__), "../.env"))
 
 from app.core.config import settings
-from app.routes.v1 import catalog, streaming, admin, ai, engagement, notifications, live, monetization, downloads, ws, health, observability, categories, support, news, sports
+from app.routes.v1 import catalog, streaming, admin, ai, engagement, notifications, live, monetization, downloads, ws, health, observability, categories, support, news, sports, user_profile
 from app.core.logging import setup_logging
 
 logger = logging.getLogger("uvicorn.error")
@@ -120,11 +120,16 @@ app.include_router(categories.router, prefix="/api/v1/categories", tags=["Catego
 app.include_router(support.router, prefix="/api/v1/support", tags=["Support & Feedback"])
 app.include_router(news.router, prefix="/api/v1", tags=["News"])
 app.include_router(sports.router, prefix="/api/v1", tags=["Sports"])
-# ─── Static Mounts for HLS Video ──────────────────────────────────────────────
-# Ensure the streams directory exists
+app.include_router(user_profile.router, prefix="/api/v1/user", tags=["User Profile & Telemetry"])
+# ─── Static Mounts for HLS Video & Uploaded Avatars ──────────────────────────
+# Ensure streams and avatars directories exist
 streams_dir = os.path.join(os.getcwd(), "data", "streams")
 os.makedirs(streams_dir, exist_ok=True)
 app.mount("/streams", StaticFiles(directory=streams_dir), name="streams")
+
+avatars_dir = os.path.join(os.getcwd(), "data", "avatars")
+os.makedirs(avatars_dir, exist_ok=True)
+app.mount("/avatars", StaticFiles(directory=avatars_dir), name="avatars")
 
 # ─── Health & Root Endpoints ──────────────────────────────────────────────────
 @app.get("/", tags=["System"])

@@ -107,6 +107,21 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
                         );
                       }
                     } : null,
+                    onBytesSelected: isAuthenticated ? (bytes, fileName) async {
+                      try {
+                        final ext = fileName.split('.').last;
+                        await ref.read(authStateProvider.notifier).updateAvatar(null, bytes: bytes, fileExtension: ext);
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Avatar updated successfully')),
+                        );
+                      } catch (e) {
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Failed to update avatar: $e')),
+                        );
+                      }
+                    } : null,
                   ),
                   const SizedBox(height: 16),
                   Text(

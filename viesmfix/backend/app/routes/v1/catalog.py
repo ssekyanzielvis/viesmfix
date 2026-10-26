@@ -306,20 +306,48 @@ async def get_genres(db: AsyncSession = Depends(get_db)):
         ]
 
 
+@router.get("/movies/{movie_id}", response_model=dict)
 @router.get("/movie/{movie_id}", response_model=dict)
 async def get_movie_detail(movie_id: int, db: AsyncSession = Depends(get_db)):
     """Fetches comprehensive movie details from the platform's own database."""
+    import json
     try:
         query = await db.execute(
             text(
                 "SELECT id, title, overview, poster_path, backdrop_path, release_date, "
-                "vote_average, vote_count, popularity, genres, runtime FROM movies WHERE id = :id"
+                "vote_average, vote_count, popularity, genres, runtime, extended_metadata FROM movies WHERE id = :id"
             ),
             {"id": movie_id}
         )
         movie = query.first()
         if movie:
-            return _row_to_movie(movie)
+            res = _row_to_movie(movie)
+            ext_meta = movie[11] if len(movie) > 11 else None
+            if isinstance(ext_meta, str):
+                try:
+                    ext_meta = json.loads(ext_meta)
+                except Exception:
+                    ext_meta = {}
+            elif not isinstance(ext_meta, dict):
+                ext_meta = {}
+            res["extended_metadata"] = ext_meta
+            
+            # Fetch assigned category IDs
+            try:
+                cat_result = await db.execute(
+                    text("SELECT category_id FROM content_categories WHERE content_type = 'movie' AND content_id = :mid"),
+                    {"mid": str(movie_id)}
+                )
+                res["category_ids"] = [str(r[0]) for r in cat_result.all()]
+            except Exception:
+                res["category_ids"] = []
+
+            res["country"] = ext_meta.get("country", "")
+            res["original_language"] = ext_meta.get("language") or ext_meta.get("original_language", "en")
+            res["tagline"] = ext_meta.get("tagline", "")
+            res["trailer_url"] = ext_meta.get("trailer_url", "")
+            res["stream_url"] = ext_meta.get("stream_url", "")
+            return res
     except Exception:
         pass
 

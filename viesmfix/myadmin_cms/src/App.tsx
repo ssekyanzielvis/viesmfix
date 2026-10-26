@@ -19,15 +19,27 @@ import MovieDNACenter  from '@/pages/MovieDNACenter'
 import Login           from '@/pages/Login'
 import Categories      from '@/pages/Categories'
 import FeedbackTickets from '@/pages/FeedbackTickets'
+import AddContent      from '@/pages/AddContent'
+import CreateUser      from '@/pages/CreateUser'
+import CreateStream    from '@/pages/CreateStream'
 import { AuthProvider, useAuth } from '@/lib/AuthContext'
+import { ThemeProvider } from '@/lib/ThemeContext'
+import { NotificationProvider } from '@/lib/NotificationContext'
 import { Loader2 } from 'lucide-react'
 
 const PAGE_TITLES: Record<string, string> = {
   '/':               'Dashboard',
   '/catalog':        'Content & Catalog',
+  '/content/create': 'Comprehensive Content Workflow',
+  '/content/add':    'Add New Content',
+  '/catalog/create': 'Add New Content',
   '/movies':         'Movies',
   '/live':           'Live Programming',
+  '/live/create':    'Create Live Broadcast Studio',
+  '/live/edit':      'Edit Live Broadcast Studio',
   '/users':          'User Management',
+  '/users/create':   'Create New User / Administrator',
+  '/users/new':      'Create New User / Administrator',
   '/comments':       'Comments Moderation',
   '/ratings':        'Ratings & Reviews',
   '/notifications':  'Push Notifications',
@@ -47,11 +59,11 @@ function Layout() {
   const [sidebarOpen, setSidebarOpen] = React.useState(true)
 
   return (
-    <div className="flex h-screen overflow-hidden">
+    <div className="flex h-screen overflow-hidden bg-zinc-50 dark:bg-surface-950 transition-colors duration-200">
       <Sidebar isOpen={sidebarOpen} />
       <div className={`flex-1 flex flex-col overflow-hidden transition-all duration-300 ${sidebarOpen ? 'ml-60' : 'ml-16'}`}>
         <Header title={title} toggleSidebar={() => setSidebarOpen(!sidebarOpen)} />
-        <main className="flex-1 overflow-y-auto p-6">
+        <main className="flex-1 overflow-y-auto p-6 bg-zinc-50 dark:bg-surface-950 transition-colors duration-200">
           <Outlet />
         </main>
       </div>
@@ -64,8 +76,8 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   
   if (loading) {
     return (
-      <div className="min-h-screen bg-surface-950 flex items-center justify-center">
-        <Loader2 className="w-8 h-8 text-primary-500 animate-spin" />
+      <div className="min-h-screen bg-zinc-50 dark:bg-surface-950 flex items-center justify-center">
+        <Loader2 className="w-8 h-8 text-zinc-900 dark:text-white animate-spin" />
       </div>
     )
   }
@@ -80,31 +92,43 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
-          <Route path="/"               element={<Dashboard />} />
-          <Route path="/catalog"        element={<Catalog />} />
-          <Route path="/movies"         element={<Movies />} />
-          <Route path="/live"           element={<Live />} />
-          <Route path="/users"          element={<Users />} />
-          <Route path="/comments"       element={<Comments />} />
-          <Route path="/sports"         element={<SportsCMS />} />
-          <Route path="/ratings"        element={<Ratings />} />
-          <Route path="/notifications"  element={<Notifications />} />
-          <Route path="/admin"          element={<AdminControlCenter />} />
-          <Route path="/gamification"   element={<GamificationCMS />} />
-          <Route path="/dna"            element={<MovieDNACenter />} />
-          <Route path="/ai"             element={<AI />} />
-          <Route path="/reports"        element={<Reports />} />
-          <Route path="/categories"     element={<Categories />} />
-          <Route path="/feedback"       element={<FeedbackTickets />} />
-          <Route path="*"               element={<Navigate to="/" replace />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
-    </AuthProvider>
+    <ThemeProvider>
+      <NotificationProvider>
+        <AuthProvider>
+          <BrowserRouter>
+            <Routes>
+              <Route path="/login" element={<Login />} />
+              <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
+                <Route path="/"               element={<Dashboard />} />
+                <Route path="/catalog"        element={<Catalog />} />
+                <Route path="/content/create" element={<AddContent />} />
+                <Route path="/content/add"    element={<AddContent />} />
+                <Route path="/content/edit/:id" element={<AddContent />} />
+                <Route path="/catalog/create" element={<AddContent />} />
+                <Route path="/movies"         element={<Movies />} />
+                <Route path="/live"           element={<Live />} />
+                <Route path="/live/create"    element={<CreateStream />} />
+                <Route path="/live/edit/:id"  element={<CreateStream />} />
+                <Route path="/users"          element={<Users />} />
+                <Route path="/users/create"   element={<CreateUser />} />
+                <Route path="/users/new"      element={<CreateUser />} />
+                <Route path="/comments"       element={<Comments />} />
+                <Route path="/sports"         element={<SportsCMS />} />
+                <Route path="/ratings"        element={<Ratings />} />
+                <Route path="/notifications"  element={<Notifications />} />
+                <Route path="/admin"          element={<AdminControlCenter />} />
+                <Route path="/gamification"   element={<GamificationCMS />} />
+                <Route path="/dna"            element={<MovieDNACenter />} />
+                <Route path="/ai"             element={<AI />} />
+                <Route path="/reports"        element={<Reports />} />
+                <Route path="/categories"     element={<Categories />} />
+                <Route path="/feedback"       element={<FeedbackTickets />} />
+                <Route path="*"               element={<Navigate to="/" replace />} />
+              </Route>
+            </Routes>
+          </BrowserRouter>
+        </AuthProvider>
+      </NotificationProvider>
+    </ThemeProvider>
   )
 }

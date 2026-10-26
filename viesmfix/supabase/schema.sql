@@ -5,8 +5,17 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE TABLE IF NOT EXISTS profiles (
   id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
   username TEXT UNIQUE NOT NULL,
+  email TEXT,
+  full_name TEXT,
+  phone_number TEXT,
   avatar_url TEXT,
   bio TEXT,
+  role TEXT DEFAULT 'user',
+  status VARCHAR(50) DEFAULT 'active',
+  plan VARCHAR(100) DEFAULT 'Free',
+  country VARCHAR(100) DEFAULT 'Uganda',
+  language_preference VARCHAR(10) DEFAULT 'en',
+  theme_preference VARCHAR(10) DEFAULT 'dark',
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
@@ -225,16 +234,35 @@ CREATE TRIGGER review_likes_count_trigger
   FOR EACH ROW
   EXECUTE FUNCTION update_review_likes_count();
 
--- Function to create profile on user signup
+-- Function to create profile on user signup with full role and attributes sync
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS TRIGGER AS $$
 BEGIN
-  INSERT INTO public.profiles (id, username, avatar_url)
-  VALUES (
+  INSERT INTO public.profiles (
+    id, username, email, full_name, avatar_url, role, status, plan, country, created_at, updated_at
+  ) VALUES (
     NEW.id,
     COALESCE(NEW.raw_user_meta_data->>'username', 'user_' || substring(NEW.id::text from 1 for 8)),
-    NEW.raw_user_meta_data->>'avatar_url'
-  );
+    NEW.email,
+    COALESCE(NEW.raw_user_meta_data->>'full_name', NEW.raw_user_meta_data->>'username'),
+    NEW.raw_user_meta_data->>'avatar_url',
+    COALESCE(NEW.raw_user_meta_data->>'role', 'user'),
+    COALESCE(NEW.raw_user_meta_data->>'status', 'active'),
+    COALESCE(NEW.raw_user_meta_data->>'plan', 'Free'),
+    COALESCE(NEW.raw_user_meta_data->>'country', 'Uganda'),
+    NOW(),
+    NOW()
+  )
+  ON CONFLICT (id) DO UPDATE SET
+    username = EXCLUDED.username,
+    email = EXCLUDED.email,
+    full_name = EXCLUDED.full_name,
+    avatar_url = EXCLUDED.avatar_url,
+    role = EXCLUDED.role,
+    status = EXCLUDED.status,
+    plan = EXCLUDED.plan,
+    country = EXCLUDED.country,
+    updated_at = NOW();
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;

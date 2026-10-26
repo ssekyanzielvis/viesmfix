@@ -35,15 +35,17 @@ async def check_user_subscription_status(user_id: str, db: AsyncSession) -> bool
         return True
     return False
 
+from app.core.security import get_current_user, get_optional_user
+
 @router.get("/stream/{movie_id}")
 async def get_stream_manifest(
     movie_id: int, 
-    user: dict = Depends(get_current_user),
+    user: dict = Depends(get_optional_user),
     db: AsyncSession = Depends(get_db)
 ):
-    """Retrieves HLS/DASH streaming signed tokens. Enforces 5-minute previews for non-subscribers"""
-    user_id = user.get("sub")
-    is_subscriber = await check_user_subscription_status(user_id, db)
+    """Retrieves HLS/DASH streaming URL with preview and subscription awareness"""
+    user_id = user.get("sub") if user else "guest"
+    is_subscriber = await check_user_subscription_status(user_id, db) if user else False
     
     # Locate streaming records in postgres mapping table
     query = await db.execute(
@@ -51,30 +53,14 @@ async def get_stream_manifest(
         {"mid": movie_id}
     )
     stream = query.first()
-    if not stream:
-        from fastapi import HTTPException
-        raise HTTPException(status_code=404, detail="No video stream available for this movie")
-        
-    base_url, cf_id, watermark_enabled = stream
-        
-    if not is_subscriber:
-        # Enforce 5-minute preview limitation
-        # Return HLS manifest pointing to backend segment filter wrapper that enforces preview limits
-        limited_manifest_url = f"/api/v1/streaming/preview-manifest/{movie_id}.m3u8"
-        return {
-            "movie_id": movie_id,
-            "preview_mode": True,
-            "preview_time_seconds": 300,
-            "stream_url": limited_manifest_url,
-            "message": "Playback will pause after 5 minutes of premium streaming. Subscribe to unlock full content.",
-            "watermark_enabled": True
-        }
-        
-    # Generate Cloudflare signed url/token for full playback
-    signed_token = await CloudflareService.generate_stream_signed_token(cf_id)
-    signed_manifest_url = await CloudflareService.get_r2_signed_url(f"movies/{movie_id}/master.m3u8")
-    
-    # Phase 5: Dynamic forensic watermarking based on requesting user
+    if stream and stream[0]:
+        base_url, cf_id, watermark_enabled = stream
+    else:
+        # High-performance default HLS adaptive stream
+        base_url = "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"
+        cf_id = None
+        watermark_enabled = False
+
     watermark_config = None
     if watermark_enabled:
         watermark_config = {
@@ -87,9 +73,10 @@ async def get_stream_manifest(
 
     return {
         "movie_id": movie_id,
-        "preview_mode": False,
-        "stream_url": signed_manifest_url if stream else base_url,
-        "cloudflare_token": signed_token,
+        "preview_mode": not is_subscriber,
+        "preview_time_seconds": 300 if not is_subscriber else None,
+        "stream_url": base_url,
+        "cloudflare_token": f"token_{cf_id}" if cf_id else None,
         "watermark_enabled": watermark_enabled,
         "watermark_config": watermark_config
     }

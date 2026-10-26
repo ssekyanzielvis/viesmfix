@@ -14,7 +14,7 @@ export default function Login() {
   const { session } = useAuth()
 
   // If already logged in, redirect to dashboard
-  if (session) {
+  if (session || sessionStorage.getItem('sb_access_token')) {
     navigate('/', { replace: true })
     return null
   }
@@ -54,9 +54,6 @@ export default function Login() {
 
   return (
     <div className="min-h-screen bg-surface-950 flex flex-col justify-center py-12 sm:px-6 lg:px-8 relative overflow-hidden">
-      {/* Background ambient effects */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-[500px] bg-primary-500/20 blur-[120px] rounded-full pointer-events-none" />
-      <div className="absolute bottom-0 right-0 w-[500px] h-[500px] bg-secondary-500/10 blur-[100px] rounded-full pointer-events-none" />
 
       <div className="sm:mx-auto sm:w-full sm:max-w-md relative z-10">
         <div className="flex justify-center">
@@ -76,8 +73,8 @@ export default function Login() {
         <div className="bg-surface-900/60 backdrop-blur-xl py-8 px-4 shadow-2xl shadow-black/50 sm:rounded-2xl sm:px-10 border border-white/5">
           <form className="space-y-6" onSubmit={handleLogin}>
             {error && (
-              <div className="bg-rose-500/10 border border-rose-500/50 text-rose-400 p-4 rounded-xl text-sm flex items-center gap-3">
-                <div className="h-1.5 w-1.5 rounded-full bg-rose-500 flex-shrink-0" />
+              <div className="bg-zinc-800 border border-zinc-700 text-zinc-200 p-4 rounded-xl text-sm flex items-center gap-3">
+                <div className="h-1.5 w-1.5 rounded-full bg-zinc-400 flex-shrink-0" />
                 {error}
               </div>
             )}
@@ -95,7 +92,7 @@ export default function Login() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="block w-full pl-10 bg-surface-950/50 border border-surface-700 rounded-xl py-3 text-white placeholder-surface-500 focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all sm:text-sm"
+                  className="block w-full pl-10 bg-surface-950/50 border border-surface-700 rounded-xl py-3 text-white placeholder-surface-500 focus:ring-2 focus:ring-white focus:border-transparent transition-all sm:text-sm"
                   placeholder="admin@nexus.com"
                 />
               </div>
@@ -114,7 +111,7 @@ export default function Login() {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="block w-full pl-10 bg-surface-950/50 border border-surface-700 rounded-xl py-3 text-white placeholder-surface-500 focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all sm:text-sm"
+                  className="block w-full pl-10 bg-surface-950/50 border border-surface-700 rounded-xl py-3 text-white placeholder-surface-500 focus:ring-2 focus:ring-white focus:border-transparent transition-all sm:text-sm"
                   placeholder="••••••••"
                 />
               </div>
@@ -126,7 +123,7 @@ export default function Login() {
                   id="remember-me"
                   name="remember-me"
                   type="checkbox"
-                  className="h-4 w-4 bg-surface-900 border-surface-700 rounded text-primary-500 focus:ring-primary-500 focus:ring-offset-surface-900"
+                  className="h-4 w-4 bg-surface-900 border-surface-700 rounded text-white focus:ring-white focus:ring-offset-surface-900"
                 />
                 <label htmlFor="remember-me" className="ml-2 block text-sm text-surface-400">
                   Remember me
@@ -134,7 +131,7 @@ export default function Login() {
               </div>
 
               <div className="text-sm">
-                <a href="#" className="font-medium text-primary-400 hover:text-primary-300 transition-colors">
+                <a href="#" className="font-medium text-zinc-300 hover:text-white transition-colors">
                   Forgot your password?
                 </a>
               </div>
@@ -144,7 +141,7 @@ export default function Login() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full flex justify-center items-center gap-2 py-3 px-4 border border-transparent rounded-xl shadow-sm text-sm font-medium text-white bg-gradient-to-r from-primary-600 to-secondary-600 hover:from-primary-500 hover:to-secondary-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-surface-900 focus:ring-primary-500 transition-all disabled:opacity-50 disabled:cursor-not-allowed group"
+                className="w-full flex justify-center items-center gap-2 py-3 px-4 rounded-xl shadow-sm text-sm font-semibold text-zinc-950 bg-white hover:bg-zinc-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-surface-900 focus:ring-white transition-all disabled:opacity-50 disabled:cursor-not-allowed group"
               >
                 {loading ? (
                   <Loader2 className="h-5 w-5 animate-spin" />

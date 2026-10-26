@@ -119,7 +119,7 @@ export default function Categories() {
                   <div className="text-sm text-gray-400">{cat.slug}</div>
                 </td>
                 <td className="px-6 py-4 text-gray-300">
-                  <span className={`px-2 py-1 text-xs rounded-full ${cat.type === 'dynamic' ? 'bg-purple-500/20 text-purple-400' : 'bg-blue-500/20 text-blue-400'}`}>
+                  <span className={`px-2 py-1 text-xs rounded-full ${cat.type === 'dynamic' ? 'bg-zinc-800 text-zinc-300 border border-zinc-700' : 'bg-zinc-200 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200'}`}>
                     {cat.type}
                   </span>
                 </td>

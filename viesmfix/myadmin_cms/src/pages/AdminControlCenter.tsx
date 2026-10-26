@@ -1,22 +1,19 @@
 import { useState } from 'react'
-import { Shield, ToggleLeft, Users, Activity, MessageSquare, Bell, ClipboardList, ShieldAlert, CreditCard, MessageCircle, DollarSign, Video, Radio, BrainCircuit, HeadphonesIcon } from 'lucide-react'
-import Flags from './Flags'
+import { Shield, ToggleLeft, Users, FileText, Bell, HeadphonesIcon, Activity, Server, Radio, MessageSquare, Zap, ShieldAlert } from 'lucide-react'
 import UserRoles from './UserRoles'
 import AuditLogs from './AuditLogs'
 
 export default function AdminControlCenter() {
   const [activeTab, setActiveTab] = useState('flags')
 
-  // Super Admin exact feature flag state
+  // Global Mock States for Kill Switches
   const [masterFlags, setMasterFlags] = useState({
-    comments: true,
-    chat: true,
-    subscriptions: true,
-    ads: true,
-    streaming: true,
-    news: true,
-    ai: true,
     maintenance_mode: false,
+    kill_sports_streams: false,
+    disable_ai_generation: false,
+    disable_chat: false,
+    enforce_strict_auth: true,
+    block_all_vpn: true,
   })
 
   const toggleFlag = (key: keyof typeof masterFlags) => {
@@ -24,19 +21,17 @@ export default function AdminControlCenter() {
   }
 
   const features = [
-    { key: 'comments', title: 'Global Comments', icon: MessageCircle, desc: 'Allow users to post comments on videos.' },
-    { key: 'chat', title: 'Live Chat', icon: MessageSquare, desc: 'Enable chat during live sports events.' },
-    { key: 'subscriptions', title: 'Subscriptions & Paywall', icon: CreditCard, desc: 'Controls access to premium content.' },
-    { key: 'ads', title: 'Advertisements', icon: DollarSign, desc: 'Serve dynamic ad campaigns.' },
-    { key: 'streaming', title: 'VOD & Live Streaming', icon: Video, desc: 'Enable video playback functionality globally.' },
-    { key: 'news', title: 'Live News', icon: Radio, desc: 'Enable the Live News broadcast tab.' },
-    { key: 'ai', title: 'AI Integration', icon: BrainCircuit, desc: 'Enable Gemini AI for recommendations and analytics.' },
+    { key: 'kill_sports_streams', title: 'Live Sports Streaming', desc: 'Emergency cut-off switch for all live HLS/DASH streams.', icon: Radio },
+    { key: 'disable_ai_generation', title: 'AI Recommendation & Quizzes', desc: 'Halts all background LLM generation to conserve quota.', icon: Zap },
+    { key: 'disable_chat', title: 'User Live Comments & Chat', desc: 'Locks chat feeds globally during moderation spikes.', icon: MessageSquare },
+    { key: 'enforce_strict_auth', title: 'Strict Session Re-Auth', desc: 'Forces all mobile clients to re-verify biometric/JWT tokens.', icon: Shield },
+    { key: 'block_all_vpn', title: 'Geo-IP VPN Blocking', desc: 'Enforces strict territorial copyright compliance checks.', icon: Server },
   ]
 
   const tabs = [
-    { id: 'flags', label: 'Feature Flags (Kill Switches)', icon: ToggleLeft },
-    { id: 'roles', label: 'Roles & Permissions', icon: Users },
-    { id: 'audit', label: 'Audit Logs', icon: ClipboardList },
+    { id: 'flags', label: 'Feature Flags & Kill Switches', icon: ToggleLeft },
+    { id: 'roles', label: 'RBAC / User Roles', icon: Users },
+    { id: 'audit', label: 'Security Audit Logs', icon: FileText },
     { id: 'health', label: 'System Health', icon: Activity },
     { id: 'support', label: 'Support Tickets', icon: HeadphonesIcon },
     { id: 'notifications', label: 'Global Notifications', icon: Bell },
@@ -45,74 +40,74 @@ export default function AdminControlCenter() {
   return (
     <div className="h-[calc(100vh-2rem)] flex flex-col space-y-6">
       <div>
-        <h1 className="text-3xl font-bold text-white tracking-tight flex items-center gap-3">
-          <Shield className="text-rose-500 w-8 h-8" />
+        <h1 className="text-2xl md:text-3xl font-bold text-zinc-900 dark:text-white tracking-tight flex items-center gap-3">
+          <Shield className="text-zinc-900 dark:text-white w-7 h-7" />
           Admin Control Center
         </h1>
-        <p className="text-zinc-400 mt-1">Super Admin God-Mode. Control the entire system without redeploying.</p>
+        <p className="text-zinc-500 dark:text-zinc-400 mt-1 text-sm">Super Admin God-Mode. Control the entire system without redeploying.</p>
       </div>
 
-      <div className="flex flex-1 overflow-hidden bg-zinc-900 border border-zinc-800 rounded-xl">
+      <div className="flex flex-1 overflow-hidden bg-white dark:bg-surface-900 border border-zinc-200 dark:border-surface-800 rounded-xl shadow-sm">
         {/* Left Sub-Navigation */}
-        <div className="w-64 border-r border-zinc-800 bg-zinc-950/50 p-4 space-y-2 overflow-y-auto">
+        <div className="w-64 border-r border-zinc-200 dark:border-surface-800 bg-zinc-50/50 dark:bg-surface-950/50 p-4 space-y-1.5 overflow-y-auto">
           {tabs.map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg font-medium transition-colors text-left ${
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-all text-left ${
                 activeTab === tab.id 
-                  ? 'bg-rose-500/10 text-rose-500 border border-rose-500/20' 
-                  : 'text-zinc-400 hover:text-white hover:bg-zinc-800/50'
+                  ? 'bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 shadow-sm font-semibold' 
+                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-200/50 dark:hover:bg-surface-800/50'
               }`}
             >
-              <tab.icon className="w-5 h-5" />
-              {tab.label}
+              <tab.icon className="w-4 h-4" />
+              <span>{tab.label}</span>
             </button>
           ))}
         </div>
 
         {/* Main Content Area */}
-        <div className="flex-1 overflow-y-auto p-6 bg-zinc-900">
+        <div className="flex-1 overflow-y-auto p-6 bg-white dark:bg-surface-900">
           
           {/* Feature Flags / Kill Switches */}
           {activeTab === 'flags' && (
-            <div className="space-y-6 animate-in">
-              <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
-                <h2 className="text-2xl font-bold text-white flex items-center gap-2">
-                  <ToggleLeft className="text-rose-500" /> Platform Kill Switches
+            <div className="space-y-6 animate-fade-in">
+              <div className="flex items-center justify-between border-b border-zinc-200 dark:border-surface-800 pb-4">
+                <h2 className="text-lg font-bold text-zinc-900 dark:text-white flex items-center gap-2">
+                  <ToggleLeft className="text-zinc-900 dark:text-white" size={20} /> Platform Kill Switches
                 </h2>
                 
-                <div className="flex items-center gap-3 bg-red-500/10 border border-red-500/30 px-4 py-2 rounded-lg">
-                  <ShieldAlert className="text-red-400" size={20} />
-                  <span className="text-white font-medium">Emergency Maintenance Mode</span>
+                <div className="flex items-center gap-3 bg-zinc-100 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700 px-4 py-2 rounded-lg">
+                  <ShieldAlert className="text-zinc-900 dark:text-white" size={18} />
+                  <span className="text-zinc-900 dark:text-white font-medium text-sm">Emergency Maintenance Mode</span>
                   <button 
                     onClick={() => toggleFlag('maintenance_mode')}
-                    className={`ml-4 w-12 h-6 rounded-full transition-colors relative flex items-center ${masterFlags.maintenance_mode ? 'bg-red-500' : 'bg-zinc-700'}`}
+                    className={`ml-4 w-12 h-6 rounded-full transition-colors relative flex items-center ${masterFlags.maintenance_mode ? 'bg-zinc-900 dark:bg-white' : 'bg-zinc-300 dark:bg-zinc-700'}`}
                   >
-                    <div className={`w-4 h-4 rounded-full bg-white absolute transition-transform ${masterFlags.maintenance_mode ? 'translate-x-7' : 'translate-x-1'}`} />
+                    <div className={`w-4 h-4 rounded-full ${masterFlags.maintenance_mode ? 'bg-white dark:bg-zinc-950' : 'bg-white'} absolute transition-transform ${masterFlags.maintenance_mode ? 'translate-x-7' : 'translate-x-1'}`} />
                   </button>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {features.map((feature) => {
                   const isActive = masterFlags[feature.key as keyof typeof masterFlags]
                   return (
-                    <div key={feature.key} className="bg-zinc-950/50 border border-zinc-800 hover:border-zinc-600 rounded-xl p-6 transition-colors flex items-start gap-4">
-                      <div className={`w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0 ${isActive ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400'}`}>
-                        <feature.icon size={24} />
+                    <div key={feature.key} className="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-700 rounded-xl p-5 transition-colors flex items-start gap-4">
+                      <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${isActive ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-zinc-200 dark:bg-zinc-800 text-zinc-500'}`}>
+                        <feature.icon size={20} />
                       </div>
                       <div className="flex-1">
-                        <h3 className="text-lg font-bold text-white mb-1">{feature.title}</h3>
-                        <p className="text-sm text-zinc-400 mb-4">{feature.desc}</p>
+                        <h3 className="text-sm font-bold text-zinc-900 dark:text-white mb-1">{feature.title}</h3>
+                        <p className="text-xs text-zinc-500 dark:text-zinc-400 mb-3">{feature.desc}</p>
                         <div className="flex items-center gap-2">
                           <button 
                             onClick={() => toggleFlag(feature.key as keyof typeof masterFlags)}
-                            className={`w-12 h-6 rounded-full transition-colors relative flex items-center ${isActive ? 'bg-emerald-500' : 'bg-zinc-700'}`}
+                            className={`w-10 h-5 rounded-full transition-colors relative flex items-center ${isActive ? 'bg-zinc-900 dark:bg-white' : 'bg-zinc-300 dark:bg-zinc-700'}`}
                           >
-                            <div className={`w-4 h-4 rounded-full bg-white absolute transition-transform ${isActive ? 'translate-x-7' : 'translate-x-1'}`} />
+                            <div className={`w-3.5 h-3.5 rounded-full ${isActive ? 'bg-white dark:bg-zinc-950' : 'bg-white'} absolute transition-transform ${isActive ? 'translate-x-5' : 'translate-x-1'}`} />
                           </button>
-                          <span className={`text-xs font-medium uppercase tracking-wider ${isActive ? 'text-emerald-400' : 'text-zinc-500'}`}>
+                          <span className={`text-xs font-semibold uppercase tracking-wider ${isActive ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-400'}`}>
                             {isActive ? 'Enabled' : 'Disabled'}
                           </span>
                         </div>
@@ -126,24 +121,24 @@ export default function AdminControlCenter() {
 
           {/* Embedded Roles View */}
           {activeTab === 'roles' && (
-            <div className="animate-in">
+            <div className="animate-fade-in">
               <UserRoles />
             </div>
           )}
 
           {/* Embedded Audit Logs */}
           {activeTab === 'audit' && (
-            <div className="animate-in">
+            <div className="animate-fade-in">
               <AuditLogs />
             </div>
           )}
 
           {/* Placeholders for other tabs */}
           {['health', 'support', 'notifications'].includes(activeTab) && (
-            <div className="flex flex-col items-center justify-center h-full text-zinc-500 space-y-4">
-              <Activity className="w-16 h-16 text-zinc-700" />
-              <h2 className="text-xl font-medium text-white">Module Initializing...</h2>
-              <p>This section is securely connected to the backend telemetry streams.</p>
+            <div className="flex flex-col items-center justify-center h-full text-zinc-500 space-y-3 py-16">
+              <Activity className="w-12 h-12 text-zinc-300 dark:text-zinc-700" />
+              <h2 className="text-lg font-medium text-zinc-900 dark:text-white">Module Initializing...</h2>
+              <p className="text-sm text-zinc-500 dark:text-zinc-400">This section is securely connected to backend telemetry streams.</p>
             </div>
           )}
 

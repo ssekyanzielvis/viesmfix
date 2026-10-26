@@ -76,6 +76,25 @@ CREATE TABLE IF NOT EXISTS live_schedules (
 CREATE INDEX IF NOT EXISTS idx_live_schedules_time ON live_schedules(start_time, end_time);
 CREATE INDEX IF NOT EXISTS idx_live_schedules_live ON live_schedules(is_live) WHERE is_live = TRUE;
 
+-- ── Live Streams Broadcast Channels ─────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS live_streams (
+  id            TEXT PRIMARY KEY,
+  title         TEXT NOT NULL,
+  description   TEXT,
+  thumbnail_url TEXT,
+  category      TEXT NOT NULL DEFAULT 'Live Sports',
+  start_time    TIMESTAMPTZ,
+  end_time      TIMESTAMPTZ,
+  status        TEXT NOT NULL DEFAULT 'scheduled', -- 'live', 'scheduled', 'ended'
+  viewer_count  INTEGER NOT NULL DEFAULT 0,
+  stream_url    TEXT NOT NULL,
+  created_at    TIMESTAMPTZ DEFAULT NOW(),
+  updated_at    TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_live_streams_status ON live_streams(status);
+CREATE INDEX IF NOT EXISTS idx_live_streams_category ON live_streams(category);
+
+
 -- ── Subscription Tiers ──────────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS subscription_tiers (
   id              BIGSERIAL PRIMARY KEY,
@@ -217,6 +236,7 @@ ALTER TABLE media_streams       ENABLE ROW LEVEL SECURITY;
 ALTER TABLE tv_series           ENABLE ROW LEVEL SECURITY;
 ALTER TABLE episodes            ENABLE ROW LEVEL SECURITY;
 ALTER TABLE live_schedules      ENABLE ROW LEVEL SECURITY;
+ALTER TABLE live_streams        ENABLE ROW LEVEL SECURITY;
 ALTER TABLE subscription_tiers  ENABLE ROW LEVEL SECURITY;
 ALTER TABLE user_subscriptions  ENABLE ROW LEVEL SECURITY;
 ALTER TABLE watch_history       ENABLE ROW LEVEL SECURITY;
@@ -227,6 +247,7 @@ CREATE POLICY "media_streams_public_read" ON media_streams FOR SELECT USING (tru
 CREATE POLICY "tv_series_public_read"     ON tv_series     FOR SELECT USING (true);
 CREATE POLICY "episodes_public_read"      ON episodes      FOR SELECT USING (true);
 CREATE POLICY "live_schedules_public_read" ON live_schedules FOR SELECT USING (true);
+CREATE POLICY "live_streams_public_read"  ON live_streams  FOR SELECT USING (true);
 CREATE POLICY "tiers_public_read"         ON subscription_tiers FOR SELECT USING (true);
 CREATE POLICY "flags_public_read"         ON feature_flags FOR SELECT USING (true);
 

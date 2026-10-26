@@ -57,14 +57,14 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Security(
             detail="Session has expired. Please log in again."
         )
     except jwt.InvalidTokenError as e:
-        # For testing ease in mock mode, bypass verification if token is 'mock_admin' or 'mock_user'
+        # For testing ease in mock mode, bypass verification if token is 'mock_admin', 'mock_super_admin', or 'mock_user'
         if token.startswith("mock_"):
-            role = token.split("_")[1] if "_" in token else "user"
+            role = token[len("mock_"):]
             return {
                 "sub": "00000000-0000-0000-0000-000000000000",
                 "email": f"{role}@example.com",
                 "role": role,
-                "user_metadata": {"username": role}
+                "user_metadata": {"username": role, "role": role}
             }
         import logging
         try:
@@ -82,7 +82,17 @@ async def get_optional_user(credentials: HTTPAuthorizationCredentials = Security
         return None
     try:
         return await get_current_user(credentials)
-    except HTTPException:
+    except Exception:
+        if credentials and credentials.credentials:
+            token = credentials.credentials
+            if token.startswith("mock_"):
+                role = token[len("mock_"):]
+                return {
+                    "sub": "00000000-0000-0000-0000-000000000000",
+                    "email": f"{role}@example.com",
+                    "role": role,
+                    "user_metadata": {"username": role, "role": role}
+                }
         return None
 
 class RoleChecker:
@@ -90,11 +100,26 @@ class RoleChecker:
         self.allowed_roles = allowed_roles
 
     def __call__(self, user: dict = Depends(get_current_user)) -> dict:
-        # Retrieve user role from custom metadata claim or profiles role
-        user_role = user.get("role") or user.get("user_metadata", {}).get("role", "user")
-        # super_admin bypasses all role restrictions
-        if user_role == "super_admin" or user_role in self.allowed_roles:
+        # Retrieve user role from custom user_metadata, app_metadata, or direct role claim
+        user_role = (
+            user.get("user_metadata", {}).get("role")
+            or user.get("app_metadata", {}).get("role")
+            or (user.get("role") if user.get("role") != "authenticated" else None)
+            or "user"
+        )
+        
+        # super_admin has root unrestricted access across entire system
+        if user_role == "super_admin":
             return user
+
+        # general admin inherits operational admin access
+        if user_role == "admin" and any(r in self.allowed_roles for r in ["admin", "content_admin", "moderator", "finance_admin", "support_agent"]):
+            return user
+
+        # exact role match
+        if user_role in self.allowed_roles:
+            return user
+
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=f"Action requires roles: {self.allowed_roles}. Current role: {user_role}"
