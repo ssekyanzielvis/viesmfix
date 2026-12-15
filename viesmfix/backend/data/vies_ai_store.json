@@ -381,6 +381,21 @@
       "message_count": 2,
       "last_message_at": "2026-12-15T15:25:49.689186+00:00",
       "created_at": "2026-12-15T15:25:41.850154+00:00"
+    },
+    "d2822200-d030-4d81-989a-6f14e61def50": {
+      "id": "d2822200-d030-4d81-989a-6f14e61def50",
+      "user_id": "local_explorer",
+      "title": "hi",
+      "context_type": "general",
+      "context_id": null,
+      "context_metadata": {},
+      "spoiler_mode": "spoiler_free",
+      "language": "en",
+      "is_pinned": false,
+      "is_archived": false,
+      "message_count": 2,
+      "last_message_at": "2026-12-15T15:52:08.717361+00:00",
+      "created_at": "2026-12-15T15:51:58.441398+00:00"
     }
   },
   "messages": {
@@ -1037,6 +1052,161 @@
         "language": "en",
         "latency_ms": 12389,
         "created_at": "2026-12-15T15:25:49.689186+00:00"
+      }
+    ],
+    "d2822200-d030-4d81-989a-6f14e61def50": [
+      {
+        "id": "675e85c5-8ebf-4c28-88a9-1aa5c22f9df9",
+        "conversation_id": "d2822200-d030-4d81-989a-6f14e61def50",
+        "user_id": "local_explorer",
+        "role": "user",
+        "content": "hi",
+        "cards": [],
+        "citations": [],
+        "created_at": "2026-12-15T15:51:58.441398+00:00"
+      },
+      {
+        "id": "6cb72016-29c1-47fb-a5c1-de5462510b71",
+        "conversation_id": "d2822200-d030-4d81-989a-6f14e61def50",
+        "user_id": "local_explorer",
+        "role": "assistant",
+        "content": "Hello! Welcome to ViesMFlix. I'm Vies AI, your entertainment and content knowledge assistant. \n\nSince your Movie DNA highlights a strong taste for drama, action, adventure, and comedy, we have some fantastic titles ready for you to stream right now! \n\nFor a classic comedic and romantic touch that fits your tastes, we have the timeless *His Girl Friday* (1940), where investigative reporter Walter Burns tries to win back his soon-to-be-remarrying ex-wife and star reporter, Hildy Johnson. If you're looking for something with a bit more historical adventure, *The Odyssey* (2026) is also available, following Odysseus on his legendary and perilous journey home after the Trojan War. We also have thrills and chills ready with *House on Haunted Hill* (1959) and the drama *Resident Evil* (2026).\n\nWhat are you in the mood to watch today?",
+        "model_used": "gemini-flash-lite-latest",
+        "provider_used": "google_gemini",
+        "tier_used": "tier_2_lightweight",
+        "cards": [
+          {
+            "card_type": "catalog_item",
+            "data": {
+              "id": 3085,
+              "content_type": "movie",
+              "title": "His Girl Friday",
+              "overview": "Walter Burns is an investigative reporter and former husband of Hildy Johnson, who is about to remarry and leave the newspaper business.",
+              "genres": [
+                "Comedy",
+                "Drama",
+                "Romance"
+              ],
+              "release_year": 1940,
+              "runtime_minutes": 92,
+              "vote_average": 7.7,
+              "poster_path": "https://archive.org/services/img/his_girl_friday",
+              "backdrop_path": "https://archive.org/services/img/his_girl_friday",
+              "origin_country": "US",
+              "original_language": "en",
+              "availability_state": "published_playable",
+              "availability_badge": "Playable Stream Ready",
+              "is_playable": true,
+              "playback_url": "https://archive.org/download/his_girl_friday/his_girl_friday.mp4",
+              "required_tier": "FREE",
+              "themes": [
+                "Comedy",
+                "Drama",
+                "Romance"
+              ],
+              "moods": [],
+              "relevance_score": 6.55,
+              "match_explanation": "Direct title match • Matched 1 thematic/plot keywords"
+            }
+          },
+          {
+            "card_type": "catalog_item",
+            "data": {
+              "id": 15856,
+              "content_type": "movie",
+              "title": "House on Haunted Hill",
+              "overview": "Eccentric millionaire Frederick Loren invites five strangers to a 'haunted house' party, offering $10,000 to anyone who can survive the night.",
+              "genres": [
+                "Horror",
+                "Mystery"
+              ],
+              "release_year": 1959,
+              "runtime_minutes": 75,
+              "vote_average": 6.8,
+              "poster_path": "https://archive.org/services/img/house_on_haunted_hill_ipod",
+              "backdrop_path": "https://archive.org/services/img/house_on_haunted_hill_ipod",
+              "origin_country": "US",
+              "original_language": "en",
+              "availability_state": "published_playable",
+              "availability_badge": "Playable Stream Ready",
+              "is_playable": true,
+              "playback_url": "https://archive.org/download/house_on_haunted_hill_ipod/house_on_haunted_hill.mp4",
+              "required_tier": "FREE",
+              "themes": [
+                "Horror",
+                "Mystery"
+              ],
+              "moods": [],
+              "relevance_score": 6.55,
+              "match_explanation": "Direct title match • Matched 1 thematic/plot keywords"
+            }
+          },
+          {
+            "card_type": "catalog_item",
+            "data": {
+              "id": 1423191,
+              "content_type": "movie",
+              "title": "Resident Evil",
+              "overview": "Medical courier Bryan unwittingly finds himself fighting for survival as one fateful, horrifying night collapses around him in chaos.",
+              "genres": [
+                "Drama"
+              ],
+              "release_year": 2026,
+              "runtime_minutes": 110,
+              "vote_average": 7.8,
+              "poster_path": "/gAgWJhUSQWCgtKR8170nMkYlBda.jpg",
+              "backdrop_path": "/8R79AZjX1Bt4219Ub3CrRMsPQsW.jpg",
+              "origin_country": "US",
+              "original_language": "en",
+              "availability_state": "published_playable",
+              "availability_badge": "Playable Stream Ready",
+              "is_playable": true,
+              "playback_url": "http://localhost:8000/streams/movie_1423191_1794693932_RESIDENT_EVIL.mp4",
+              "required_tier": "FREE",
+              "themes": [
+                "Drama"
+              ],
+              "moods": [],
+              "relevance_score": 1.3,
+              "match_explanation": "Matched 1 thematic/plot keywords"
+            }
+          },
+          {
+            "card_type": "catalog_item",
+            "data": {
+              "id": 1368337,
+              "content_type": "movie",
+              "title": "The Odyssey",
+              "overview": "Odysseus, the legendary King of Ithaca, embarks on a long and perilous journey home following the Trojan War. Throughout his voyage, he is forced to confront the whims of gods, mythological monsters, and trials that stretch both his cunning and his humanity to the breaking point.",
+              "genres": [
+                "History"
+              ],
+              "release_year": 2026,
+              "runtime_minutes": 110,
+              "vote_average": 7.8,
+              "poster_path": "/5rhTDKUhPYvpdQIijFIs5VoWsON.jpg",
+              "backdrop_path": "/mIi99BK2mDpLp2lGsa8jCBDFit4.jpg",
+              "origin_country": "US",
+              "original_language": "en",
+              "availability_state": "published_playable",
+              "availability_badge": "Playable Stream Ready",
+              "is_playable": true,
+              "playback_url": "http://localhost:8000/streams/movie_1368337_1794815000_oddesy.mp4",
+              "required_tier": "FREE",
+              "themes": [
+                "History"
+              ],
+              "moods": [],
+              "relevance_score": 1.3,
+              "match_explanation": "Matched 1 thematic/plot keywords"
+            }
+          }
+        ],
+        "citations": [],
+        "spoiler_mode": "spoiler_free",
+        "language": "en",
+        "latency_ms": 13966,
+        "created_at": "2026-12-15T15:52:08.717361+00:00"
       }
     ]
   },
@@ -2059,6 +2229,27 @@
       "friend_id": "friend_sarah_n",
       "status": "pending_received",
       "created_at": "2026-11-25T09:57:49.549170+00:00"
+    },
+    {
+      "id": "f2042354-33e1-4467-8eba-ae7332f8975a",
+      "user_id": "local_explorer",
+      "friend_id": "friend_amara_k",
+      "status": "accepted",
+      "created_at": "2026-12-15T15:51:31.581596+00:00"
+    },
+    {
+      "id": "b07b3b4f-8bd3-4233-bab2-b9cde3ebb637",
+      "user_id": "local_explorer",
+      "friend_id": "friend_david_m",
+      "status": "accepted",
+      "created_at": "2026-12-15T15:51:31.581596+00:00"
+    },
+    {
+      "id": "a4e92757-d526-41b1-8163-d2da1fef0c82",
+      "user_id": "local_explorer",
+      "friend_id": "friend_sarah_n",
+      "status": "pending_received",
+      "created_at": "2026-12-15T15:51:31.581596+00:00"
     }
   ],
   "collaborative_watchlists": [],
@@ -2147,6 +2338,23 @@
       "status": "success",
       "error_message": null,
       "created_at": "2026-12-15T15:25:49.697440+00:00"
+    },
+    {
+      "id": "56bf667a-5233-4b93-9a39-6707bae50fd2",
+      "user_id": "local_explorer",
+      "subscription_tier": "FREE",
+      "feature_key": "ai_chat",
+      "provider_key": "google_gemini",
+      "model_name": "gemini-flash-lite-latest",
+      "routing_tier": "tier_2_lightweight",
+      "input_tokens": 425,
+      "output_tokens": 202,
+      "estimated_cost_usd": 0.000185,
+      "latency_ms": 13966,
+      "cache_hit": false,
+      "status": "success",
+      "error_message": null,
+      "created_at": "2026-12-15T15:52:08.733595+00:00"
     }
   ],
   "feedback_reports": [],

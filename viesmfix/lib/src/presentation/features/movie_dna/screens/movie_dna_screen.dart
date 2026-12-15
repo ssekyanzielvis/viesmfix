@@ -486,6 +486,7 @@ class _MovieDNAScreenState extends ConsumerState<MovieDNAScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFF0B0D14),
+      resizeToAvoidBottomInset: true,
       appBar: AppBar(
         backgroundColor: const Color(0xFF0E111A),
         elevation: 0,
@@ -1244,55 +1245,73 @@ class _MovieDNAScreenState extends ConsumerState<MovieDNAScreen>
           ),
         ),
 
-        // Message Composer
+        // Message Composer (lifted safely above Android navigation bar & soft keyboard)
         Container(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
           decoration: const BoxDecoration(
             color: Color(0xFF121520),
             border: Border(top: BorderSide(color: Colors.white12)),
           ),
-          child: Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _chatController,
-                  style: const TextStyle(color: Colors.white, fontSize: 13.5),
-                  decoration: InputDecoration(
-                    hintText:
-                        'Ask Vies AI about movies, plot clues, history, science, or sports...',
-                    hintStyle: const TextStyle(color: Colors.white38, fontSize: 12.5),
-                    filled: true,
-                    fillColor: const Color(0xFF1C2030),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 11,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(24),
-                      borderSide: BorderSide.none,
+          child: SafeArea(
+            top: false,
+            minimum: EdgeInsets.only(
+              bottom: (() {
+                final mq = MediaQuery.of(context);
+                final unconsumedSystemBottom =
+                    (mq.viewPadding.bottom - mq.padding.bottom).clamp(0.0, 96.0);
+                final keyboardVisible = mq.viewInsets.bottom > 0;
+                if (keyboardVisible) return 8.0;
+                return unconsumedSystemBottom > 12.0
+                    ? unconsumedSystemBottom + 6.0
+                    : 12.0;
+              })(),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _chatController,
+                      style: const TextStyle(color: Colors.white, fontSize: 13.5),
+                      textInputAction: TextInputAction.send,
+                      decoration: InputDecoration(
+                        hintText:
+                            'Ask Vies AI about movies, plot clues, history, science, or sports...',
+                        hintStyle: const TextStyle(color: Colors.white38, fontSize: 12.5),
+                        filled: true,
+                        fillColor: const Color(0xFF1C2030),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 11,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(24),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                      onSubmitted: (_) => _sendChat(),
                     ),
                   ),
-                  onSubmitted: (_) => _sendChat(),
-                ),
+                  const SizedBox(width: 8),
+                  IconButton(
+                    style: IconButton.styleFrom(
+                      backgroundColor: const Color(0xFF6366F1),
+                    ),
+                    icon: _sendingChat
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.send, color: Colors.white, size: 18),
+                    onPressed: () => _sendChat(),
+                  ),
+                ],
               ),
-              const SizedBox(width: 8),
-              IconButton(
-                style: IconButton.styleFrom(
-                  backgroundColor: const Color(0xFF6366F1),
-                ),
-                icon: _sendingChat
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : const Icon(Icons.send, color: Colors.white, size: 18),
-                onPressed: () => _sendChat(),
-              ),
-            ],
+            ),
           ),
         ),
       ],
