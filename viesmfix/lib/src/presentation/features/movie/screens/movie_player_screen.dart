@@ -1327,204 +1327,236 @@ class _MoviePlayerScreenState extends State<MoviePlayerScreen>
                   if (_controlsVisible && isReady)
                     Container(color: Colors.black45),
 
-                  // Top header bar
+                  // Top header bar (responsive, zero-overflow across portrait & landscape)
                   if (_controlsVisible || !isReady)
                     Positioned(
-                      top: 16,
-                      left: 16,
-                      right: 16,
-                      child: Row(
-                        children: [
-                          IconButton(
-                            icon: const Icon(
-                              Icons.arrow_back,
-                              color: Colors.white,
-                            ),
-                            onPressed: () {
-                              _goBack();
-                            },
-                          ),
-                          Expanded(
-                            child: Text(
-                              widget.title,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: _sourceType == 'internet_archive'
-                                  ? const Color(0xFF0EA5E9).withValues(alpha: 0.25)
-                                  : (_sourceType == 'cloudflare'
-                                        ? const Color(0xFFF97316).withValues(alpha: 0.25)
-                                        : Colors.white10),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: _sourceType == 'internet_archive'
-                                    ? const Color(0xFF38BDF8).withValues(alpha: 0.5)
-                                    : (_sourceType == 'cloudflare'
-                                          ? const Color(0xFFFB923C).withValues(alpha: 0.5)
-                                          : Colors.white24),
-                              ),
-                            ),
-                            child: Text(
-                              _sourceType == 'internet_archive'
-                                  ? 'IA • ${_videoFormat.toUpperCase()}'
-                                  : (_sourceType == 'cloudflare'
-                                        ? 'CF Stream'
-                                        : _videoFormat.toUpperCase()),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white10,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              _currentQuality == 'Auto'
-                                  ? 'ABR • $_abrResolvedQuality'
-                                  : _currentQuality,
-                              style: const TextStyle(
-                                color: Colors.white70,
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          IconButton(
-                            tooltip: 'Picture-in-Picture',
-                            visualDensity: VisualDensity.compact,
-                            icon: const Icon(
-                              Icons.picture_in_picture_alt_rounded,
-                              color: Colors.white,
-                              size: 20,
-                            ),
-                            onPressed: () async {
-                              final ok = await NativePlayerControls.enterPip();
-                              if (!ok && context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('Picture-in-Picture is supported on Android 8+ devices.'),
-                                  ),
-                                );
-                              }
-                            },
-                          ),
-                          IconButton(
-                            tooltip: 'Cast to TV',
-                            visualDensity: VisualDensity.compact,
-                            icon: const Icon(
-                              Icons.cast_rounded,
-                              color: Colors.white,
-                              size: 20,
-                            ),
-                            onPressed: _openCastSheet,
-                          ),
-                          IconButton(
-                            tooltip: 'Download for Offline',
-                            visualDensity: VisualDensity.compact,
-                            icon: const Icon(
-                              Icons.download_outlined,
-                              color: Colors.white,
-                              size: 20,
-                            ),
-                            onPressed: () async {
-                              await _api.startDownload(widget.movieId, _abrResolvedQuality);
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text('Queued $_abrResolvedQuality download (where licensed).'),
-                                  ),
-                                );
-                              }
-                            },
-                          ),
-                          const SizedBox(width: 8),
-                          InkWell(
-                            borderRadius: BorderRadius.circular(14),
-                            onTap: () {
-                              ContextualViesAiSheet.show(
-                                context,
-                                contextType: 'video_player',
-                                contentId: widget.movieId.toString(),
-                                title: widget.title,
-                                playbackPositionSeconds:
-                                    _currentPosition.inSeconds,
-                                initialTab: 'recap',
-                              );
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 5,
-                              ),
-                              decoration: BoxDecoration(
-                                gradient: const LinearGradient(
-                                  colors: [Color(0xFF6366F1), Color(0xFFA855F7)],
-                                ),
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.auto_awesome,
+                      top: 8,
+                      left: 8,
+                      right: 8,
+                      child: SafeArea(
+                        bottom: false,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            // Row 1: Back + Title + Ask AI + Fullscreen + Settings
+                            Row(
+                              children: [
+                                IconButton(
+                                  visualDensity: VisualDensity.compact,
+                                  icon: const Icon(
+                                    Icons.arrow_back,
                                     color: Colors.white,
-                                    size: 14,
                                   ),
-                                  SizedBox(width: 4),
-                                  Text(
-                                    'Ask Vies AI',
-                                    style: TextStyle(
+                                  onPressed: _goBack,
+                                ),
+                                Expanded(
+                                  child: Text(
+                                    widget.title,
+                                    style: const TextStyle(
                                       color: Colors.white,
-                                      fontSize: 11.5,
+                                      fontSize: 16,
                                       fontWeight: FontWeight.bold,
                                     ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
-                                ],
+                                ),
+                                const SizedBox(width: 6),
+                                InkWell(
+                                  borderRadius: BorderRadius.circular(14),
+                                  onTap: () {
+                                    ContextualViesAiSheet.show(
+                                      context,
+                                      contextType: 'video_player',
+                                      contentId: widget.movieId.toString(),
+                                      title: widget.title,
+                                      playbackPositionSeconds:
+                                          _currentPosition.inSeconds,
+                                      initialTab: 'recap',
+                                    );
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 9,
+                                      vertical: 5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      gradient: const LinearGradient(
+                                        colors: [
+                                          Color(0xFF6366F1),
+                                          Color(0xFFA855F7),
+                                        ],
+                                      ),
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                    child: const Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.auto_awesome,
+                                          color: Colors.white,
+                                          size: 13,
+                                        ),
+                                        SizedBox(width: 4),
+                                        Text(
+                                          'Vies AI',
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: _isLandscapeFullscreen
+                                      ? 'Exit Fullscreen'
+                                      : 'Fullscreen',
+                                  visualDensity: VisualDensity.compact,
+                                  icon: Icon(
+                                    _isLandscapeFullscreen
+                                        ? Icons.fullscreen_exit_rounded
+                                        : Icons.fullscreen_rounded,
+                                    color: Colors.white,
+                                    size: 21,
+                                  ),
+                                  onPressed: _toggleFullscreen,
+                                ),
+                                IconButton(
+                                  tooltip: 'Playback Settings',
+                                  visualDensity: VisualDensity.compact,
+                                  icon: const Icon(
+                                    Icons.settings,
+                                    color: Colors.white,
+                                    size: 20,
+                                  ),
+                                  onPressed: _showQualitySettings,
+                                ),
+                              ],
+                            ),
+                            // Row 2: Horizontally scrollable format, ABR quality, PiP, Cast & Download bar
+                            Padding(
+                              padding: const EdgeInsets.only(left: 10),
+                              child: SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: _sourceType == 'internet_archive'
+                                            ? const Color(0xFF0EA5E9).withValues(alpha: 0.25)
+                                            : (_sourceType == 'cloudflare'
+                                                  ? const Color(0xFFF97316).withValues(alpha: 0.25)
+                                                  : Colors.white10),
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: Border.all(
+                                          color: _sourceType == 'internet_archive'
+                                              ? const Color(0xFF38BDF8).withValues(alpha: 0.5)
+                                              : (_sourceType == 'cloudflare'
+                                                    ? const Color(0xFFFB923C).withValues(alpha: 0.5)
+                                                    : Colors.white24),
+                                        ),
+                                      ),
+                                      child: Text(
+                                        _sourceType == 'internet_archive'
+                                            ? 'IA • ${_videoFormat.toUpperCase()}'
+                                            : (_sourceType == 'cloudflare'
+                                                  ? 'CF Stream'
+                                                  : _videoFormat.toUpperCase()),
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white10,
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: Text(
+                                        _currentQuality == 'Auto'
+                                            ? 'ABR • $_abrResolvedQuality'
+                                            : _currentQuality,
+                                        style: const TextStyle(
+                                          color: Colors.white70,
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    IconButton(
+                                      tooltip: 'Picture-in-Picture',
+                                      visualDensity: VisualDensity.compact,
+                                      constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+                                      icon: const Icon(
+                                        Icons.picture_in_picture_alt_rounded,
+                                        color: Colors.white,
+                                        size: 19,
+                                      ),
+                                      onPressed: () async {
+                                        final ok = await NativePlayerControls.enterPip();
+                                        if (!ok && context.mounted) {
+                                          ScaffoldMessenger.of(context).showSnackBar(
+                                            const SnackBar(
+                                              content: Text('Picture-in-Picture is supported on Android 8+ devices.'),
+                                            ),
+                                          );
+                                        }
+                                      },
+                                    ),
+                                    IconButton(
+                                      tooltip: 'Cast to TV',
+                                      visualDensity: VisualDensity.compact,
+                                      constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+                                      icon: const Icon(
+                                        Icons.cast_rounded,
+                                        color: Colors.white,
+                                        size: 19,
+                                      ),
+                                      onPressed: _openCastSheet,
+                                    ),
+                                    IconButton(
+                                      tooltip: 'Download for Offline',
+                                      visualDensity: VisualDensity.compact,
+                                      constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+                                      icon: const Icon(
+                                        Icons.download_outlined,
+                                        color: Colors.white,
+                                        size: 19,
+                                      ),
+                                      onPressed: () async {
+                                        await _api.startDownload(widget.movieId, _abrResolvedQuality);
+                                        if (context.mounted) {
+                                          ScaffoldMessenger.of(context).showSnackBar(
+                                            SnackBar(
+                                              content: Text('Queued $_abrResolvedQuality download (where licensed).'),
+                                            ),
+                                          );
+                                        }
+                                      },
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 6),
-                          IconButton(
-                            tooltip: _isLandscapeFullscreen
-                                ? 'Exit Fullscreen'
-                                : 'Fullscreen',
-                            icon: Icon(
-                              _isLandscapeFullscreen
-                                  ? Icons.fullscreen_exit_rounded
-                                  : Icons.fullscreen_rounded,
-                              color: Colors.white,
-                            ),
-                            onPressed: _toggleFullscreen,
-                          ),
-                          IconButton(
-                            icon: const Icon(
-                              Icons.settings,
-                              color: Colors.white,
-                            ),
-                            onPressed: _showQualitySettings,
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
 

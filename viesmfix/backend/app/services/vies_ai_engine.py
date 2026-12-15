@@ -527,9 +527,9 @@ def _default_store() -> Dict[str, Any]:
             "display_name": "Google Gemini AI",
             "is_enabled": True,
             "is_primary": True,
-            "default_chat_model": "gemini-2.5-flash",
-            "lightweight_model": "gemini-2.5-flash-lite",
-            "reasoning_model": "gemini-2.5-pro",
+            "default_chat_model": "gemini-3.1-flash-lite",
+            "lightweight_model": "gemini-3.1-flash-lite",
+            "reasoning_model": "gemini-3-flash-preview",
             "embedding_model": "gemini-embedding-001",
             "fallback_provider": "deterministic_tier0",
             "timeout_seconds": 25,
@@ -693,15 +693,52 @@ class GoogleGeminiProvider:
         key = cls.get_api_key()
         return bool(key and key not in ("mock", "your-gemini-api-key", ""))
 
+    FREE_TIER_LIGHT_CASCADE: Tuple[str, ...] = (
+        "gemini-3.1-flash-lite",
+        "gemini-flash-lite-latest",
+        "gemini-3-flash-preview",
+        "gemini-flash-latest",
+    )
+    FREE_TIER_CAPABLE_CASCADE: Tuple[str, ...] = (
+        "gemini-3-flash-preview",
+        "gemini-3.1-flash-lite",
+        "gemini-flash-lite-latest",
+        "gemini-flash-latest",
+    )
+    LEGACY_MODEL_ALIASES = {
+        "gemini-1.5-flash",
+        "gemini-1.5-flash-8b",
+        "gemini-2.0-flash",
+        "gemini-2.5-flash",
+        "gemini-2.5-flash-lite",
+        "gemini-2.5-pro",
+        "gemini-pro",
+        "gemini-3.5-flash-lite",
+        "gemini-3.8-flash",
+    }
+
+    @classmethod
+    def _build_model_cascade(cls, model_name: str) -> List[str]:
+        req = (model_name or "gemini-3.1-flash-lite").strip()
+        is_reasoning = "pro" in req.lower() or "3-flash" in req.lower()
+        base = cls.FREE_TIER_CAPABLE_CASCADE if is_reasoning else cls.FREE_TIER_LIGHT_CASCADE
+        chain: List[str] = []
+        if req and req not in cls.LEGACY_MODEL_ALIASES:
+            chain.append(req)
+        for m in base:
+            if m not in chain:
+                chain.append(m)
+        return chain
+
     @classmethod
     async def generate_response(
         cls,
         prompt: str,
         system_instruction: Optional[str] = None,
-        model_name: str = "gemini-2.5-flash",
+        model_name: str = "gemini-3.1-flash-lite",
         temperature: float = 0.4,
         max_output_tokens: int = 900,
-        timeout_seconds: float = 22.0,
+        timeout_seconds: float = 12.0,
     ) -> Dict[str, Any]:
         started = time.perf_counter()
         if not cls.is_configured():
@@ -716,12 +753,7 @@ class GoogleGeminiProvider:
                 "error": "AI_API_KEY not configured",
             }
 
-        if model_name in ("gemini-1.5-flash", "gemini-2.5-flash", "gemini-pro"):
-            model_name = "gemini-3.8-flash"
-        elif model_name in ("gemini-1.5-flash-8b", "gemini-2.5-flash-lite"):
-            model_name = "gemini-3.5-flash-lite"
-
-        url = f"{cls.BASE_URL}/{model_name}:generateContent?key={cls.get_api_key()}"
+        cascade = cls._build_model_cascade(model_name)
         payload: Dict[str, Any] = {
             "contents": [{"role": "user", "parts": [{"text": prompt}]}],
             "generationConfig": {
@@ -732,54 +764,56 @@ class GoogleGeminiProvider:
         if system_instruction:
             payload["systemInstruction"] = {"parts": [{"text": system_instruction}]}
 
-        try:
-            async with httpx.AsyncClient(timeout=timeout_seconds) as client:
-                resp = await client.post(url, json=payload)
-                latency_ms = int((time.perf_counter() - started) * 1000)
-                if resp.status_code != 200:
-                    logger.warning("Gemini %s HTTP %s: %s", model_name, resp.status_code, resp.text[:300])
+        last_error = "All Gemini free-tier models failed"
+        per_try_timeout = min(max(timeout_seconds, 8.0), 14.0)
+        api_key = cls.get_api_key()
+
+        async with httpx.AsyncClient(timeout=per_try_timeout) as client:
+            for candidate_model in cascade:
+                url = f"{cls.BASE_URL}/{candidate_model}:generateContent?key={api_key}"
+                try:
+                    resp = await client.post(url, json=payload)
+                    latency_ms = int((time.perf_counter() - started) * 1000)
+                    if resp.status_code != 200:
+                        last_error = f"{candidate_model} HTTP {resp.status_code}"
+                        logger.warning("Gemini %s HTTP %s: %s", candidate_model, resp.status_code, resp.text[:250])
+                        continue
+                    data = resp.json()
+                    candidates = data.get("candidates") or []
+                    text_out = ""
+                    if candidates:
+                        parts = candidates[0].get("content", {}).get("parts") or []
+                        text_out = "\n".join(p.get("text", "") for p in parts if p.get("text")).strip()
+                    if not text_out:
+                        last_error = f"{candidate_model} empty response"
+                        continue
+                    usage = data.get("usageMetadata") or {}
+                    in_tok = int(usage.get("promptTokenCount") or max(1, len(prompt) // 4))
+                    out_tok = int(usage.get("candidatesTokenCount") or max(1, len(text_out) // 4))
                     return {
-                        "ok": False,
-                        "text": "",
-                        "model": model_name,
+                        "ok": True,
+                        "text": redact_sensitive_output(text_out),
+                        "model": candidate_model,
                         "provider": "google_gemini",
-                        "input_tokens": 0,
-                        "output_tokens": 0,
+                        "input_tokens": in_tok,
+                        "output_tokens": out_tok,
                         "latency_ms": latency_ms,
-                        "error": f"HTTP {resp.status_code}",
+                        "error": None,
                     }
-                data = resp.json()
-                candidates = data.get("candidates") or []
-                text_out = ""
-                if candidates:
-                    parts = candidates[0].get("content", {}).get("parts") or []
-                    text_out = "\n".join(p.get("text", "") for p in parts if p.get("text")).strip()
-                usage = data.get("usageMetadata") or {}
-                in_tok = int(usage.get("promptTokenCount") or max(1, len(prompt) // 4))
-                out_tok = int(usage.get("candidatesTokenCount") or max(1, len(text_out) // 4))
-                return {
-                    "ok": bool(text_out),
-                    "text": redact_sensitive_output(text_out),
-                    "model": model_name,
-                    "provider": "google_gemini",
-                    "input_tokens": in_tok,
-                    "output_tokens": out_tok,
-                    "latency_ms": latency_ms,
-                    "error": None if text_out else "Empty candidate response",
-                }
-        except Exception as exc:
-            latency_ms = int((time.perf_counter() - started) * 1000)
-            logger.warning("Gemini generate_response error (%s): %s", model_name, exc)
-            return {
-                "ok": False,
-                "text": "",
-                "model": model_name,
-                "provider": "google_gemini",
-                "input_tokens": 0,
-                "output_tokens": 0,
-                "latency_ms": latency_ms,
-                "error": str(exc),
-            }
+                except Exception as exc:
+                    last_error = f"{candidate_model}: {exc}"
+                    logger.warning("Gemini generate_response error (%s): %s", candidate_model, exc)
+
+        return {
+            "ok": False,
+            "text": "",
+            "model": cascade[0] if cascade else model_name,
+            "provider": "google_gemini",
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": int((time.perf_counter() - started) * 1000),
+            "error": last_error,
+        }
 
     @classmethod
     async def generate_structured_output(
@@ -4109,23 +4143,91 @@ async def chat_with_vies_ai(
         cards.append({"card_type": "sports_analysis", "data": sp_res})
         rag_context_lines.append(f"Sports Intelligence Context: {sp_res.get('tactical_summary')}")
 
-    # Tool 5: Smart Catalog Search & Personalized Recommendations
+    # Tool 5: Smart Catalog Search, Live TMDB Title Lookup & Personalized Recommendations
     else:
-        search_res = await ai_smart_search(clean_msg, user_id=uid_str, limit=4)
-        matched_items = search_res.get("results", [])
-        if not matched_items:
-            rec_res = await generate_explainable_recommendations(uid_str, db=db, limit=4)
-            matched_items = rec_res.get("recommendations", [])
-        for it in matched_items[:4]:
-            cards.append({"card_type": "catalog_item", "data": it})
-        rag_context_lines.append(
-            "ViesMFlix Catalog Matches: "
-            + "; ".join(
-                f"{it.get('title')} ({it.get('release_year')}, {', '.join(it.get('genres', []))}) — "
-                f"Availability: {it.get('availability_badge', 'Metadata')} (Playable={it.get('is_playable')})"
-                for it in matched_items[:4]
+        is_recommendation_intent = any(
+            w in q_low
+            for w in (
+                "recommend", "suggest", "what should i watch", "watch tonight",
+                "something to watch", "similar to", "like ", "mood", "best movies", "top movies",
             )
         )
+        search_res = await ai_smart_search(clean_msg, user_id=uid_str, limit=6)
+        raw_local_items = search_res.get("results", [])
+
+        # Extract meaningful topic keywords (ignoring stop words like "the", "of", "need", "description")
+        stop_words = {
+            "i", "me", "my", "need", "want", "give", "tell", "about", "a", "an", "the",
+            "of", "for", "to", "in", "on", "is", "are", "was", "what", "who", "how", "why",
+            "description", "describe", "summary", "synopsis", "plot", "explain", "details",
+            "movie", "movies", "series", "show", "shows", "film", "films", "please", "can", "you",
+        }
+        topic_tokens = [
+            tok for tok in re.findall(r"[a-z0-9]+", q_low)
+            if len(tok) >= 2 and tok not in stop_words
+        ]
+        # Keep only local catalog items that genuinely match a topic keyword (avoid matching "the"/"of")
+        seen_titles: set[str] = set()
+        matched_items: List[Dict[str, Any]] = []
+        for it in raw_local_items:
+            t_key = str(it.get("title") or "").strip().lower()
+            if not t_key or t_key in seen_titles:
+                continue
+            haystack = f"{t_key} {str(it.get('overview') or '').lower()}"
+            if not topic_tokens or any(tok in haystack for tok in topic_tokens):
+                seen_titles.add(t_key)
+                matched_items.append(it)
+
+        # If user asked about a specific title not yet in local catalog, query live TMDB multi-search (4s timeout)
+        if not matched_items and not is_recommendation_intent and settings.TMDB_API_KEY and topic_tokens:
+            tmdb_query = " ".join(topic_tokens[:6])
+            try:
+                async with httpx.AsyncClient(timeout=4.5) as tmdb_client:
+                    tr = await tmdb_client.get(
+                        "https://api.themoviedb.org/3/search/multi",
+                        params={"api_key": settings.TMDB_API_KEY, "query": tmdb_query, "include_adult": "false"},
+                    )
+                    if tr.status_code == 200:
+                        for t_item in (tr.json().get("results") or [])[:4]:
+                            mtype = t_item.get("media_type")
+                            if mtype not in ("movie", "tv"):
+                                continue
+                            t_title = (t_item.get("title") or t_item.get("name") or "").strip()
+                            if not t_title or t_title.lower() in seen_titles:
+                                continue
+                            seen_titles.add(t_title.lower())
+                            t_date = (t_item.get("release_date") or t_item.get("first_air_date") or "")[:4]
+                            matched_items.append({
+                                "content_id": str(t_item.get("id")),
+                                "content_type": "series" if mtype == "tv" else "movie",
+                                "title": t_title,
+                                "release_year": t_date or None,
+                                "overview": t_item.get("overview") or "",
+                                "poster_path": t_item.get("poster_path"),
+                                "genres": [TMDB_GENRE_ID_TO_NAME[g] for g in (t_item.get("genre_ids") or []) if g in TMDB_GENRE_ID_TO_NAME],
+                                "vote_average": t_item.get("vote_average"),
+                                "availability_badge": "Metadata & Deep Dive Available",
+                                "is_playable": False,
+                            })
+            except Exception as tmdb_err:
+                logger.debug("TMDB live lookup skipped: %s", tmdb_err)
+
+        # Only fall back to Movie DNA recommendations when the user actually asked for recommendations
+        if not matched_items and is_recommendation_intent:
+            rec_res = await generate_explainable_recommendations(uid_str, db=db, limit=4)
+            matched_items = rec_res.get("recommendations", [])
+
+        for it in matched_items[:4]:
+            cards.append({"card_type": "catalog_item", "data": it})
+        if matched_items:
+            rag_context_lines.append(
+                "Matched Entertainment Titles: "
+                + "; ".join(
+                    f"{it.get('title')} ({it.get('release_year')}, {', '.join(it.get('genres', []))}) — "
+                    f"{(it.get('overview') or '')[:220]} [Availability: {it.get('availability_badge', 'Metadata')}, Playable={it.get('is_playable')}]"
+                    for it in matched_items[:4]
+                )
+            )
 
     # Build recent conversation transcript
     recent_turns = "\n".join(
@@ -4133,25 +4235,26 @@ async def chat_with_vies_ai(
     )
     lang_label = LANGUAGE_NAMES.get(language, "English")
 
-    # Select model based on 4-tier routing & budget state
+    # Select free-tier Gemini model based on routing & budget state
     p_cfg = store.get("provider_config", {})
-    model_to_use = p_cfg.get("default_chat_model") or "gemini-2.5-flash"
+    model_to_use = p_cfg.get("default_chat_model") or "gemini-3.1-flash-lite"
     routing_tier = "tier_3_capable"
-    if ent.get("budget_throttled") or len(clean_msg) < 60:
-        model_to_use = p_cfg.get("lightweight_model") or "gemini-2.5-flash-lite"
+    if ent.get("budget_throttled") or len(clean_msg) < 120:
+        model_to_use = p_cfg.get("lightweight_model") or "gemini-3.1-flash-lite"
         routing_tier = "tier_2_lightweight"
 
     system_inst = (
         DEFAULT_PROMPT_TEMPLATES["vies_ai_system"]["system_instructions"]
-        + f"\nRespond in {lang_label}. Spoiler Protection Mode: {spoiler_mode}."
+        + f"\nRespond in {lang_label}. Spoiler Protection Mode: {spoiler_mode}. "
+        + "Answer the viewer's exact question directly, naturally, and thoroughly."
     )
     full_prompt = (
         f"Grounded Platform Context:\n"
         + "\n".join(f"- {line}" for line in rag_context_lines)
         + (f"\n\nRecent Conversation:\n{recent_turns}" if recent_turns else "")
         + f"\n\nViewer Message: {clean_msg}\n\n"
-        f"Provide a helpful, well-structured, spoiler-safe response in {lang_label}. "
-        f"Reference the matched titles or verified resources naturally and clearly state whether titles are Playable Now or Metadata Preview."
+        f"Directly answer the viewer's question in {lang_label} while strictly respecting {spoiler_mode} spoiler protection. "
+        f"If matched titles are listed above, reference them accurately; otherwise answer using verified entertainment knowledge without inventing ViesMFlix playback links."
     )
 
     llm_out = await GoogleGeminiProvider.generate_response(

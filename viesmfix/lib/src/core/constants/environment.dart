@@ -24,7 +24,7 @@ abstract class Environment {
       return configuredUrl;
     }
     if (isAndroid) {
-      return 'http://10.149.6.61:8000/api/v1';
+      return 'http://10.149.6.74:8000/api/v1';
     }
     return 'http://localhost:8000/api/v1';
   }
@@ -34,11 +34,12 @@ abstract class Environment {
         backendBaseUrl.replaceFirst(RegExp(r'/api/v1/?$'), '');
     return <String>{
       configuredOrigin,
+      'http://127.0.0.1:8000',
+      'http://10.149.6.74:8000',
       'http://10.149.6.61:8000',
       'http://10.149.6.72:8000',
       'http://10.149.6.83:8000',
       'http://10.0.2.2:8000',
-      'http://127.0.0.1:8000',
       'http://192.168.137.1:8000',
       'http://192.168.1.101:8000',
       'http://localhost:8000',

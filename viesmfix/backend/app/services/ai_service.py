@@ -13,45 +13,56 @@ class AIService:
 
     @staticmethod
     async def _gemini(prompt: str, max_tokens: int = 512) -> str:
-        """Calls Google Gemini API. Falls back to mock response if key not set."""
+        """Calls Google Gemini Free-Tier API with automatic model failover."""
         key = settings.AI_API_KEY.strip()
         if not key or key in ("mock", "your-gemini-api-key", ""):
             return ""          # caller handles empty → mock branch
 
-        model = settings.AI_MODEL_NAME or "gemini-3.8-flash"
-        if model in {"gemini-1.5-flash", "gemini-2.5-flash", "gemini-pro"}:
-            model = "gemini-3.8-flash"
-        elif model == "gemini-2.5-flash-lite":
-            model = "gemini-3.5-flash-lite"
-        url = (
-            f"https://generativelanguage.googleapis.com/v1beta/models/"
-            f"{model}:generateContent?key={key}"
-        )
+        requested = (settings.AI_MODEL_NAME or "gemini-3.1-flash-lite").strip()
+        legacy_aliases = {
+            "gemini-1.5-flash",
+            "gemini-1.5-flash-8b",
+            "gemini-2.0-flash",
+            "gemini-2.5-flash",
+            "gemini-2.5-flash-lite",
+            "gemini-pro",
+            "gemini-3.5-flash-lite",
+            "gemini-3.8-flash",
+        }
+        primary = "gemini-3.1-flash-lite" if requested in legacy_aliases else requested
+        candidates = []
+        for m in (primary, "gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3-flash-preview", "gemini-flash-latest"):
+            if m and m not in candidates:
+                candidates.append(m)
+
         payload = {
-            "contents": [{"parts": [{"text": prompt}]}],
+            "contents": [{"role": "user", "parts": [{"text": prompt}]}],
             "generationConfig": {"maxOutputTokens": max_tokens, "temperature": 0.7},
         }
-        try:
-            async with httpx.AsyncClient(timeout=20.0) as client:
-                resp = await client.post(url, json=payload)
-                if resp.status_code != 200:
-                    AIService.logger.warning(
-                        "Gemini request failed: status=%s body=%s",
-                        resp.status_code,
-                        resp.text[:500],
-                    )
-                    return ""
-                data = resp.json()
-                return (
-                    data.get("candidates", [{}])[0]
-                    .get("content", {})
-                    .get("parts", [{}])[0]
-                    .get("text", "")
-                    .strip()
+        async with httpx.AsyncClient(timeout=14.0) as client:
+            for model in candidates:
+                url = (
+                    f"https://generativelanguage.googleapis.com/v1beta/models/"
+                    f"{model}:generateContent?key={key}"
                 )
-        except Exception as error:
-            AIService.logger.warning("Gemini request exception: %s %r", type(error).__name__, error)
-            return ""
+                try:
+                    resp = await client.post(url, json=payload)
+                    if resp.status_code != 200:
+                        AIService.logger.warning(
+                            "Gemini %s failed: status=%s body=%s",
+                            model,
+                            resp.status_code,
+                            resp.text[:250],
+                        )
+                        continue
+                    data = resp.json()
+                    parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+                    text_out = "\n".join(p.get("text", "") for p in parts if p.get("text")).strip()
+                    if text_out:
+                        return text_out
+                except Exception as error:
+                    AIService.logger.warning("Gemini %s exception: %s %r", model, type(error).__name__, error)
+        return ""
 
     # ── Content description generator (used by CMS "AI Assist" button) ────────
 

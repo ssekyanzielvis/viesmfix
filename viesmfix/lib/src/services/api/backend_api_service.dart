@@ -6061,51 +6061,29 @@ class BackendApiService {
           'spoiler_mode': spoilerMode,
           'language': language,
         },
-        timeout: const Duration(seconds: 18),
+        timeout: const Duration(seconds: 35),
       );
       if (response != null && response.data is Map) {
         return Map<String, dynamic>.from(response.data as Map);
       }
     } catch (e) {
-      developer.log('sendViesAiChatMessage fallback: $e', name: 'BackendAPI');
+      developer.log('sendViesAiChatMessage error: $e', name: 'BackendAPI');
     }
 
-    // Resilient local intelligence fallback when offline or on restricted cellular data
-    final qLow = message.toLowerCase();
-    final titleCtx = contextMetadata?['title']?.toString();
-    final cards = <Map<String, dynamic>>[];
-
-    if (qLow.contains('resource') ||
-        qLow.contains('book') ||
-        qLow.contains('paper') ||
-        qLow.contains('wikipedia') ||
-        qLow.contains('history')) {
-      final resBundle = await searchViesAiExternalResources(
-        topic: titleCtx ?? message,
-      );
-      for (final r in (resBundle['resources'] as List? ?? []).take(3)) {
-        cards.add({'card_type': 'external_resource', 'data': r});
-      }
-    } else {
-      for (final item in kFallbackCatalogItems.take(3)) {
-        cards.add({'card_type': 'catalog_item', 'data': item});
-      }
-    }
-
+    // Honest connectivity message instead of fake unrelated catalog cards
     return {
-      'ok': true,
+      'ok': false,
       'conversation_id':
-          conversationId ?? 'local_${DateTime.now().millisecondsSinceEpoch}',
-      'reply': titleCtx != null
-          ? 'Here is a spoiler-safe analysis for "$titleCtx" ($spoilerMode mode). Tap any card below to explore verified external references, historical facts, or related ViesMFlix titles.'
-          : 'Based on your Movie DNA profile and request ("$message"), I have curated matching titles and verified references below. All spoiler boundaries ($spoilerMode) are active.',
+          conversationId ?? 'offline_${DateTime.now().millisecondsSinceEpoch}',
+      'reply':
+          'Vies AI could not reach the Gemini backend right now. Please make sure the FastAPI backend server is running and reachable from this device, then try your question again.',
       'spoiler_mode': spoilerMode,
       'language': language,
-      'cards': cards,
+      'cards': const <Map<String, dynamic>>[],
       'suggested_prompts': [
-        'Run a 5-Dimension Historical & Scientific Deep Dive',
-        'Show verified books & academic papers on this topic',
-        'Build a 7-day Watch Plan around this mood',
+        'Retry my last question',
+        'Recommend a mind-bending sci-fi movie under 2 hours',
+        'Tell me about The Flash (spoiler-free)',
       ],
     };
   }

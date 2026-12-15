@@ -31,9 +31,9 @@ class Settings(BaseSettings):
     # TMDB — admin import tool only, NOT used by the app at runtime
     TMDB_API_KEY: str = os.getenv("TMDB_API_KEY", "")
     
-    # AI Credentials
-    AI_API_KEY: str = os.getenv("AI_API_KEY", "mock")
-    AI_MODEL_NAME: str = os.getenv("AI_MODEL_NAME", "gemini-1.5-flash")
+    # AI Credentials (Google Gemini Free Tier by default)
+    AI_API_KEY: str = os.getenv("AI_API_KEY", os.getenv("GEMINI_API_KEY", "mock"))
+    AI_MODEL_NAME: str = os.getenv("AI_MODEL_NAME", "gemini-3.1-flash-lite")
 
     # Sports Data API (Live scores, fixtures, standings)
     # Get from: https://www.api-football.com or https://dashboard.api-football.com
