@@ -1,0 +1,13 @@
+{
+  "test_user_mm": {
+    "art_of_war_librivox": {
+      "content_external_id": "art_of_war_librivox",
+      "content_type": "audiobook",
+      "title": "The Art of War",
+      "creator": null,
+      "thumbnail_url": null,
+      "primary_stream_url": null,
+      "created_at": "2026-11-15T05:20:35.540140+00:00"
+    }
+  }
+}

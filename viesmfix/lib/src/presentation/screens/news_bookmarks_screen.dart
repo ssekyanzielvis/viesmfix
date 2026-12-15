@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../core/router/app_router.dart';
 import '../../domain/entities/news_article_entity.dart';
 import '../providers/news_providers.dart';
 import '../widgets/news_responsive_widgets.dart';
@@ -70,7 +72,7 @@ class _BookmarkCard extends ConsumerWidget {
     return EnhancedNewsArticleCard(
       article: article,
       onTap: () {
-        Navigator.pushNamed(context, '/news/article', arguments: article);
+        context.push(AppRoutes.newsArticle, extra: article);
       },
       onBookmark: () async {
         final confirmed = await showDialog<bool>(

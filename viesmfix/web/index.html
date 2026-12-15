@@ -31,6 +31,17 @@
 
   <title>viesmfix</title>
   <link rel="manifest" href="manifest.json">
+  <script>
+    window.PasskeyAuthenticator = window.PasskeyAuthenticator || {
+      init: function() {},
+      register: function() { return Promise.reject('{"code":"not-supported","message":"Passkeys not configured","details":""}'); },
+      login: function() { return Promise.reject('{"code":"not-supported","message":"Passkeys not configured","details":""}'); },
+      cancelCurrentAuthenticatorOperation: function() {},
+      isUserVerifyingPlatformAuthenticatorAvailable: function() { return Promise.resolve(false); },
+      isConditionalMediationAvailable: function() { return Promise.resolve(false); },
+      hasPasskeySupport: function() { return false; }
+    };
+  </script>
 </head>
 <body>
   <script src="flutter_bootstrap.js" async></script>

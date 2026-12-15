@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="144dp"
+    android:height="144dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Outer ambient purple halo -->
+    <path
+        android:fillColor="#1A7C3AED"
+        android:pathData="M54,14 A40,40 0 1,1 53.99,14 Z" />
+
+    <!-- Core obsidian emblem with crisp purple ring (stays inside Android 12+ safe zone) -->
+    <path
+        android:fillColor="#0F0D1D"
+        android:strokeColor="#7C3AED"
+        android:strokeWidth="2.2"
+        android:pathData="M54,20 A34,34 0 1,1 53.99,20 Z" />
+
+    <!-- Geometric "V" -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M31.5,43 L35.0,43 L37.5,57.5 L40.0,43 L43.5,43 L39.1,63 L35.9,63 Z" />
+
+    <!-- Geometric "M" -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M46.5,63 L46.5,43 L50.1,43 L54.0,52.2 L57.9,43 L61.5,43 L61.5,63 L58.3,63 L58.3,49.8 L55.4,56.5 L52.6,56.5 L49.7,49.8 L49.7,63 Z" />
+
+    <!-- Geometric "F" in secondary purple accent -->
+    <path
+        android:fillColor="#A855F7"
+        android:pathData="M65.0,63 L65.0,43 L76.5,43 L76.5,46.4 L68.5,46.4 L68.5,51.3 L75.0,51.3 L75.0,54.6 L68.5,54.6 L68.5,63 Z" />
+
+    <!-- Subtle bottom accent bar -->
+    <path
+        android:fillColor="#A855F7"
+        android:pathData="M43,68.5 L65,68.5 A1.25,1.25 0 0,1 65,71 L43,71 A1.25,1.25 0 0,1 43,68.5 Z" />
+</vector>

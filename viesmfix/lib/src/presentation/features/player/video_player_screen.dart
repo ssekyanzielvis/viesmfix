@@ -132,7 +132,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topCenter, end: Alignment.bottomCenter,
-                      colors: [Colors.black.withOpacity(0.9), Colors.transparent],
+                      colors: [Colors.black.withValues(alpha: 0.9), Colors.transparent],
                     ),
                   ),
                 ),
@@ -144,7 +144,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.bottomCenter, end: Alignment.topCenter,
-                      colors: [Colors.black.withOpacity(0.9), Colors.transparent],
+                      colors: [Colors.black.withValues(alpha: 0.9), Colors.transparent],
                     ),
                   ),
                 ),
@@ -236,7 +236,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                                 onTap: _player.togglePlayPause,
                                 child: Container(
                                   padding: const EdgeInsets.all(12),
-                                  decoration: BoxDecoration(color: Colors.white.withOpacity(0.15), shape: BoxShape.circle),
+                                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.15), shape: BoxShape.circle),
                                   child: Icon(
                                     _player.isPlaying ? Icons.pause : Icons.play_arrow,
                                     color: Colors.white, size: 72,
@@ -417,7 +417,7 @@ class _SettingsModalState extends State<_SettingsModal> with SingleTickerProvide
           title: const Text('Stereo Mode', style: TextStyle(color: Colors.white)),
           value: widget.player.stereoMode,
           onChanged: (v) => widget.player.updateAudioPreferences(stereoMode: v),
-          activeColor: const Color(0xFFF43F5E),
+          activeThumbColor: const Color(0xFFF43F5E),
         ),
         const SizedBox(height: 8),
         _buildSliderRow('Volume', widget.player.volume, 0, 1, (v) => widget.player.updateAudioPreferences(volume: v)),

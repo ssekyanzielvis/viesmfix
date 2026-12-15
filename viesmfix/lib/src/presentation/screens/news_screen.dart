@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../domain/entities/news_article_entity.dart';
-import '../providers/news_providers.dart';
-import '../widgets/news_responsive_widgets.dart';
-import '../widgets/enhanced_news_card.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/router/app_router.dart';
+import '../../domain/entities/news_article_entity.dart';
+import '../providers/news_providers.dart';
+import '../widgets/enhanced_news_card.dart';
+import '../widgets/news_responsive_widgets.dart';
 
 class NewsScreen extends ConsumerStatefulWidget {
   const NewsScreen({super.key});
@@ -17,7 +17,7 @@ class NewsScreen extends ConsumerStatefulWidget {
 class _NewsScreenState extends ConsumerState<NewsScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  NewsCategory _selectedCategory = NewsCategory.general;
+  NewsCategory _selectedCategory = NewsCategory.movies;
   final ScrollController _scrollController = ScrollController();
   int _currentPage = 1;
   bool _isLoadingMore = false;
@@ -31,20 +31,28 @@ class _NewsScreenState extends ConsumerState<NewsScreen>
     );
 
     _tabController.addListener(() {
-      if (_tabController.indexIsChanging) {
+      if (_tabController.indexIsChanging) return;
+      final nextCat = NewsCategory.values[_tabController.index];
+      if (nextCat != _selectedCategory) {
         setState(() {
-          _selectedCategory = NewsCategory.values[_tabController.index];
+          _selectedCategory = nextCat;
           _currentPage = 1;
+          _isLoadingMore = false;
         });
         _loadNews();
       }
     });
 
     _scrollController.addListener(_onScroll);
-    _loadNews();
+    // Schedule initial fetch after the first frame so Riverpod provider state
+    // is never mutated synchronously during widget tree build/init.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _loadNews();
+    });
   }
 
   void _onScroll() {
+    if (!_scrollController.hasClients) return;
     if (_scrollController.position.pixels >=
             _scrollController.position.maxScrollExtent * 0.9 &&
         !_isLoadingMore) {
@@ -52,18 +60,32 @@ class _NewsScreenState extends ConsumerState<NewsScreen>
     }
   }
 
-  void _loadNews() {
-    ref
-        .read(newsProvider.notifier)
-        .fetchTopHeadlines(category: _selectedCategory, page: _currentPage);
+  Future<void> _loadNews({bool forceRefresh = false}) async {
+    await ref.read(newsProvider.notifier).fetchTopHeadlines(
+      category: _selectedCategory,
+      page: _currentPage,
+      forceRefresh: forceRefresh,
+      append: false,
+    );
   }
 
-  void _loadMore() {
+  Future<void> _loadMore() async {
+    if (_isLoadingMore) return;
     setState(() {
       _isLoadingMore = true;
       _currentPage++;
     });
-    _loadNews();
+    try {
+      await ref.read(newsProvider.notifier).fetchTopHeadlines(
+        category: _selectedCategory,
+        page: _currentPage,
+        append: true,
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isLoadingMore = false);
+      }
+    }
   }
 
   @override
@@ -89,12 +111,14 @@ class _NewsScreenState extends ConsumerState<NewsScreen>
         ),
         actions: [
           IconButton(
+            tooltip: 'Search News',
             icon: const Icon(Icons.search),
             onPressed: () {
               context.push(AppRoutes.newsSearch);
             },
           ),
           IconButton(
+            tooltip: 'Bookmarks',
             icon: const Icon(Icons.bookmarks),
             onPressed: () {
               context.push(AppRoutes.newsBookmarks);
@@ -104,6 +128,17 @@ class _NewsScreenState extends ConsumerState<NewsScreen>
         bottom: TabBar(
           controller: _tabController,
           isScrollable: true,
+          onTap: (index) {
+            final nextCat = NewsCategory.values[index];
+            if (nextCat != _selectedCategory) {
+              setState(() {
+                _selectedCategory = nextCat;
+                _currentPage = 1;
+                _isLoadingMore = false;
+              });
+              _loadNews();
+            }
+          },
           tabs: NewsCategory.values.map((category) {
             return Tab(text: category.displayName);
           }).toList(),
@@ -118,15 +153,18 @@ class _NewsScreenState extends ConsumerState<NewsScreen>
               message: 'Pull to refresh or try a different category',
               onRetry: () {
                 setState(() => _currentPage = 1);
-                _loadNews();
+                _loadNews(forceRefresh: true);
               },
             );
           }
 
           return RefreshIndicator(
             onRefresh: () async {
-              setState(() => _currentPage = 1);
-              _loadNews();
+              setState(() {
+                _currentPage = 1;
+                _isLoadingMore = false;
+              });
+              await _loadNews(forceRefresh: true);
             },
             child: ResponsiveNewsBuilder(
               controller: _scrollController,
@@ -143,9 +181,14 @@ class _NewsScreenState extends ConsumerState<NewsScreen>
             ),
           );
         },
-        loading: () => NewsGridShimmer(),
-        error: (error, stack) =>
-            NewsErrorState(error: error.toString(), onRetry: _loadNews),
+        loading: () => const NewsGridShimmer(),
+        error: (error, stack) => NewsErrorState(
+          error: error.toString(),
+          onRetry: () {
+            setState(() => _currentPage = 1);
+            _loadNews(forceRefresh: true);
+          },
+        ),
       ),
     );
   }
@@ -154,11 +197,13 @@ class _NewsScreenState extends ConsumerState<NewsScreen>
     context.push(AppRoutes.newsArticle, extra: article);
   }
 
-  void _toggleBookmark(NewsArticleEntity article) {
+  Future<void> _toggleBookmark(NewsArticleEntity article) async {
+    ref.read(newsProvider.notifier).toggleBookmarkLocal(article.id);
     if (article.isBookmarked) {
-      ref.read(removeBookmarkUseCaseProvider).call(article.id);
+      await ref.read(removeBookmarkUseCaseProvider).call(article.id);
     } else {
-      ref.read(bookmarkArticleUseCaseProvider).call(article);
+      await ref.read(bookmarkArticleUseCaseProvider).call(article);
     }
+    ref.invalidate(bookmarkedArticlesProvider);
   }
 }

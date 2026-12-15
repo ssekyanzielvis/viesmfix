@@ -7,6 +7,7 @@ import '../utils/sports_navigation.dart';
 import '../widgets/sports_countdown_widget.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/router/app_router.dart';
+import '../features/live/screens/live_match_center_screen.dart';
 
 /// Main Sports Screen with Live and Upcoming tabs
 class SportsScreen extends ConsumerStatefulWidget {
@@ -279,7 +280,11 @@ class MatchCard extends ConsumerWidget {
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       child: InkWell(
         onTap: () {
-          Navigator.pushNamed(context, '/sportsMatchDetail', arguments: match);
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (context) => MatchDetailScreen(match: match),
+            ),
+          );
         },
         child: Padding(
           padding: const EdgeInsets.all(12),
@@ -290,11 +295,18 @@ class MatchCard extends ConsumerWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    match.league.name,
-                    style: Theme.of(context).textTheme.bodySmall,
+                  Expanded(
+                    child: Text(
+                      match.league.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
                   ),
-                  if (match.isLive) const LiveIndicator(size: 12),
+                  if (match.isLive) ...[
+                    const SizedBox(width: 8),
+                    const LiveIndicator(size: 12),
+                  ],
                 ],
               ),
               const SizedBox(height: 12),
@@ -594,21 +606,53 @@ class MatchDetailScreen extends ConsumerWidget {
               ),
             ),
 
-            // Streaming options
+            // Match Centre & Streaming options
             Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF10B981),
+                        foregroundColor: Colors.black,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                      ),
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => LiveMatchCenterScreen(
+                              matchId: match.id,
+                              homeTeam: match.homeTeam,
+                              awayTeam: match.awayTeam,
+                              matchStatus: match.score?.time,
+                            ),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.analytics_outlined),
+                      label: Text(
+                        match.streamingOptions.isNotEmpty
+                            ? 'Watch Live & Open Match Centre'
+                            : 'Follow Live Scores & Match Centre',
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
                   Text(
-                    'Where to Watch',
+                    'Broadcast Status',
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
                   streamingOptionsAsync.when(
                     data: (options) {
                       if (options.isEmpty) {
-                        return const Text('No streaming options available');
+                        return const Text(
+                          'Follow Live Scores — No live video stream is linked to this fixture.',
+                        );
                       }
                       return Column(
                         children: options

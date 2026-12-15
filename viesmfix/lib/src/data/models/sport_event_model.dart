@@ -33,22 +33,38 @@ class SportEventModel {
   });
 
   factory SportEventModel.fromJson(Map<String, dynamic> json) {
+    final rawHome = json['home_team'] ?? json['homeTeam'];
+    final rawAway = json['away_team'] ?? json['awayTeam'];
+    final String homeName = rawHome is Map ? (rawHome['name']?.toString() ?? '') : (rawHome?.toString() ?? '');
+    final String awayName = rawAway is Map ? (rawAway['name']?.toString() ?? '') : (rawAway?.toString() ?? '');
+    final String? homeLogo = json['home_team_logo'] ??
+        json['homeTeamLogo'] ??
+        (rawHome is Map ? rawHome['logo']?.toString() : null);
+    final String? awayLogo = json['away_team_logo'] ??
+        json['awayTeamLogo'] ??
+        (rawAway is Map ? rawAway['logo']?.toString() : null);
+
     return SportEventModel(
       id: json['id']?.toString() ?? '',
-      homeTeam: json['home_team'] ?? json['homeTeam'] ?? '',
-      awayTeam: json['away_team'] ?? json['awayTeam'] ?? '',
-      homeTeamLogo: json['home_team_logo'] ?? json['homeTeamLogo'],
-      awayTeamLogo: json['away_team_logo'] ?? json['awayTeamLogo'],
-      league: LeagueModel.fromJson(json['league'] ?? {}),
-      sportType: json['sport_type'] ?? json['sportType'] ?? 'football',
+      homeTeam: homeName,
+      awayTeam: awayName,
+      homeTeamLogo: homeLogo,
+      awayTeamLogo: awayLogo,
+      league: LeagueModel.fromJson(
+        json['league'] is Map<String, dynamic> ? json['league'] : {},
+      ),
+      sportType: (json['sport_type'] ?? json['sportType'] ?? 'football').toString(),
       startTime:
-          json['start_time'] ??
-          json['startTime'] ??
-          DateTime.now().toIso8601String(),
-      status: json['status'] ?? 'upcoming',
-      score: json['score'] != null ? ScoreModel.fromJson(json['score']) : null,
-      venue: json['venue'],
-      region: json['region'],
+          (json['start_time'] ??
+                  json['startTime'] ??
+                  DateTime.now().toIso8601String())
+              .toString(),
+      status: (json['status'] ?? 'upcoming').toString().toLowerCase(),
+      score: json['score'] is Map<String, dynamic>
+          ? ScoreModel.fromJson(json['score'])
+          : null,
+      venue: json['venue']?.toString(),
+      region: json['region']?.toString(),
       streamingOptions:
           (json['streaming_options'] ?? json['streamingOptions'] ?? [])
               .map<StreamingOptionModel>(
@@ -193,10 +209,10 @@ class ScoreModel {
 
   factory ScoreModel.fromJson(Map<String, dynamic> json) {
     return ScoreModel(
-      homeScore: json['home_score'] ?? json['homeScore'] ?? 0,
-      awayScore: json['away_score'] ?? json['awayScore'] ?? 0,
-      period: json['period'],
-      time: json['time'],
+      homeScore: (json['home_score'] ?? json['homeScore'] ?? json['home'] ?? 0) as int,
+      awayScore: (json['away_score'] ?? json['awayScore'] ?? json['away'] ?? 0) as int,
+      period: json['period']?.toString(),
+      time: json['time']?.toString(),
     );
   }
 

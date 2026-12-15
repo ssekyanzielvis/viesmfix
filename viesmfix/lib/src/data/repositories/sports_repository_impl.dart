@@ -155,13 +155,16 @@ class SportsRepositoryImpl implements SportsRepository {
         pageSize: pageSize,
       );
 
-      return result.fold((failure) => Left(failure), (events) {
-        if (status != null) {
-          final filtered = events.where((e) => e.status == status).toList();
-          return Right(filtered);
-        }
-        return Right(events);
-      });
+      return result.fold<Either<Failure, List<SportEventEntity>>>(
+        (failure) => Left(failure),
+        (events) {
+          if (status != null) {
+            final filtered = events.where((e) => e.status == status).toList();
+            return Right(filtered);
+          }
+          return Right(events);
+        },
+      );
     } catch (e) {
       return Left(ServerFailure(e.toString()));
     }

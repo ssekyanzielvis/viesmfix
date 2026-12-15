@@ -244,71 +244,89 @@ class AppLocalizationsAr extends AppLocalizations {
   String get close => 'إغلاق';
 
   @override
-  String get news => 'News';
+  String get news => 'الأخبار';
 
   @override
-  String get newsHeadlines => 'Headlines';
+  String get newsHeadlines => 'العناوين الرئيسية';
 
   @override
-  String get newsSearch => 'Search News';
+  String get newsSearch => 'بحث الأخبار';
 
   @override
-  String get newsBookmarks => 'Bookmarked Articles';
+  String get newsBookmarks => 'المقالات المحفوظة';
 
   @override
-  String get newsGeneral => 'General';
+  String get newsGeneral => 'عام';
 
   @override
-  String get newsTechnology => 'Technology';
+  String get newsTechnology => 'التقنية';
 
   @override
-  String get newsSports => 'Sports';
+  String get newsSports => 'الرياضة';
 
   @override
-  String get newsBusiness => 'Business';
+  String get newsBusiness => 'الأعمال';
 
   @override
-  String get newsEntertainment => 'Entertainment';
+  String get newsEntertainment => 'الترفيه';
 
   @override
-  String get newsScience => 'Science';
+  String get newsScience => 'العلوم';
 
   @override
-  String get newsHealth => 'Health';
+  String get newsHealth => 'الصحة';
 
   @override
-  String get newsNoArticles => 'No news articles found';
+  String get newsNoArticles => 'لم يتم العثور على مقالات إخبارية';
 
   @override
-  String get newsLoadFailed => 'Failed to load news';
+  String get newsLoadFailed => 'تعذر تحميل الأخبار';
 
   @override
-  String get newsSearchPlaceholder => 'Search news...';
+  String get newsSearchPlaceholder => 'ابحث في الأخبار...';
 
   @override
-  String get newsNoBookmarks => 'No bookmarks yet';
+  String get newsNoBookmarks => 'لا توجد محفوظات بعد';
 
   @override
-  String get newsBookmarkHint => 'Bookmark articles to read later';
+  String get newsBookmarkHint => 'احفظ المقالات لقراءتها لاحقاً';
 
   @override
-  String get newsReadFullArticle => 'Read Full Article';
+  String get newsReadFullArticle => 'قراءة المقال كاملاً';
 
   @override
-  String get newsShare => 'Share Article';
+  String get newsShare => 'مشاركة المقال';
 
   @override
-  String get newsRemoveBookmark => 'Remove Bookmark';
+  String get newsRemoveBookmark => 'إزالة من المحفوظات';
 
   @override
-  String get newsRemoveBookmarkMessage => 'Remove this article from bookmarks?';
+  String get newsRemoveBookmarkMessage => 'إزالة هذا المقال من المحفوظات؟';
 
   @override
-  String get newsRateLimitError => 'Rate Limit Exceeded';
+  String get newsRateLimitError => 'تم تجاوز الحد المسموح';
 
   @override
-  String get newsConnectionError => 'Connection Error';
+  String get newsConnectionError => 'خطأ في الاتصال';
 
   @override
-  String get newsAuthError => 'Authentication Error';
+  String get newsAuthError => 'خطأ في المصادقة';
+
+  @override
+  String get movies => 'الأفلام';
+
+  @override
+  String get liveSports => 'الرياضة المباشرة';
+
+  @override
+  String get downloads => 'التنزيلات';
+
+  @override
+  String get aiHub => 'مركز الذكاء الاصطناعي';
+
+  @override
+  String get noRecommendations => 'لا توجد توصيات متاحة.';
+
+  @override
+  String get feedLoadFailed => 'تعذر تحميل الخلاصة';
 }

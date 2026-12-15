@@ -1,8 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:dio/dio.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:dartz/dartz.dart';
-import '../../core/errors/failures.dart';
 import '../../domain/entities/news_article_entity.dart';
 import '../../domain/repositories/news_repository.dart';
 import '../../domain/usecases/news_usecases.dart';
@@ -12,20 +10,27 @@ import '../../data/repositories/news_repository_impl.dart';
 import 'common_providers.dart';
 
 // Data sources
-final dioProvider = Provider<Dio>((ref) => Dio());
+final dioProvider = Provider<Dio>(
+  (ref) => Dio(
+    BaseOptions(
+      connectTimeout: const Duration(seconds: 4),
+      receiveTimeout: const Duration(seconds: 12),
+      sendTimeout: const Duration(seconds: 4),
+    ),
+  ),
+);
 
 final supabaseClientProvider = Provider<SupabaseClient?>((ref) {
   try {
     return Supabase.instance.client;
   } catch (_) {
-    // Supabase not initialized; return null so consumers can handle gracefully
     return null;
   }
 });
 
-final newsRemoteDataSourceProvider = Provider<NewsRemoteDataSource?>((ref) {
+/// News does not depend on Supabase Auth/DB to fetch headlines; never gate it off.
+final newsRemoteDataSourceProvider = Provider<NewsRemoteDataSource>((ref) {
   final client = ref.watch(supabaseClientProvider);
-  if (client == null) return null;
   return NewsRemoteDataSource(dio: ref.watch(dioProvider), supabase: client);
 });
 
@@ -34,60 +39,9 @@ final newsLocalDataSourceProvider = Provider<NewsLocalDataSource>((ref) {
   return NewsLocalDataSource(prefs);
 });
 
-// Repository
-class _DisabledNewsRepository implements NewsRepository {
-  Failure _err() => ServerFailure('News is disabled: Supabase not configured');
-  @override
-  Future<Either<Failure, List<NewsArticleEntity>>> getTopHeadlines({
-    NewsCategory? category,
-    String? country,
-    int page = 1,
-    int pageSize = 20,
-  }) async => Left(_err());
-  @override
-  Future<Either<Failure, List<NewsArticleEntity>>> searchNews({
-    required String query,
-    DateTime? from,
-    DateTime? to,
-    String? sortBy,
-    int page = 1,
-    int pageSize = 20,
-  }) async => Left(_err());
-  @override
-  Future<Either<Failure, List<NewsArticleEntity>>> getNewsBySource({
-    required String sourceId,
-    int page = 1,
-    int pageSize = 20,
-  }) async => Left(_err());
-  @override
-  Future<Either<Failure, List<NewsSourceEntity>>> getNewsSources({
-    NewsCategory? category,
-    String? language,
-    String? country,
-  }) async => Left(_err());
-  @override
-  Future<Either<Failure, void>> bookmarkArticle(
-    NewsArticleEntity article,
-  ) async => Left(_err());
-  @override
-  Future<Either<Failure, void>> removeBookmark(String articleId) async =>
-      Left(_err());
-  @override
-  Future<Either<Failure, List<BookmarkedArticleEntity>>>
-  getBookmarkedArticles() async => Left(_err());
-  @override
-  Future<Either<Failure, bool>> isArticleBookmarked(String articleId) async =>
-      Left(_err());
-  @override
-  Future<Either<Failure, void>> clearCache() async => Left(_err());
-}
-
 final newsRepositoryProvider = Provider<NewsRepository>((ref) {
   final remote = ref.watch(newsRemoteDataSourceProvider);
   final local = ref.watch(newsLocalDataSourceProvider);
-  if (remote == null) {
-    return _DisabledNewsRepository();
-  }
   return NewsRepositoryImpl(remoteDataSource: remote, localDataSource: local);
 });
 
@@ -118,6 +72,7 @@ final getBookmarkedArticlesUseCaseProvider = Provider<GetBookmarkedArticles>((
 class NewsNotifier extends StateNotifier<AsyncValue<List<NewsArticleEntity>>> {
   final GetTopHeadlines getTopHeadlines;
   final SearchNews searchNews;
+  int _requestId = 0;
 
   NewsNotifier({required this.getTopHeadlines, required this.searchNews})
     : super(const AsyncValue.loading());
@@ -126,18 +81,41 @@ class NewsNotifier extends StateNotifier<AsyncValue<List<NewsArticleEntity>>> {
     NewsCategory? category,
     String? country,
     int page = 1,
+    bool forceRefresh = false,
+    bool append = false,
   }) async {
-    state = const AsyncValue.loading();
+    final reqId = ++_requestId;
+    if (!append) {
+      state = const AsyncValue.loading();
+    }
     final result = await getTopHeadlines(
       category: category,
       country: country,
       page: page,
+      forceRefresh: forceRefresh,
     );
 
+    if (reqId != _requestId) return;
+
     result.fold(
-      (failure) =>
-          state = AsyncValue.error(failure.message, StackTrace.current),
-      (articles) => state = AsyncValue.data(articles),
+      (failure) {
+        if (!append) {
+          state = AsyncValue.error(failure.message, StackTrace.current);
+        }
+      },
+      (articles) {
+        if (append) {
+          final existing = state.valueOrNull ?? const <NewsArticleEntity>[];
+          final existingIds = existing.map((e) => e.id).toSet();
+          final merged = [
+            ...existing,
+            ...articles.where((a) => !existingIds.contains(a.id)),
+          ];
+          state = AsyncValue.data(merged);
+        } else {
+          state = AsyncValue.data(articles);
+        }
+      },
     );
   }
 
@@ -145,26 +123,62 @@ class NewsNotifier extends StateNotifier<AsyncValue<List<NewsArticleEntity>>> {
     required String query,
     DateTime? from,
     DateTime? to,
+    String? sortBy,
     int page = 1,
+    bool append = false,
   }) async {
-    if (query.isEmpty) {
+    if (query.trim().isEmpty) {
       state = const AsyncValue.data([]);
       return;
     }
 
-    state = const AsyncValue.loading();
+    final reqId = ++_requestId;
+    if (!append) {
+      state = const AsyncValue.loading();
+    }
     final result = await searchNews(
-      query: query,
+      query: query.trim(),
       from: from,
       to: to,
+      sortBy: sortBy,
       page: page,
     );
 
+    if (reqId != _requestId) return;
+
     result.fold(
-      (failure) =>
-          state = AsyncValue.error(failure.message, StackTrace.current),
-      (articles) => state = AsyncValue.data(articles),
+      (failure) {
+        if (!append) {
+          state = AsyncValue.error(failure.message, StackTrace.current);
+        }
+      },
+      (articles) {
+        if (append) {
+          final existing = state.valueOrNull ?? const <NewsArticleEntity>[];
+          final existingIds = existing.map((e) => e.id).toSet();
+          state = AsyncValue.data([
+            ...existing,
+            ...articles.where((a) => !existingIds.contains(a.id)),
+          ]);
+        } else {
+          state = AsyncValue.data(articles);
+        }
+      },
     );
+  }
+
+  void toggleBookmarkLocal(String articleId) {
+    state.whenData((articles) {
+      state = AsyncValue.data(
+        articles
+            .map(
+              (a) => a.id == articleId
+                  ? a.copyWith(isBookmarked: !a.isBookmarked)
+                  : a,
+            )
+            .toList(),
+      );
+    });
   }
 
   void appendArticles(List<NewsArticleEntity> newArticles) {

@@ -14,12 +14,14 @@ class GetTopHeadlines {
     String? country,
     int page = 1,
     int pageSize = 20,
+    bool forceRefresh = false,
   }) async {
     return await repository.getTopHeadlines(
       category: category,
       country: country,
       page: page,
       pageSize: pageSize,
+      forceRefresh: forceRefresh,
     );
   }
 }

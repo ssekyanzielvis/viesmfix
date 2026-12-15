@@ -1,60 +1,314 @@
-import { useState } from 'react'
-import { Gamepad2, BrainCircuit, Trophy, Star, Sparkles, Settings, BarChart3, Search, ShieldCheck, Flame, History } from 'lucide-react'
+import React, { useEffect, useMemo, useState } from 'react'
+import { api } from '@/lib/api'
+import {
+  Gamepad2, BrainCircuit, Trophy, Star, BarChart3, Search, Flame,
+  Plus, Trash2, Eye, EyeOff, Edit3, Gift, CheckCircle2, AlertTriangle, Loader2, X, Award
+} from 'lucide-react'
 
-// Mock Data
-const MOCK_QUIZZES = [
-  { id: 1, title: 'Harry Potter: Sorcerer\'s Stone', generated: 250, type: 'Mixed', status: 'Published' },
-  { id: 2, title: 'Marvel Cinematic Universe', generated: 120, type: 'Character Quiz', status: 'Draft' },
-  { id: 3, title: 'Inception', generated: 50, type: 'Scene Analysis', status: 'Reviewing' },
-]
+const QUIZ_TYPES = ['TRIVIA', 'CHARACTER', 'ACTOR', 'SCENE', 'QUOTE', 'SOUNDTRACK', 'DIRECTOR', 'TRUE_FALSE']
+const DIFFICULTIES = ['EASY', 'MEDIUM', 'HARD', 'EXPERT']
 
 export default function GamificationCMS() {
-  const [activeTab, setActiveTab] = useState('quizzes')
+  const [activeTab, setActiveTab] = useState<'quizzes' | 'economy' | 'leaderboards' | 'challenges' | 'analytics'>('quizzes')
+  const [overview, setOverview] = useState<any | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [search, setSearch] = useState('')
+  const [msg, setMsg] = useState<{ text: string; type: 'success' | 'error' } | null>(null)
+
+  // Modals
   const [showAiModal, setShowAiModal] = useState(false)
+  const [aiForm, setAiForm] = useState({
+    movie_title: '',
+    quiz_type: 'TRIVIA',
+    difficulty: 'MEDIUM',
+    question_count: 5,
+    target_score_pct: 100,
+    free_watch_hours_reward: 2.0,
+  })
   const [isGenerating, setIsGenerating] = useState(false)
 
-  const handleGenerate = () => {
-    setIsGenerating(true)
-    setTimeout(() => {
-      setIsGenerating(false)
-      setShowAiModal(false)
-    }, 2000)
+  const [showManualModal, setShowManualModal] = useState(false)
+  const [editingQuizId, setEditingQuizId] = useState<number | null>(null)
+  const [quizForm, setQuizForm] = useState<any>({
+    title: '',
+    movie_title: '',
+    quiz_type: 'TRIVIA',
+    difficulty: 'MEDIUM',
+    target_score_pct: 100,
+    free_watch_hours_reward: 2.0,
+    questions: [
+      { question_text: '', options: ['', '', '', ''], correct_index: 0, explanation: '', points: 20, time_limit_seconds: 20 },
+    ],
+  })
+
+  // Economy state
+  const [economyForm, setEconomyForm] = useState<any>({})
+  const [savingEconomy, setSavingEconomy] = useState(false)
+
+  // Challenge & Badge modals
+  const [challengeForm, setChallengeForm] = useState({ title: '', description: '', target_count: 1, xp_reward: 100, free_hours_reward: 1.0 })
+  const [badgeForm, setBadgeForm] = useState({ name: '', description: '', rarity: 'RARE', criteria: 'xp_threshold', required_xp: 500 })
+
+  const notify = (text: string, type: 'success' | 'error' = 'success') => {
+    setMsg({ text, type })
+    setTimeout(() => setMsg(null), 4500)
   }
+
+  const loadOverview = async () => {
+    setLoading(true)
+    try {
+      const res = await api.get('/gamification/admin/overview')
+      setOverview(res.data)
+      setEconomyForm(res.data?.economy || {})
+    } catch {
+      notify('Failed to load gamification overview', 'error')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    loadOverview()
+  }, [])
+
+  const filteredQuizzes = useMemo(() => {
+    const list = overview?.quizzes || []
+    const q = search.trim().toLowerCase()
+    if (!q) return list
+    return list.filter((item: any) =>
+      (item.title || '').toLowerCase().includes(q) ||
+      (item.movie_title || '').toLowerCase().includes(q) ||
+      (item.quiz_type || '').toLowerCase().includes(q)
+    )
+  }, [overview, search])
+
+  const handleGenerateAi = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!aiForm.movie_title.trim()) return
+    setIsGenerating(true)
+    try {
+      const res = await api.post('/gamification/admin/quizzes/generate-ai', aiForm)
+      const created = res.data?.quiz
+      setShowAiModal(false)
+      setAiForm({ ...aiForm, movie_title: '' })
+      notify(`Generated "${created.title}" (${created.questions?.length || 0} questions) as Draft. Review & Publish when ready!`)
+      await loadOverview()
+      if (created) {
+        openEditQuiz(created)
+      }
+    } catch (err: any) {
+      notify(err?.response?.data?.error || err?.response?.data?.detail || 'AI generation failed', 'error')
+    } finally {
+      setIsGenerating(false)
+    }
+  }
+
+  const openCreateManual = () => {
+    setEditingQuizId(null)
+    setQuizForm({
+      title: '',
+      movie_title: '',
+      quiz_type: 'TRIVIA',
+      difficulty: 'MEDIUM',
+      target_score_pct: economyForm?.default_target_score_pct ?? 100,
+      free_watch_hours_reward: economyForm?.default_free_watch_hours_reward ?? 2.0,
+      questions: [
+        { question_text: '', options: ['', '', '', ''], correct_index: 0, explanation: '', points: 20, time_limit_seconds: 20 },
+      ],
+    })
+    setShowManualModal(true)
+  }
+
+  const openEditQuiz = (q: any) => {
+    setEditingQuizId(q.id)
+    setQuizForm({
+      title: q.title,
+      movie_title: q.movie_title || '',
+      quiz_type: q.quiz_type || 'TRIVIA',
+      difficulty: q.difficulty || 'MEDIUM',
+      target_score_pct: q.target_score_pct ?? 100,
+      free_watch_hours_reward: q.free_watch_hours_reward ?? 2.0,
+      questions: (q.questions || []).map((qn: any) => ({
+        id: qn.id,
+        question_text: qn.question_text,
+        options: [...(qn.options || ['', '', '', '']), '', '', '', ''].slice(0, 4),
+        correct_index: qn.correct_index ?? 0,
+        explanation: qn.explanation || '',
+        points: qn.points ?? 20,
+        time_limit_seconds: qn.time_limit_seconds ?? 20,
+      })),
+    })
+    setShowManualModal(true)
+  }
+
+  const handleSaveManualQuiz = async (e: React.FormEvent) => {
+    e.preventDefault()
+    try {
+      const cleanQuestions = quizForm.questions.map((qn: any) => ({
+        ...qn,
+        options: qn.options.map((o: string) => o.trim()).filter(Boolean),
+        correct_index: Number(qn.correct_index),
+        points: Number(qn.points) || 20,
+      }))
+      const payload = { ...quizForm, questions: cleanQuestions }
+      if (editingQuizId) {
+        await api.patch(`/gamification/admin/quizzes/${editingQuizId}`, payload)
+        notify('Quiz updated')
+      } else {
+        await api.post('/gamification/admin/quizzes', payload)
+        notify('Manual quiz created as Draft')
+      }
+      setShowManualModal(false)
+      await loadOverview()
+    } catch (err: any) {
+      notify(err?.response?.data?.error || err?.response?.data?.detail || 'Failed to save quiz', 'error')
+    }
+  }
+
+  const handleTogglePublish = async (q: any) => {
+    try {
+      await api.post(`/gamification/admin/quizzes/${q.id}/publish`, { publish: !q.is_published })
+      notify(
+        !q.is_published
+          ? `Published "${q.title}" & sent Free Watching Hours target notification!`
+          : `Unpublished "${q.title}"`
+      )
+      await loadOverview()
+    } catch (err: any) {
+      notify(err?.response?.data?.error || err?.response?.data?.detail || 'Failed to toggle publish status', 'error')
+    }
+  }
+
+  const handleDeleteQuiz = async (q: any) => {
+    try {
+      await api.delete(`/gamification/admin/quizzes/${q.id}`)
+      notify(`Deleted "${q.title}"`)
+      await loadOverview()
+    } catch {
+      notify('Failed to delete quiz', 'error')
+    }
+  }
+
+  const handleSaveEconomy = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setSavingEconomy(true)
+    try {
+      await api.put('/gamification/admin/economy', economyForm)
+      notify('XP & Free Watching Hours economy updated')
+      await loadOverview()
+    } catch {
+      notify('Failed to save economy rules', 'error')
+    } finally {
+      setSavingEconomy(false)
+    }
+  }
+
+  const handleCreateChallenge = async (e: React.FormEvent) => {
+    e.preventDefault()
+    try {
+      await api.post('/gamification/admin/challenges', challengeForm)
+      setChallengeForm({ title: '', description: '', target_count: 1, xp_reward: 100, free_hours_reward: 1.0 })
+      notify('Daily challenge created & users notified')
+      await loadOverview()
+    } catch {
+      notify('Failed to create challenge', 'error')
+    }
+  }
+
+  const handleCreateBadge = async (e: React.FormEvent) => {
+    e.preventDefault()
+    try {
+      await api.post('/gamification/admin/badges', badgeForm)
+      setBadgeForm({ name: '', description: '', rarity: 'RARE', criteria: 'xp_threshold', required_xp: 500 })
+      notify('Badge created')
+      await loadOverview()
+    } catch {
+      notify('Failed to create badge', 'error')
+    }
+  }
+
+  const kpis = overview?.kpis || {}
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      {/* Header */}
+      <div className="flex flex-wrap justify-between items-center gap-4">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold text-zinc-900 dark:text-white tracking-tight flex items-center gap-3">
-            <Gamepad2 className="text-zinc-900 dark:text-white w-7 h-7" />
-            Gamification & Intelligence
+            <Gamepad2 className="text-blue-500 w-7 h-7" />
+            Gamification, AI Quizzes & Free Watch Rewards
           </h1>
-          <p className="text-zinc-500 dark:text-zinc-400 mt-1 text-sm">Manage quizzes, economy, AI generation, and global leaderboards.</p>
+          <p className="text-zinc-500 dark:text-zinc-400 mt-1 text-sm">
+            Author manual or Gemini AI quizzes, set score targets that grant Free Watching Hours, notify users, and monitor real leaderboards.
+          </p>
         </div>
-        <button 
-          onClick={() => setShowAiModal(true)}
-          className="btn-primary"
-        >
-          <BrainCircuit className="w-4 h-4" />
-          <span>Generate AI Quiz</span>
-        </button>
+        <div className="flex items-center gap-2.5">
+          <button
+            onClick={openCreateManual}
+            className="px-4 py-2 rounded-xl border border-zinc-200 dark:border-surface-700 text-sm font-medium text-zinc-800 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-surface-800 flex items-center gap-1.5"
+          >
+            <Plus className="w-4 h-4" /> Create Manual Quiz
+          </button>
+          <button
+            onClick={() => setShowAiModal(true)}
+            className="btn-primary flex items-center gap-2"
+          >
+            <BrainCircuit className="w-4 h-4" />
+            <span>Generate AI Quiz</span>
+          </button>
+        </div>
+      </div>
+
+      {msg && (
+        <div className={`p-3 rounded-xl text-sm flex items-center gap-2 border ${
+          msg.type === 'success'
+            ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+            : 'bg-red-500/10 border-red-500/30 text-red-400'
+        }`}>
+          {msg.type === 'success' ? <CheckCircle2 size={16} /> : <AlertTriangle size={16} />}
+          <span>{msg.text}</span>
+        </div>
+      )}
+
+      {/* Top Real KPIs */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="p-4 rounded-xl bg-white dark:bg-surface-900 border border-zinc-200 dark:border-surface-800">
+          <div className="text-xs text-zinc-500">Published / Total Quizzes</div>
+          <div className="text-2xl font-bold text-zinc-900 dark:text-white mt-1">
+            {kpis.published_quizzes ?? 0} <span className="text-sm font-normal text-zinc-500">/ {kpis.total_quizzes ?? 0}</span>
+          </div>
+        </div>
+        <div className="p-4 rounded-xl bg-white dark:bg-surface-900 border border-zinc-200 dark:border-surface-800">
+          <div className="text-xs text-zinc-500">Total Quiz Attempts</div>
+          <div className="text-2xl font-bold text-zinc-900 dark:text-white mt-1">{kpis.total_attempts ?? 0}</div>
+        </div>
+        <div className="p-4 rounded-xl bg-white dark:bg-surface-900 border border-zinc-200 dark:border-surface-800">
+          <div className="text-xs text-zinc-500">Average Score Accuracy</div>
+          <div className="text-2xl font-bold text-blue-500 mt-1">{kpis.avg_accuracy_pct ?? 0}%</div>
+        </div>
+        <div className="p-4 rounded-xl bg-white dark:bg-surface-900 border border-zinc-200 dark:border-surface-800">
+          <div className="text-xs text-zinc-500">Free Watch Hours Granted</div>
+          <div className="text-2xl font-bold text-emerald-500 mt-1 flex items-center gap-1.5">
+            <Gift size={20} /> {kpis.total_free_hours_granted ?? 0}h
+          </div>
+        </div>
       </div>
 
       {/* Tabs */}
       <div className="flex space-x-1 bg-zinc-100 dark:bg-surface-900/50 p-1 rounded-xl border border-zinc-200 dark:border-surface-800/50 overflow-x-auto">
         {[
-          { id: 'economy', icon: Flame, label: 'Smart Streak Engine' },
           { id: 'quizzes', icon: BrainCircuit, label: 'Quiz Engine' },
+          { id: 'economy', icon: Flame, label: 'XP & Free Watch Economy' },
           { id: 'leaderboards', icon: Trophy, label: 'Leaderboards' },
-          { id: 'challenges', icon: Star, label: 'Challenges' },
-          { id: 'analytics', icon: BarChart3, label: 'AI Analytics' },
-        ].map((tab) => (
+          { id: 'challenges', icon: Star, label: 'Challenges & Badges' },
+          { id: 'analytics', icon: BarChart3, label: 'Quiz Analytics' },
+        ].map((tab: any) => (
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
             className={`flex-1 flex items-center justify-center space-x-2 py-2 px-3 rounded-lg text-sm font-medium transition-all whitespace-nowrap ${
-              activeTab === tab.id 
-                ? 'bg-white dark:bg-surface-800 text-zinc-900 dark:text-white shadow-sm font-semibold' 
+              activeTab === tab.id
+                ? 'bg-white dark:bg-surface-800 text-zinc-900 dark:text-white shadow-sm font-semibold'
                 : 'text-zinc-600 dark:text-surface-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-200/50 dark:hover:bg-surface-800/50'
             }`}
           >
@@ -64,261 +318,490 @@ export default function GamificationCMS() {
         ))}
       </div>
 
-      {/* Content Area */}
-      <div className="bg-white dark:bg-surface-900 border border-zinc-200 dark:border-surface-800 rounded-xl overflow-hidden shadow-sm min-h-[500px]">
-        
-        {/* QUIZ ENGINE */}
-        {activeTab === 'quizzes' && (
-          <div>
-            <div className="p-4 border-b border-zinc-200 dark:border-surface-800 flex justify-between items-center bg-zinc-50/50 dark:bg-surface-900/50">
-              <div className="relative w-64">
-                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
-                <input 
-                  type="text" 
-                  placeholder="Search generated quizzes..." 
-                  className="input-field pl-9 py-1.5"
-                />
+      {/* Main Content */}
+      <div className="bg-white dark:bg-surface-900 border border-zinc-200 dark:border-surface-800 rounded-xl overflow-hidden shadow-sm min-h-[420px]">
+        {loading ? (
+          <div className="py-20 text-center text-zinc-400"><Loader2 className="animate-spin mx-auto" /></div>
+        ) : (
+          <>
+            {/* QUIZ ENGINE */}
+            {activeTab === 'quizzes' && (
+              <div>
+                <div className="p-4 border-b border-zinc-200 dark:border-surface-800 flex flex-wrap justify-between items-center gap-3 bg-zinc-50/50 dark:bg-surface-900/50">
+                  <div className="relative w-72">
+                    <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
+                    <input
+                      type="text"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      placeholder="Search quizzes or movies..."
+                      className="input-field pl-9 py-1.5 w-full"
+                    />
+                  </div>
+                  <span className="text-xs text-zinc-500">Publishing a quiz automatically notifies users of its Free Watching Hours target.</span>
+                </div>
+
+                {filteredQuizzes.length === 0 ? (
+                  <div className="py-16 text-center text-sm text-zinc-500">
+                    No quizzes created yet. Click <strong>Create Manual Quiz</strong> or <strong>Generate AI Quiz</strong> to create your first quiz.
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="data-table">
+                      <thead>
+                        <tr>
+                          <th>Quiz & Movie/Series Target</th>
+                          <th>Type & Difficulty</th>
+                          <th>Questions</th>
+                          <th>Free Watch Reward Target</th>
+                          <th>Status</th>
+                          <th className="text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredQuizzes.map((q: any) => (
+                          <tr key={q.id}>
+                            <td>
+                              <div className="font-semibold text-zinc-900 dark:text-white">{q.title}</div>
+                              <div className="text-xs text-zinc-500">{q.movie_title} {q.is_ai_generated ? '• Gemini AI' : '• Manual'}</div>
+                            </td>
+                            <td>
+                              <span className="text-xs font-medium">{q.quiz_type} • {q.difficulty}</span>
+                            </td>
+                            <td className="font-semibold">{q.question_count ?? q.questions?.length ?? 0}</td>
+                            <td>
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-400">
+                                <Gift size={12} /> {q.free_watch_hours_reward}h @ {q.target_score_pct}%+
+                              </span>
+                            </td>
+                            <td>
+                              <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                                q.is_published
+                                  ? 'bg-emerald-500/15 text-emerald-400'
+                                  : 'bg-amber-500/15 text-amber-400'
+                              }`}>
+                                {q.is_published ? 'Published' : 'Draft'}
+                              </span>
+                            </td>
+                            <td>
+                              <div className="flex items-center justify-end gap-1.5">
+                                <button
+                                  onClick={() => openEditQuiz(q)}
+                                  className="btn-ghost text-xs py-1 px-2 border border-zinc-200 dark:border-surface-700"
+                                >
+                                  <Edit3 size={12} className="mr-1" /> Edit Questions
+                                </button>
+                                <button
+                                  onClick={() => handleTogglePublish(q)}
+                                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1 ${
+                                    q.is_published ? 'bg-zinc-200 dark:bg-surface-800 text-zinc-700 dark:text-zinc-200' : 'bg-blue-600 text-white'
+                                  }`}
+                                >
+                                  {q.is_published ? <EyeOff size={12} /> : <Eye size={12} />}
+                                  {q.is_published ? 'Unpublish' : 'Publish & Notify'}
+                                </button>
+                                <button
+                                  onClick={() => handleDeleteQuiz(q)}
+                                  className="p-1.5 rounded-lg text-red-500 hover:bg-red-500/10"
+                                  title="Delete quiz"
+                                >
+                                  <Trash2 size={14} />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
-            </div>
-            
-            <div className="overflow-x-auto">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>Movie/Show Target</th>
-                    <th>Type</th>
-                    <th>Questions Generated</th>
-                    <th>Difficulty Spread</th>
-                    <th>Status</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {MOCK_QUIZZES.map((quiz) => (
-                    <tr key={quiz.id}>
-                      <td>
-                        <span className="font-semibold text-zinc-900 dark:text-white">{quiz.title}</span>
-                      </td>
-                      <td className="text-zinc-600 dark:text-zinc-300">{quiz.type}</td>
-                      <td className="text-zinc-900 dark:text-white font-bold">{quiz.generated}</td>
-                      <td className="text-zinc-500 dark:text-zinc-400 text-xs">
-                        E: 40% | M: 30% | H: 20% | X: 10%
-                      </td>
-                      <td>
-                        <span className={`badge ${
-                          quiz.status === 'Published' ? 'badge-green' : 
-                          quiz.status === 'Reviewing' ? 'badge-amber' : 'badge-neutral'
-                        }`}>
-                          {quiz.status}
-                        </span>
-                      </td>
-                      <td className="text-right">
-                        <button className="text-zinc-600 hover:text-zinc-950 dark:text-zinc-300 dark:hover:text-white text-xs font-semibold mr-4">Review</button>
-                      </td>
-                    </tr>
+            )}
+
+            {/* ECONOMY TAB */}
+            {activeTab === 'economy' && (
+              <form onSubmit={handleSaveEconomy} className="p-6 max-w-3xl space-y-5">
+                <div>
+                  <h3 className="text-lg font-bold text-zinc-900 dark:text-white">XP, Streak & Free Watching Hours Economy</h3>
+                  <p className="text-xs text-zinc-500">Configure how XP, streak bonuses, and target Free Watching Hours are calculated across the platform.</p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {[
+                    ['xp_per_correct_answer', 'XP per Correct Answer'],
+                    ['max_score_bonus_xp', 'Max Score Bonus XP'],
+                    ['daily_streak_bonus_xp', 'Daily Streak Check-In Bonus XP'],
+                    ['watch_activity_xp', 'Watch Activity XP'],
+                    ['default_target_score_pct', 'Default Target Score % (for Free Hours)'],
+                    ['default_free_watch_hours_reward', 'Default Free Watching Hours Granted'],
+                    ['free_watch_expiry_days', 'Free Watch Hours Validity (Days)'],
+                    ['quiz_reward_cooldown_hours', 'Anti-Cheat Reward Cooldown (Hours)'],
+                  ].map(([key, label]) => (
+                    <div key={key}>
+                      <label className="block text-xs text-zinc-500 mb-1">{label}</label>
+                      <input
+                        type="number"
+                        step="any"
+                        value={economyForm[key] ?? ''}
+                        onChange={(e) => setEconomyForm({ ...economyForm, [key]: Number(e.target.value) })}
+                        className="input-field w-full"
+                      />
+                    </div>
                   ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {/* ECONOMY & LEVELS */}
-        {activeTab === 'economy' && (
-          <div className="p-6 md:p-8 space-y-8 animate-fade-in">
-            <div className="flex justify-between items-center border-b border-zinc-200 dark:border-surface-800 pb-4">
-              <h3 className="text-lg font-bold text-zinc-900 dark:text-white flex items-center gap-2">
-                <Flame className="text-zinc-900 dark:text-white" size={20}/> Smart Streak & Economy Engine
-              </h3>
-              <div className="flex items-center gap-1.5 text-zinc-700 dark:text-zinc-300 bg-zinc-100 dark:bg-surface-800 border border-zinc-200 dark:border-surface-700 px-3 py-1 rounded-full text-xs font-medium">
-                <ShieldCheck size={14} /> AI Anti-Cheat Active
-              </div>
-            </div>
-
-            {/* Live Anti-Cheat Ledger */}
-            <div className="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6">
-              <h4 className="text-zinc-900 dark:text-white font-semibold mb-4 flex items-center gap-2 text-sm">
-                <History size={16} className="text-zinc-400"/> Live XP Transaction Ledger (Redis)
-              </h4>
-              <div className="space-y-3">
-                <div className="flex justify-between items-center text-sm p-2.5 hover:bg-zinc-100 dark:hover:bg-zinc-900 rounded-lg transition-colors">
-                  <span className="text-zinc-600 dark:text-zinc-400">User_8921 watched <strong className="text-zinc-900 dark:text-white font-medium">Deadpool & Wolverine</strong> (100% completion)</span>
-                  <span className="text-zinc-900 dark:text-white font-semibold">+50 XP</span>
                 </div>
-                <div className="flex justify-between items-center text-sm p-2.5 rounded-lg border border-zinc-300 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-900/50">
-                  <span className="text-zinc-600 dark:text-zinc-400">User_1241 submitted 50 ratings in 2 seconds <strong className="text-zinc-900 dark:text-white font-semibold">(Spam Detected)</strong></span>
-                  <span className="text-zinc-600 dark:text-zinc-400 font-semibold">0 XP (Blocked by AI)</span>
-                </div>
-                <div className="flex justify-between items-center text-sm p-2.5 hover:bg-zinc-100 dark:hover:bg-zinc-900 rounded-lg transition-colors">
-                  <span className="text-zinc-600 dark:text-zinc-400">User_Sarah completed <strong className="text-zinc-900 dark:text-white font-medium">Daily Streak (Day 15)</strong></span>
-                  <span className="text-zinc-900 dark:text-white font-semibold">+200 XP (x1.5 Multiplier)</span>
-                </div>
-              </div>
-            </div>
+                <button type="submit" disabled={savingEconomy} className="btn-primary">
+                  {savingEconomy ? 'Saving...' : 'Save Economy Rules'}
+                </button>
+              </form>
+            )}
 
-            {/* Level Progression Formula */}
-            <div>
-              <h3 className="text-base font-bold text-zinc-900 dark:text-white mb-3">Level Progression Formula (Levels 1 - 100)</h3>
-              <div className="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 p-5 rounded-xl">
-                <label className="label">XP Scaling Algorithm</label>
-                <select className="input-field">
-                  <option>Exponential Growth (Default)</option>
-                  <option>Linear Scaling (Flat 1000 XP per level)</option>
-                  <option>Logarithmic (Easier late-game progression)</option>
-                </select>
-              </div>
-            </div>
-
-            {/* Badge Rarity Configuration */}
-            <div>
-              <h3 className="text-base font-bold text-zinc-900 dark:text-white mb-3 flex items-center gap-2">
-                <Star className="text-zinc-900 dark:text-white" size={18}/> Achievement Rarity Tiers
-              </h3>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div className="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 p-4 rounded-xl flex flex-col items-center">
-                  <div className="w-10 h-10 rounded-full bg-zinc-200 dark:bg-zinc-800 flex items-center justify-center mb-2 text-zinc-700 dark:text-zinc-300 font-bold text-xs">C</div>
-                  <span className="text-zinc-900 dark:text-white font-semibold text-sm">COMMON</span>
-                  <span className="text-zinc-500 text-xs">Unlock Rate: 60%</span>
-                </div>
-                <div className="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 p-4 rounded-xl flex flex-col items-center">
-                  <div className="w-10 h-10 rounded-full bg-zinc-200 dark:bg-zinc-800 flex items-center justify-center mb-2 text-zinc-700 dark:text-zinc-300 font-bold text-xs">R</div>
-                  <span className="text-zinc-900 dark:text-white font-semibold text-sm">RARE</span>
-                  <span className="text-zinc-500 text-xs">Unlock Rate: 20%</span>
-                </div>
-                <div className="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 p-4 rounded-xl flex flex-col items-center">
-                  <div className="w-10 h-10 rounded-full bg-zinc-200 dark:bg-zinc-800 flex items-center justify-center mb-2 text-zinc-700 dark:text-zinc-300 font-bold text-xs">E</div>
-                  <span className="text-zinc-900 dark:text-white font-semibold text-sm">EPIC</span>
-                  <span className="text-zinc-500 text-xs">Unlock Rate: 5%</span>
-                </div>
-                <div className="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 p-4 rounded-xl flex flex-col items-center">
-                  <div className="w-10 h-10 rounded-full bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 flex items-center justify-center mb-2 font-bold text-xs">L</div>
-                  <span className="text-zinc-900 dark:text-white font-semibold text-sm">LEGENDARY</span>
-                  <span className="text-zinc-500 text-xs">Unlock Rate: &lt;1%</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* AI ANALYTICS */}
-        {activeTab === 'analytics' && (
-          <div className="p-6 md:p-8">
-            {/* Clean Monochrome AI Quiz Intelligence */}
-            <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 relative overflow-hidden shadow-sm mb-8 transition-colors">
-              <div className="absolute top-0 right-0 p-4 opacity-5 dark:opacity-10 pointer-events-none">
-                <BrainCircuit size={64} className="text-zinc-900 dark:text-white" />
-              </div>
-              <h3 className="text-base font-bold text-zinc-900 dark:text-white flex items-center gap-2 mb-3">
-                <Sparkles className="text-zinc-900 dark:text-white" size={18} /> AI Quiz Intelligence
-              </h3>
-              <div className="space-y-2 relative z-10 text-sm">
-                <p className="text-zinc-600 dark:text-zinc-300">
-                  <strong className="text-zinc-900 dark:text-white font-semibold">Most Difficult Quiz:</strong> Inception (Scene Analysis) - 42% average accuracy
-                </p>
-                <p className="text-zinc-600 dark:text-zinc-300">
-                  <strong className="text-zinc-900 dark:text-white font-semibold">Player Drop-off:</strong> High abandon rate detected on "Horror Trivia" (Hard difficulty).
-                </p>
-                <p className="text-zinc-600 dark:text-zinc-300">
-                  <strong className="text-zinc-900 dark:text-white font-semibold">Average Answer Time:</strong> 8 Seconds globally.
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Placeholders for others */}
-        {['challenges', 'leaderboards'].includes(activeTab) && (
-          <div className="p-12 flex flex-col items-center justify-center text-zinc-500 h-full">
-            <Trophy className="w-12 h-12 mb-3 text-zinc-300 dark:text-zinc-700" />
-            <h2 className="text-lg font-medium text-zinc-900 dark:text-white mb-1">Module Initializing...</h2>
-            <p className="text-sm text-zinc-500 dark:text-zinc-400">Connects to Redis leaderboard streams.</p>
-          </div>
-        )}
-
-      </div>
-
-      {/* AI Quiz Generator Modal */}
-      {showAiModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="bg-white dark:bg-surface-900 border border-zinc-200 dark:border-surface-800 rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden">
-            <div className="p-6 border-b border-zinc-200 dark:border-surface-800 flex justify-between items-center bg-zinc-50/50 dark:bg-surface-900/50">
-              <h2 className="text-xl font-bold text-zinc-900 dark:text-white flex items-center gap-2">
-                <BrainCircuit className="w-5 h-5 text-zinc-900 dark:text-white"/> AI Quiz Generator
-              </h2>
-              <button onClick={() => setShowAiModal(false)} className="text-zinc-400 hover:text-zinc-900 dark:hover:text-white text-2xl font-light">&times;</button>
-            </div>
-            
-            <div className="p-6 space-y-6">
-              {!isGenerating ? (
-                <>
-                  <div>
-                    <label className="label">Target Movie / Collection</label>
-                    <select className="input-field">
-                      <option>Harry Potter and the Sorcerer's Stone (2001)</option>
-                      <option>The Dark Knight (2008)</option>
-                      <option>Marvel Cinematic Universe (Collection)</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="label">Generation Sources</label>
-                    <div className="grid grid-cols-2 gap-3">
-                      {['Movie Script', 'Subtitles/SRT', 'Metadata & Cast', 'Scene Analysis (Vision)'].map(s => (
-                        <label key={s} className="flex items-center gap-2 p-3 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-surface-800 rounded-lg cursor-pointer hover:border-zinc-400 transition-colors">
-                          <input type="checkbox" defaultChecked className="rounded border-zinc-300 dark:border-zinc-700 text-zinc-900 dark:text-white focus:ring-zinc-900 dark:focus:ring-white bg-white dark:bg-zinc-900" />
-                          <span className="text-sm text-zinc-700 dark:text-zinc-300">{s}</span>
-                        </label>
+            {/* LEADERBOARDS TAB */}
+            {activeTab === 'leaderboards' && (
+              <div className="p-6">
+                <h3 className="text-lg font-bold text-zinc-900 dark:text-white mb-4">Live Global Leaderboard</h3>
+                {(overview?.leaderboard || []).length === 0 ? (
+                  <div className="py-14 text-center text-sm text-zinc-500">No real user XP recorded yet. Scores appear automatically when users complete quizzes or check-ins.</div>
+                ) : (
+                  <table className="data-table">
+                    <thead>
+                      <tr>
+                        <th>Rank</th>
+                        <th>Player</th>
+                        <th>Level</th>
+                        <th>Total XP</th>
+                        <th>Streak</th>
+                        <th>Quizzes</th>
+                        <th>Free Hours Earned</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {overview.leaderboard.map((r: any) => (
+                        <tr key={r.user_id}>
+                          <td className="font-bold">#{r.rank}</td>
+                          <td className="font-semibold">{r.display_name}</td>
+                          <td>L{r.level} • {r.level_title}</td>
+                          <td className="font-bold text-blue-500">{r.total_xp.toLocaleString()} XP</td>
+                          <td>{r.current_streak}d</td>
+                          <td>{r.quizzes_completed}</td>
+                          <td className="text-emerald-500 font-semibold">{r.free_watch_hours_balance}h</td>
+                        </tr>
                       ))}
-                    </div>
-                  </div>
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            )}
 
-                  <div>
-                    <label className="label">Quantity & Difficulty Distribution</label>
-                    <div className="grid grid-cols-4 gap-2">
-                      <div className="bg-zinc-100 dark:bg-zinc-800/50 p-3 rounded-lg text-center border border-zinc-200 dark:border-zinc-700">
-                        <div className="text-zinc-600 dark:text-zinc-400 text-xs font-bold mb-1">EASY</div>
-                        <input type="number" defaultValue={100} className="w-full bg-transparent text-zinc-900 dark:text-white text-center font-bold text-lg focus:outline-none" />
-                      </div>
-                      <div className="bg-zinc-100 dark:bg-zinc-800/50 p-3 rounded-lg text-center border border-zinc-200 dark:border-zinc-700">
-                        <div className="text-zinc-600 dark:text-zinc-400 text-xs font-bold mb-1">MEDIUM</div>
-                        <input type="number" defaultValue={80} className="w-full bg-transparent text-zinc-900 dark:text-white text-center font-bold text-lg focus:outline-none" />
-                      </div>
-                      <div className="bg-zinc-100 dark:bg-zinc-800/50 p-3 rounded-lg text-center border border-zinc-200 dark:border-zinc-700">
-                        <div className="text-zinc-600 dark:text-zinc-400 text-xs font-bold mb-1">HARD</div>
-                        <input type="number" defaultValue={50} className="w-full bg-transparent text-zinc-900 dark:text-white text-center font-bold text-lg focus:outline-none" />
-                      </div>
-                      <div className="bg-zinc-100 dark:bg-zinc-800/50 p-3 rounded-lg text-center border border-zinc-200 dark:border-zinc-700">
-                        <div className="text-zinc-600 dark:text-zinc-400 text-xs font-bold mb-1">EXPERT</div>
-                        <input type="number" defaultValue={20} className="w-full bg-transparent text-zinc-900 dark:text-white text-center font-bold text-lg focus:outline-none" />
-                      </div>
+            {/* CHALLENGES & BADGES TAB */}
+            {activeTab === 'challenges' && (
+              <div className="p-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div className="space-y-4">
+                  <h3 className="text-base font-bold text-zinc-900 dark:text-white flex items-center gap-2">
+                    <Star size={16} className="text-amber-500" /> Daily Challenges
+                  </h3>
+                  <form onSubmit={handleCreateChallenge} className="p-4 rounded-xl border border-zinc-200 dark:border-surface-800 space-y-3">
+                    <input
+                      required
+                      placeholder="Challenge Title (e.g. Score 100% on any Sci-Fi Quiz)"
+                      value={challengeForm.title}
+                      onChange={(e) => setChallengeForm({ ...challengeForm, title: e.target.value })}
+                      className="input-field w-full"
+                    />
+                    <div className="grid grid-cols-2 gap-3">
+                      <input
+                        type="number"
+                        placeholder="XP Reward"
+                        value={challengeForm.xp_reward}
+                        onChange={(e) => setChallengeForm({ ...challengeForm, xp_reward: Number(e.target.value) })}
+                        className="input-field"
+                      />
+                      <input
+                        type="number"
+                        step="0.5"
+                        placeholder="Free Watch Hours"
+                        value={challengeForm.free_hours_reward}
+                        onChange={(e) => setChallengeForm({ ...challengeForm, free_hours_reward: Number(e.target.value) })}
+                        className="input-field"
+                      />
                     </div>
-                  </div>
-                </>
-              ) : (
-                <div className="py-12 flex flex-col items-center justify-center space-y-4">
-                  <div className="w-12 h-12 border-3 border-zinc-300 dark:border-zinc-700 border-t-zinc-900 dark:border-t-white rounded-full animate-spin"></div>
-                  <div className="text-center">
-                    <h3 className="text-base font-bold text-zinc-900 dark:text-white mb-1">Analyzing Script & Subtitles...</h3>
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400">AI is generating 250 unique trivia questions.</p>
+                    <button type="submit" className="btn-primary text-xs">Add Daily Challenge & Notify</button>
+                  </form>
+                  <div className="space-y-2">
+                    {(overview?.challenges || []).map((c: any) => (
+                      <div key={c.id} className="p-3 rounded-xl border border-zinc-200 dark:border-surface-800 flex justify-between items-center text-xs">
+                        <div>
+                          <div className="font-semibold">{c.title}</div>
+                          <div className="text-zinc-500">Active: {c.active_date}</div>
+                        </div>
+                        <span className="font-semibold text-emerald-500">+{c.xp_reward} XP {c.free_hours_reward > 0 ? `• ${c.free_hours_reward}h Free` : ''}</span>
+                      </div>
+                    ))}
                   </div>
                 </div>
-              )}
-            </div>
-            
-            {!isGenerating && (
-              <div className="p-6 border-t border-zinc-200 dark:border-surface-800 bg-zinc-50/50 dark:bg-surface-900/50 flex justify-between items-center">
-                <div className="flex items-center gap-1.5 text-zinc-600 dark:text-zinc-400 text-xs">
-                  <ShieldCheck size={14} className="text-emerald-500" /> Auto-Review enabled
-                </div>
-                <div className="space-x-3">
-                  <button onClick={() => setShowAiModal(false)} className="btn-ghost">Cancel</button>
-                  <button onClick={handleGenerate} className="btn-primary">
-                    <Sparkles size={14} /> Start Generation
-                  </button>
+
+                <div className="space-y-4">
+                  <h3 className="text-base font-bold text-zinc-900 dark:text-white flex items-center gap-2">
+                    <Award size={16} className="text-purple-500" /> Unlockable Badges
+                  </h3>
+                  <form onSubmit={handleCreateBadge} className="p-4 rounded-xl border border-zinc-200 dark:border-surface-800 space-y-3">
+                    <input
+                      required
+                      placeholder="Badge Name"
+                      value={badgeForm.name}
+                      onChange={(e) => setBadgeForm({ ...badgeForm, name: e.target.value })}
+                      className="input-field w-full"
+                    />
+                    <input
+                      placeholder="Description"
+                      value={badgeForm.description}
+                      onChange={(e) => setBadgeForm({ ...badgeForm, description: e.target.value })}
+                      className="input-field w-full"
+                    />
+                    <div className="grid grid-cols-2 gap-3">
+                      <select
+                        value={badgeForm.rarity}
+                        onChange={(e) => setBadgeForm({ ...badgeForm, rarity: e.target.value })}
+                        className="input-field"
+                      >
+                        <option value="COMMON">COMMON</option>
+                        <option value="RARE">RARE</option>
+                        <option value="EPIC">EPIC</option>
+                        <option value="LEGENDARY">LEGENDARY</option>
+                      </select>
+                      <input
+                        type="number"
+                        placeholder="Required XP"
+                        value={badgeForm.required_xp}
+                        onChange={(e) => setBadgeForm({ ...badgeForm, required_xp: Number(e.target.value) })}
+                        className="input-field"
+                      />
+                    </div>
+                    <button type="submit" className="btn-primary text-xs">Add Badge</button>
+                  </form>
+                  <div className="space-y-2">
+                    {(overview?.badges || []).map((b: any) => (
+                      <div key={b.id} className="p-3 rounded-xl border border-zinc-200 dark:border-surface-800 flex justify-between items-center text-xs">
+                        <div>
+                          <div className="font-semibold">{b.name}</div>
+                          <div className="text-zinc-500">{b.description}</div>
+                        </div>
+                        <span className="px-2 py-0.5 rounded bg-purple-500/15 text-purple-400 font-semibold">{b.rarity}</span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
             )}
-          </div>
+
+            {/* ANALYTICS TAB */}
+            {activeTab === 'analytics' && (
+              <div className="p-6 space-y-6">
+                <h3 className="text-base font-bold text-zinc-900 dark:text-white">Per-Quiz Engagement & Free Hours Unlocked</h3>
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Quiz</th>
+                      <th>Attempts</th>
+                      <th>Avg Accuracy</th>
+                      <th>Target %</th>
+                      <th>Free Watch Hours Unlocked</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(overview?.quiz_analytics || []).map((qa: any) => (
+                      <tr key={qa.quiz_id}>
+                        <td className="font-semibold">{qa.title}</td>
+                        <td>{qa.attempts}</td>
+                        <td>{qa.avg_accuracy_pct}%</td>
+                        <td>{qa.target_score_pct}%</td>
+                        <td className="text-emerald-500 font-semibold">{qa.free_hours_unlocked}h</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+
+      {/* Generate AI Quiz Modal */}
+      {showAiModal && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <form onSubmit={handleGenerateAi} className="bg-white dark:bg-surface-900 border border-zinc-200 dark:border-surface-800 rounded-2xl w-full max-w-lg p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-bold text-zinc-900 dark:text-white flex items-center gap-2">
+                <BrainCircuit className="text-blue-500" size={18} /> Generate AI Movie/Series Quiz
+              </h3>
+              <button type="button" onClick={() => setShowAiModal(false)}><X size={18} /></button>
+            </div>
+            <div>
+              <label className="block text-xs text-zinc-500 mb-1">Movie or TV Series Title</label>
+              <input
+                required
+                placeholder="e.g. Breaking Bad or Inception"
+                value={aiForm.movie_title}
+                onChange={(e) => setAiForm({ ...aiForm, movie_title: e.target.value })}
+                className="input-field w-full"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs text-zinc-500 mb-1">Quiz Type</label>
+                <select value={aiForm.quiz_type} onChange={(e) => setAiForm({ ...aiForm, quiz_type: e.target.value })} className="input-field w-full">
+                  {QUIZ_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs text-zinc-500 mb-1">Difficulty</label>
+                <select value={aiForm.difficulty} onChange={(e) => setAiForm({ ...aiForm, difficulty: e.target.value })} className="input-field w-full">
+                  {DIFFICULTIES.map((d) => <option key={d} value={d}>{d}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs text-zinc-500 mb-1">Questions Count</label>
+                <input type="number" min={1} max={15} value={aiForm.question_count} onChange={(e) => setAiForm({ ...aiForm, question_count: Number(e.target.value) })} className="input-field w-full" />
+              </div>
+              <div>
+                <label className="block text-xs text-zinc-500 mb-1">Target Score % for Reward</label>
+                <input type="number" min={1} max={100} value={aiForm.target_score_pct} onChange={(e) => setAiForm({ ...aiForm, target_score_pct: Number(e.target.value) })} className="input-field w-full" />
+              </div>
+            </div>
+            <div>
+              <label className="block text-xs text-zinc-500 mb-1">Free Watching Hours Reward (when target met)</label>
+              <input type="number" step="0.5" min={0} value={aiForm.free_watch_hours_reward} onChange={(e) => setAiForm({ ...aiForm, free_watch_hours_reward: Number(e.target.value) })} className="input-field w-full" />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setShowAiModal(false)} className="btn-ghost">Cancel</button>
+              <button type="submit" disabled={isGenerating} className="btn-primary flex items-center gap-2">
+                {isGenerating && <Loader2 size={14} className="animate-spin" />}
+                Generate Draft Quiz
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Create / Edit Manual Quiz Modal */}
+      {showManualModal && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <form onSubmit={handleSaveManualQuiz} className="bg-white dark:bg-surface-900 border border-zinc-200 dark:border-surface-800 rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+            <div className="px-6 py-4 border-b border-zinc-200 dark:border-surface-800 flex items-center justify-between">
+              <h3 className="text-lg font-bold text-zinc-900 dark:text-white">
+                {editingQuizId ? 'Review & Edit Quiz Questions' : 'Create Manual Quiz'}
+              </h3>
+              <button type="button" onClick={() => setShowManualModal(false)}><X size={18} /></button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-6 space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs text-zinc-500 mb-1">Quiz Title</label>
+                  <input required value={quizForm.title} onChange={(e) => setQuizForm({ ...quizForm, title: e.target.value })} className="input-field w-full" />
+                </div>
+                <div>
+                  <label className="block text-xs text-zinc-500 mb-1">Movie / Series Target</label>
+                  <input required value={quizForm.movie_title} onChange={(e) => setQuizForm({ ...quizForm, movie_title: e.target.value })} className="input-field w-full" />
+                </div>
+                <div>
+                  <label className="block text-xs text-zinc-500 mb-1">Target Score % (to win Free Hours)</label>
+                  <input type="number" min={1} max={100} value={quizForm.target_score_pct} onChange={(e) => setQuizForm({ ...quizForm, target_score_pct: Number(e.target.value) })} className="input-field w-full" />
+                </div>
+                <div>
+                  <label className="block text-xs text-zinc-500 mb-1">Free Watching Hours Reward</label>
+                  <input type="number" step="0.5" min={0} value={quizForm.free_watch_hours_reward} onChange={(e) => setQuizForm({ ...quizForm, free_watch_hours_reward: Number(e.target.value) })} className="input-field w-full" />
+                </div>
+              </div>
+
+              <div className="space-y-3 pt-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold uppercase text-zinc-500">Questions ({quizForm.questions.length})</span>
+                  <button
+                    type="button"
+                    onClick={() => setQuizForm({
+                      ...quizForm,
+                      questions: [
+                        ...quizForm.questions,
+                        { question_text: '', options: ['', '', '', ''], correct_index: 0, explanation: '', points: 20, time_limit_seconds: 20 },
+                      ],
+                    })}
+                    className="text-xs font-semibold text-blue-500 flex items-center gap-1"
+                  >
+                    <Plus size={14} /> Add Question
+                  </button>
+                </div>
+
+                {quizForm.questions.map((qn: any, idx: number) => (
+                  <div key={idx} className="p-4 rounded-xl border border-zinc-200 dark:border-surface-800 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-zinc-400">Question {idx + 1}</span>
+                      {quizForm.questions.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => setQuizForm({ ...quizForm, questions: quizForm.questions.filter((_: any, i: number) => i !== idx) })}
+                          className="text-red-500 text-xs"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                    <input
+                      required
+                      placeholder="Question text..."
+                      value={qn.question_text}
+                      onChange={(e) => {
+                        const next = [...quizForm.questions]
+                        next[idx] = { ...qn, question_text: e.target.value }
+                        setQuizForm({ ...quizForm, questions: next })
+                      }}
+                      className="input-field w-full"
+                    />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {qn.options.map((opt: string, optIdx: number) => (
+                        <div key={optIdx} className="flex items-center gap-2">
+                          <input
+                            type="radio"
+                            name={`correct-${idx}`}
+                            checked={Number(qn.correct_index) === optIdx}
+                            onChange={() => {
+                              const next = [...quizForm.questions]
+                              next[idx] = { ...qn, correct_index: optIdx }
+                              setQuizForm({ ...quizForm, questions: next })
+                            }}
+                          />
+                          <input
+                            required={optIdx < 2}
+                            placeholder={`Option ${optIdx + 1}`}
+                            value={opt}
+                            onChange={(e) => {
+                              const nextOpts = [...qn.options]
+                              nextOpts[optIdx] = e.target.value
+                              const next = [...quizForm.questions]
+                              next[idx] = { ...qn, options: nextOpts }
+                              setQuizForm({ ...quizForm, questions: next })
+                            }}
+                            className="input-field flex-1 text-xs"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                    <input
+                      placeholder="Explanation shown after answering (optional)"
+                      value={qn.explanation || ''}
+                      onChange={(e) => {
+                        const next = [...quizForm.questions]
+                        next[idx] = { ...qn, explanation: e.target.value }
+                        setQuizForm({ ...quizForm, questions: next })
+                      }}
+                      className="input-field w-full text-xs"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="px-6 py-4 border-t border-zinc-200 dark:border-surface-800 flex justify-end gap-2">
+              <button type="button" onClick={() => setShowManualModal(false)} className="btn-ghost">Cancel</button>
+              <button type="submit" className="btn-primary">Save Quiz</button>
+            </div>
+          </form>
         </div>
       )}
     </div>

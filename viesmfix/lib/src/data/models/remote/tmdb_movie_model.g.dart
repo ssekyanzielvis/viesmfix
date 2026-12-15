@@ -9,19 +9,31 @@ part of 'tmdb_movie_model.dart';
 TMDBMovieModel _$TMDBMovieModelFromJson(Map<String, dynamic> json) =>
     TMDBMovieModel(
       id: (json['id'] as num).toInt(),
-      title: json['title'] as String,
+      title: (json['title'] ?? json['name'] ?? json['original_title'] ?? json['original_name'] ?? 'Untitled').toString(),
       overview: json['overview'] as String?,
       posterPath: json['poster_path'] as String?,
       backdropPath: json['backdrop_path'] as String?,
       voteAverage: (json['vote_average'] as num?)?.toDouble(),
       voteCount: (json['vote_count'] as num?)?.toInt(),
-      releaseDate: json['release_date'] as String?,
+      releaseDate: (json['release_date'] ?? json['first_air_date']) as String?,
       genreIds: (json['genre_ids'] as List<dynamic>?)
           ?.map((e) => (e as num).toInt())
           .toList(),
       adult: json['adult'] as bool?,
       originalLanguage: json['original_language'] as String?,
       popularity: (json['popularity'] as num?)?.toDouble(),
+      mediaType: (json['media_type'] ??
+              ((json.containsKey('first_air_date') || (json.containsKey('name') && !json.containsKey('title')))
+                  ? 'tv'
+                  : 'movie'))
+          .toString(),
+      contentType: json['content_type'] as String?,
+      ageRating: json['age_rating'] as String?,
+      originCountry: json['origin_country'] is List
+          ? ((json['origin_country'] as List).isNotEmpty
+              ? (json['origin_country'] as List).first.toString()
+              : null)
+          : (json['origin_country'] ?? json['country'])?.toString(),
     );
 
 Map<String, dynamic> _$TMDBMovieModelToJson(TMDBMovieModel instance) =>
@@ -38,17 +50,21 @@ Map<String, dynamic> _$TMDBMovieModelToJson(TMDBMovieModel instance) =>
       'adult': instance.adult,
       'original_language': instance.originalLanguage,
       'popularity': instance.popularity,
+      'media_type': instance.mediaType,
+      'content_type': instance.contentType,
+      'age_rating': instance.ageRating,
+      'origin_country': instance.originCountry,
     };
 
 TMDBMovieListResponse _$TMDBMovieListResponseFromJson(
   Map<String, dynamic> json,
 ) => TMDBMovieListResponse(
-  page: (json['page'] as num).toInt(),
-  results: (json['results'] as List<dynamic>)
+  page: (json['page'] as num?)?.toInt() ?? 1,
+  results: ((json['results'] as List<dynamic>?) ?? const [])
       .map((e) => TMDBMovieModel.fromJson(e as Map<String, dynamic>))
       .toList(),
-  totalPages: (json['total_pages'] as num).toInt(),
-  totalResults: (json['total_results'] as num).toInt(),
+  totalPages: (json['total_pages'] as num?)?.toInt() ?? 1,
+  totalResults: (json['total_results'] as num?)?.toInt() ?? 0,
 );
 
 Map<String, dynamic> _$TMDBMovieListResponseToJson(
@@ -64,20 +80,35 @@ TMDBMovieDetailModel _$TMDBMovieDetailModelFromJson(
   Map<String, dynamic> json,
 ) => TMDBMovieDetailModel(
   id: (json['id'] as num).toInt(),
-  title: json['title'] as String,
+  title: (json['title'] ?? json['name'] ?? json['original_title'] ?? json['original_name'] ?? 'Untitled').toString(),
   overview: json['overview'] as String?,
   posterPath: json['poster_path'] as String?,
   backdropPath: json['backdrop_path'] as String?,
   voteAverage: (json['vote_average'] as num?)?.toDouble(),
   voteCount: (json['vote_count'] as num?)?.toInt(),
-  releaseDate: json['release_date'] as String?,
+  releaseDate: (json['release_date'] ?? json['first_air_date']) as String?,
   genreIds: (json['genre_ids'] as List<dynamic>?)
       ?.map((e) => (e as num).toInt())
       .toList(),
   adult: json['adult'] as bool?,
   originalLanguage: json['original_language'] as String?,
   popularity: (json['popularity'] as num?)?.toDouble(),
-  runtime: (json['runtime'] as num?)?.toInt(),
+  mediaType: (json['media_type'] ??
+          ((json.containsKey('first_air_date') || json.containsKey('number_of_seasons') || (json.containsKey('name') && !json.containsKey('title')))
+              ? 'tv'
+              : 'movie'))
+      .toString(),
+  contentType: json['content_type'] as String?,
+  ageRating: json['age_rating'] as String?,
+  originCountry: json['origin_country'] is List
+      ? ((json['origin_country'] as List).isNotEmpty
+          ? (json['origin_country'] as List).first.toString()
+          : null)
+      : (json['origin_country'] ?? json['country'])?.toString(),
+  runtime: (json['runtime'] as num?)?.toInt() ??
+      ((json['episode_run_time'] is List && (json['episode_run_time'] as List).isNotEmpty)
+          ? ((json['episode_run_time'] as List).first as num?)?.toInt()
+          : null),
   genres: (json['genres'] as List<dynamic>?)
       ?.map((e) => TMDBGenreModel.fromJson(e as Map<String, dynamic>))
       .toList(),
@@ -111,6 +142,9 @@ Map<String, dynamic> _$TMDBMovieDetailModelToJson(
   'adult': instance.adult,
   'original_language': instance.originalLanguage,
   'popularity': instance.popularity,
+  'media_type': instance.mediaType,
+  'age_rating': instance.ageRating,
+  'origin_country': instance.originCountry,
   'runtime': instance.runtime,
   'genres': instance.genres,
   'tagline': instance.tagline,

@@ -242,6 +242,19 @@ ALTER TABLE user_subscriptions  ENABLE ROW LEVEL SECURITY;
 ALTER TABLE watch_history       ENABLE ROW LEVEL SECURITY;
 ALTER TABLE feature_flags       ENABLE ROW LEVEL SECURITY;
 
+-- Replace policies owned by this extension when the script is rerun.
+DROP POLICY IF EXISTS "media_streams_public_read" ON media_streams;
+DROP POLICY IF EXISTS "tv_series_public_read" ON tv_series;
+DROP POLICY IF EXISTS "episodes_public_read" ON episodes;
+DROP POLICY IF EXISTS "live_schedules_public_read" ON live_schedules;
+DROP POLICY IF EXISTS "live_streams_public_read" ON live_streams;
+DROP POLICY IF EXISTS "tiers_public_read" ON subscription_tiers;
+DROP POLICY IF EXISTS "flags_public_read" ON feature_flags;
+DROP POLICY IF EXISTS "own_subscriptions" ON user_subscriptions;
+DROP POLICY IF EXISTS "own_watch_history_select" ON watch_history;
+DROP POLICY IF EXISTS "own_watch_history_insert" ON watch_history;
+DROP POLICY IF EXISTS "own_watch_history_update" ON watch_history;
+
 -- Public read for catalog tables
 CREATE POLICY "media_streams_public_read" ON media_streams FOR SELECT USING (true);
 CREATE POLICY "tv_series_public_read"     ON tv_series     FOR SELECT USING (true);
@@ -258,6 +271,7 @@ CREATE POLICY "own_watch_history_insert" ON watch_history FOR INSERT WITH CHECK 
 CREATE POLICY "own_watch_history_update" ON watch_history FOR UPDATE USING (auth.uid() = user_id);
 
 -- ── Helper Functions ────────────────────────────────────────────────────────
+DROP FUNCTION IF EXISTS get_user_active_subscription(UUID);
 CREATE OR REPLACE FUNCTION get_user_active_subscription(p_user_id UUID)
 RETURNS TABLE (
   tier_name TEXT, max_quality TEXT, max_screens INTEGER,
@@ -276,6 +290,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
+DROP FUNCTION IF EXISTS get_continue_watching(UUID, INTEGER);
 CREATE OR REPLACE FUNCTION get_continue_watching(p_user_id UUID, p_limit INTEGER DEFAULT 20)
 RETURNS TABLE (
   movie_id INTEGER, episode_id BIGINT, progress_seconds INTEGER,
@@ -312,6 +327,9 @@ CREATE TABLE IF NOT EXISTS public.user_feedback (
 
 -- RLS Policies for user_feedback
 ALTER TABLE public.user_feedback ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Anyone can insert feedback" ON public.user_feedback;
+DROP POLICY IF EXISTS "Users can view their own feedback" ON public.user_feedback;
 
 -- Anyone (including guests) can insert feedback
 CREATE POLICY "Anyone can insert feedback" 

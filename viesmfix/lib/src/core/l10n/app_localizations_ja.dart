@@ -244,71 +244,89 @@ class AppLocalizationsJa extends AppLocalizations {
   String get close => '閉じる';
 
   @override
-  String get news => 'News';
+  String get news => 'ニュース';
 
   @override
-  String get newsHeadlines => 'Headlines';
+  String get newsHeadlines => '見出し';
 
   @override
-  String get newsSearch => 'Search News';
+  String get newsSearch => 'ニュースを検索';
 
   @override
-  String get newsBookmarks => 'Bookmarked Articles';
+  String get newsBookmarks => '保存した記事';
 
   @override
-  String get newsGeneral => 'General';
+  String get newsGeneral => '一般';
 
   @override
-  String get newsTechnology => 'Technology';
+  String get newsTechnology => 'テクノロジー';
 
   @override
-  String get newsSports => 'Sports';
+  String get newsSports => 'スポーツ';
 
   @override
-  String get newsBusiness => 'Business';
+  String get newsBusiness => 'ビジネス';
 
   @override
-  String get newsEntertainment => 'Entertainment';
+  String get newsEntertainment => 'エンターテインメント';
 
   @override
-  String get newsScience => 'Science';
+  String get newsScience => '科学';
 
   @override
-  String get newsHealth => 'Health';
+  String get newsHealth => '健康';
 
   @override
-  String get newsNoArticles => 'No news articles found';
+  String get newsNoArticles => 'ニュース記事が見つかりません';
 
   @override
-  String get newsLoadFailed => 'Failed to load news';
+  String get newsLoadFailed => 'ニュースの読み込みに失敗しました';
 
   @override
-  String get newsSearchPlaceholder => 'Search news...';
+  String get newsSearchPlaceholder => 'ニュースを検索...';
 
   @override
-  String get newsNoBookmarks => 'No bookmarks yet';
+  String get newsNoBookmarks => '保存した記事はありません';
 
   @override
-  String get newsBookmarkHint => 'Bookmark articles to read later';
+  String get newsBookmarkHint => '記事を保存して後で読む';
 
   @override
-  String get newsReadFullArticle => 'Read Full Article';
+  String get newsReadFullArticle => '記事全文を読む';
 
   @override
-  String get newsShare => 'Share Article';
+  String get newsShare => '記事を共有';
 
   @override
-  String get newsRemoveBookmark => 'Remove Bookmark';
+  String get newsRemoveBookmark => '保存から削除';
 
   @override
-  String get newsRemoveBookmarkMessage => 'Remove this article from bookmarks?';
+  String get newsRemoveBookmarkMessage => 'この記事を保存から削除しますか？';
 
   @override
-  String get newsRateLimitError => 'Rate Limit Exceeded';
+  String get newsRateLimitError => 'リクエスト制限を超えました';
 
   @override
-  String get newsConnectionError => 'Connection Error';
+  String get newsConnectionError => '接続エラー';
 
   @override
-  String get newsAuthError => 'Authentication Error';
+  String get newsAuthError => '認証エラー';
+
+  @override
+  String get movies => '映画';
+
+  @override
+  String get liveSports => 'ライブスポーツ';
+
+  @override
+  String get downloads => 'ダウンロード';
+
+  @override
+  String get aiHub => 'AIハブ';
+
+  @override
+  String get noRecommendations => 'おすすめはありません。';
+
+  @override
+  String get feedLoadFailed => 'フィードの読み込みに失敗しました';
 }

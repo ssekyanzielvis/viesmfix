@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/l10n/app_language.dart';
 import '../../core/l10n/locale_provider.dart';
+import '../../core/l10n/app_localizations.dart';
 
 class LanguageSelectorBottomSheet extends ConsumerWidget {
   const LanguageSelectorBottomSheet({super.key});
@@ -22,6 +23,7 @@ class LanguageSelectorBottomSheet extends ConsumerWidget {
     final currentLocale = ref.watch(localeProvider);
     final currentLanguage = AppLanguage.fromLocale(currentLocale);
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
 
     return Container(
       constraints: BoxConstraints(
@@ -49,7 +51,7 @@ class LanguageSelectorBottomSheet extends ConsumerWidget {
                 Icon(Icons.language, color: theme.colorScheme.primary),
                 const SizedBox(width: 12),
                 Text(
-                  'Select Language',
+                  l10n.language,
                   style: theme.textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
@@ -93,7 +95,9 @@ class LanguageSelectorBottomSheet extends ConsumerWidget {
                         )
                       : null,
                   selected: isSelected,
-                  selectedTileColor: theme.colorScheme.primary.withValues(alpha: 0.1),
+                  selectedTileColor: theme.colorScheme.primary.withValues(
+                    alpha: 0.1,
+                  ),
                   onTap: () async {
                     await ref
                         .read(localeProvider.notifier)

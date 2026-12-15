@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/navigation/content_navigator.dart';
 import '../../../providers/movie_providers.dart';
 import '../../../widgets/movie_card.dart';
-import '../../movie/screens/movie_detail_screen.dart';
+import '../../explore/screens/explore_screen.dart';
+import '../../movie_dna/screens/movie_dna_screen.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
@@ -42,9 +44,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       appBar: AppBar(
         title: TextField(
           controller: _searchController,
-          autofocus: true,
+          autofocus: false,
           decoration: InputDecoration(
-            hintText: 'Search movies, actors, tags...',
+            hintText: 'Search movies, actors, tags (optional)...',
+            prefixIcon: const Icon(Icons.search, size: 20),
             border: InputBorder.none,
             suffixIcon: _searchController.text.isNotEmpty
                 ? IconButton(
@@ -52,20 +55,49 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     onPressed: () {
                       _searchController.clear();
                       ref.read(searchQueryProvider.notifier).state = '';
+                      setState(() {});
                     },
                   )
                 : null,
           ),
           onChanged: (value) {
+            setState(() {});
             // Debounce search
-            Future.delayed(const Duration(milliseconds: 500), () {
-              if (value == _searchController.text) {
+            Future.delayed(const Duration(milliseconds: 400), () {
+              if (mounted && value == _searchController.text) {
                 ref.read(searchQueryProvider.notifier).state = value;
               }
             });
           },
         ),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.explore_rounded, color: Color(0xFF34D399)),
+            tooltip: 'Multi-Filter Explore (Genre + Year + Country + Rating)',
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const ExploreScreen(),
+                ),
+              );
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.auto_awesome, color: Color(0xFF818CF8)),
+            tooltip: 'Vies AI Smart Search & Forgotten Movie Finder',
+            onPressed: () {
+              final q = _searchController.text.trim();
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => MovieDNAScreen(
+                    initialTab: 2,
+                    initialDiscoverTool: 'smart_search',
+                    initialQuery: q.isEmpty ? null : q,
+                  ),
+                ),
+              );
+            },
+          ),
           Stack(
             alignment: Alignment.center,
             children: [
@@ -100,26 +132,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       ),
       body: searchResults.when(
         data: (movies) {
-          if (_searchController.text.isEmpty && !hasFilters) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.search,
-                    size: 64,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Search or apply filters',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ],
-              ),
-            );
-          }
-
           if (movies.isEmpty) {
             return Center(
               child: Column(
@@ -132,32 +144,53 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'No results found',
+                    'No movies found',
                     style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 12),
+                  ElevatedButton.icon(
+                    onPressed: () {
+                      _searchController.clear();
+                      ref.read(searchQueryProvider.notifier).state = '';
+                      ref.read(searchFiltersProvider.notifier).state = {};
+                      ref.invalidate(searchResultsProvider);
+                    },
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Show All Movies'),
                   ),
                 ],
               ),
             );
           }
 
-          return GridView.builder(
-            padding: const EdgeInsets.all(16),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              childAspectRatio: 0.67,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-            ),
-            itemCount: movies.length,
-            itemBuilder: (context, index) {
-              final movie = movies[index];
-              return MovieCard(
-                movie: movie,
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (context) => MovieDetailScreen(movieId: movie.id),
-                    ),
+          return LayoutBuilder(
+            builder: (context, constraints) {
+              final width = constraints.maxWidth;
+              int crossAxisCount = 2;
+              if (width >= 1200) {
+                crossAxisCount = 6;
+              } else if (width >= 900) {
+                crossAxisCount = 5;
+              } else if (width >= 650) {
+                crossAxisCount = 4;
+              } else if (width >= 450) {
+                crossAxisCount = 3;
+              }
+
+              return GridView.builder(
+                padding: const EdgeInsets.all(16),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: crossAxisCount,
+                  childAspectRatio: 0.67,
+                  crossAxisSpacing: 14,
+                  mainAxisSpacing: 14,
+                ),
+                itemCount: movies.length,
+                itemBuilder: (context, index) {
+                  final movie = movies[index];
+                  return MovieCard(
+                    movie: movie,
+                    onTap: () => ContentNavigator.openEntity(context, movie),
                   );
                 },
               );
@@ -235,37 +268,67 @@ class _AdvancedFiltersSheetState extends ConsumerState<_AdvancedFiltersSheet> {
   }
 
   void _applyFilters() {
-    if (_actorCtrl.text.isNotEmpty) _localFilters['actor'] = _actorCtrl.text;
-    else _localFilters.remove('actor');
+    if (_actorCtrl.text.isNotEmpty) {
+      _localFilters['actor'] = _actorCtrl.text;
+    } else {
+      _localFilters.remove('actor');
+    }
 
-    if (_directorCtrl.text.isNotEmpty) _localFilters['director'] = _directorCtrl.text;
-    else _localFilters.remove('director');
+    if (_directorCtrl.text.isNotEmpty) {
+      _localFilters['director'] = _directorCtrl.text;
+    } else {
+      _localFilters.remove('director');
+    }
 
-    if (_genreCtrl.text.isNotEmpty) _localFilters['genre'] = _genreCtrl.text;
-    else _localFilters.remove('genre');
+    if (_genreCtrl.text.isNotEmpty) {
+      _localFilters['genre'] = _genreCtrl.text;
+    } else {
+      _localFilters.remove('genre');
+    }
 
-    if (_yearCtrl.text.isNotEmpty) _localFilters['release_year'] = int.tryParse(_yearCtrl.text);
-    else _localFilters.remove('release_year');
+    if (_yearCtrl.text.isNotEmpty) {
+      _localFilters['release_year'] = int.tryParse(_yearCtrl.text);
+    } else {
+      _localFilters.remove('release_year');
+    }
 
-    if (_countryCtrl.text.isNotEmpty) _localFilters['country'] = _countryCtrl.text;
-    else _localFilters.remove('country');
+    if (_countryCtrl.text.isNotEmpty) {
+      _localFilters['country'] = _countryCtrl.text;
+    } else {
+      _localFilters.remove('country');
+    }
 
-    if (_studioCtrl.text.isNotEmpty) _localFilters['studio'] = _studioCtrl.text;
-    else _localFilters.remove('studio');
+    if (_studioCtrl.text.isNotEmpty) {
+      _localFilters['studio'] = _studioCtrl.text;
+    } else {
+      _localFilters.remove('studio');
+    }
 
-    if (_minRating > 0) _localFilters['min_rating'] = _minRating;
-    else _localFilters.remove('min_rating');
+    if (_minRating > 0) {
+      _localFilters['min_rating'] = _minRating;
+    } else {
+      _localFilters.remove('min_rating');
+    }
 
-    if (_minDuration > 0) _localFilters['duration_min'] = _minDuration.toInt();
-    else _localFilters.remove('duration_min');
+    if (_minDuration > 0) {
+      _localFilters['duration_min'] = _minDuration.toInt();
+    } else {
+      _localFilters.remove('duration_min');
+    }
 
     _localFilters['sort_by'] = _sortValue;
     
-    if (_ageRatingValue != null && _ageRatingValue!.isNotEmpty) _localFilters['age_rating'] = _ageRatingValue;
-    else _localFilters.remove('age_rating');
+    if (_ageRatingValue != null && _ageRatingValue!.isNotEmpty) {
+      _localFilters['age_rating'] = _ageRatingValue;
+    } else {
+      _localFilters.remove('age_rating');
+    }
 
-    if (_subTypeValue != null && _subTypeValue!.isNotEmpty) _localFilters['subscription_type'] = _subTypeValue;
-    else _localFilters.remove('subscription_type');
+    if (_subTypeValue != null && _subTypeValue!.isNotEmpty) {
+      _localFilters['subscription_type'] = _subTypeValue;
+    } else {
+      _localFilters.remove('subscription_type');
+    }
 
     ref.read(searchFiltersProvider.notifier).state = Map.from(_localFilters);
     Navigator.pop(context);
@@ -306,7 +369,7 @@ class _AdvancedFiltersSheetState extends ConsumerState<_AdvancedFiltersSheet> {
                   DropdownButtonFormField<String>(
                     decoration: const InputDecoration(labelText: 'Sort By'),
                     dropdownColor: const Color(0xFF1E1E2A),
-                    value: _sortValue,
+                    initialValue: _sortValue,
                     items: const [
                       DropdownMenuItem(value: 'popularity', child: Text('Popularity')),
                       DropdownMenuItem(value: 'trending', child: Text('Trending')),
@@ -326,7 +389,7 @@ class _AdvancedFiltersSheetState extends ConsumerState<_AdvancedFiltersSheet> {
                         child: DropdownButtonFormField<String?>(
                           decoration: const InputDecoration(labelText: 'Age Rating'),
                           dropdownColor: const Color(0xFF1E1E2A),
-                          value: _ageRatingValue,
+                          initialValue: _ageRatingValue,
                           items: const [
                             DropdownMenuItem(value: null, child: Text('Any')),
                             DropdownMenuItem(value: 'G', child: Text('G (General)')),
@@ -343,7 +406,7 @@ class _AdvancedFiltersSheetState extends ConsumerState<_AdvancedFiltersSheet> {
                         child: DropdownButtonFormField<String?>(
                           decoration: const InputDecoration(labelText: 'Subscription'),
                           dropdownColor: const Color(0xFF1E1E2A),
-                          value: _subTypeValue,
+                          initialValue: _subTypeValue,
                           items: const [
                             DropdownMenuItem(value: null, child: Text('Any')),
                             DropdownMenuItem(value: 'free', child: Text('Free')),

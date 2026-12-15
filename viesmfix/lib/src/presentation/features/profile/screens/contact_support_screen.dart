@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import '../providers/feedback_provider.dart';
 
 class ContactSupportScreen extends ConsumerStatefulWidget {
@@ -35,13 +34,17 @@ class _ContactSupportScreenState extends ConsumerState<ContactSupportScreen> {
     );
 
     if (success && mounted) {
+      FocusScope.of(context).unfocus();
+      _formKey.currentState?.reset();
+      _subjectController.clear();
+      _messageController.clear();
+      setState(() => _selectedCategory = 'General Inquiry');
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Feedback submitted successfully! Thank you.'),
           backgroundColor: Colors.green,
         ),
       );
-      context.pop();
     } else if (mounted) {
       final error = ref.read(feedbackSubmitProvider).error;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -84,7 +87,7 @@ class _ContactSupportScreenState extends ConsumerState<ContactSupportScreen> {
               const Text('Category', style: TextStyle(fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
-                value: _selectedCategory,
+                initialValue: _selectedCategory,
                 decoration: InputDecoration(
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                   filled: true,

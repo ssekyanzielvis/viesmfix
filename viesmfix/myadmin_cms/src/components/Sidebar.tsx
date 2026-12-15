@@ -1,28 +1,32 @@
 import React from 'react'
 import { NavLink } from 'react-router-dom'
 import { 
-  LayoutDashboard, Film, PlusCircle, Radio, Users, UserPlus, MessageCircle, Star, Bell, Shield, Sparkles, ClipboardList, LogOut, Trophy, Gamepad2, Dna, Folder
+  LayoutDashboard, Film, Tv, Compass, PlusCircle, Radio, Users, UserPlus, MessageCircle, Star, Bell, Shield, Sparkles, ClipboardList, LogOut, Trophy, Gamepad2, Dna, Folder, Globe, HeadphonesIcon, CreditCard
 } from 'lucide-react'
 import { useNotifications } from '@/lib/NotificationContext'
 
 const links = [
-  { to: '/',              icon: LayoutDashboard, label: 'Dashboard'       },
-  { to: '/catalog',       icon: Film,            label: 'Content & Catalog' },
-  { to: '/content/create', icon: PlusCircle,     label: 'Add Content'     },
+  { to: '/',                 icon: LayoutDashboard, label: 'Dashboard'        },
+  { to: '/catalog',          icon: Film,            label: 'Content & Catalog' },
+  { to: '/series',           icon: Tv,              label: 'Series & Episodes' },
+  { to: '/discovery',        icon: Compass,         label: 'Discovery & Availability' },
+  { to: '/internet-archive', icon: Globe,           label: 'Internet Archive' },
+  { to: '/content/create',   icon: PlusCircle,      label: 'Add Content'      },
   { to: '/categories',    icon: Folder,          label: 'Categories'      },
   { to: '/live',          icon: Radio,           label: 'Live'            },
   { to: '/users',         icon: Users,           label: 'Users'           },
   { to: '/users/create',  icon: UserPlus,        label: 'Create User'     },
+  { to: '/subscriptions', icon: CreditCard,      label: 'Subscriptions & Billing' },
   { to: '/sports',        icon: Trophy,          label: 'Sports CMS'      },
   { to: '/comments',      icon: MessageCircle,   label: 'Comments'        },
   { to: '/ratings',       icon: Star,            label: 'Ratings'         },
+  { to: '/feedback',      icon: HeadphonesIcon,  label: 'Feedback & Support' },
   { to: '/notifications', icon: Bell,            label: 'Notifications'   },
   { to: '/admin',         icon: Shield,          label: 'Admin Control Center' },
   { to: '/gamification',  icon: Gamepad2,        label: 'Gamification'    },
   { to: '/dna',           icon: Dna,             label: 'Movie DNA'       },
   { to: '/ai',            icon: Sparkles,        label: 'AI Services'     },
   { to: '/reports',       icon: ClipboardList,   label: 'Reports'         },
-  { to: '/feedback',      icon: MessageCircle,   label: 'Support Tickets' },
 ]
 
 export function Sidebar({ isOpen = true }: { isOpen?: boolean }) {

@@ -56,7 +56,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
       }
     } catch (e) {
       if (mounted) {
-        context.showErrorSnackBar(e.toString());
+        context.showErrorSnackBar(AuthStateNotifier.formatAuthError(e));
       }
     } finally {
       if (mounted) {
@@ -77,7 +77,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
       }
     } catch (e) {
       if (mounted) {
-        context.showErrorSnackBar(e.toString());
+        context.showErrorSnackBar(AuthStateNotifier.formatAuthError(e));
       }
     } finally {
       if (mounted) {

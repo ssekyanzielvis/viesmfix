@@ -77,15 +77,16 @@ class NewsArticleEntity extends Equatable {
   ];
 }
 
-/// News categories available from NewsAPI
+/// News categories available across ViesMFlix News
 enum NewsCategory {
-  general('general', 'General'),
-  business('business', 'Business'),
+  movies('movies', 'Movies & TV'),
   entertainment('entertainment', 'Entertainment'),
-  health('health', 'Health'),
-  science('science', 'Science'),
+  general('general', 'Top Stories'),
   sports('sports', 'Sports'),
-  technology('technology', 'Technology');
+  technology('technology', 'Technology'),
+  business('business', 'Business'),
+  science('science', 'Science'),
+  health('health', 'Health');
 
   final String key;
   final String displayName;
@@ -95,7 +96,7 @@ enum NewsCategory {
   static NewsCategory fromKey(String key) {
     return NewsCategory.values.firstWhere(
       (category) => category.key == key,
-      orElse: () => NewsCategory.general,
+      orElse: () => NewsCategory.movies,
     );
   }
 }

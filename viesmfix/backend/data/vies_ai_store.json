@@ -1,0 +1,1526 @@
+{
+  "provider_config": {
+    "provider_key": "google_gemini",
+    "display_name": "Google Gemini AI",
+    "is_enabled": true,
+    "is_primary": true,
+    "default_chat_model": "gemini-2.5-flash",
+    "lightweight_model": "gemini-2.5-flash-lite",
+    "reasoning_model": "gemini-2.5-pro",
+    "embedding_model": "gemini-embedding-001",
+    "fallback_provider": "deterministic_tier0",
+    "timeout_seconds": 25,
+    "max_retries": 2,
+    "max_output_tokens": 1024,
+    "temperature": 0.4,
+    "daily_budget_usd": 10.0,
+    "monthly_budget_usd": 150.0,
+    "emergency_disable_all_ai": false,
+    "global_free_ai_access": false,
+    "updated_at": "2026-11-25T09:57:49.211883+00:00"
+  },
+  "features": {
+    "ai_chat": {
+      "feature_key": "ai_chat",
+      "display_name": "Vies AI Conversational Assistant",
+      "description": "Context-aware entertainment assistant across movies, series, sports, and news.",
+      "is_enabled": true,
+      "free_daily_limit": 8,
+      "silver_daily_limit": 30,
+      "gold_daily_limit": 100,
+      "diamond_daily_limit": 500,
+      "preferred_tier": "tier_2_lightweight",
+      "cache_ttl_seconds": 3600
+    },
+    "smart_search": {
+      "feature_key": "smart_search",
+      "display_name": "AI Smart Search & Query Understanding",
+      "description": "Natural language search by mood, duration, theme, era, and availability.",
+      "is_enabled": true,
+      "free_daily_limit": 15,
+      "silver_daily_limit": 50,
+      "gold_daily_limit": 150,
+      "diamond_daily_limit": 500,
+      "preferred_tier": "tier_2_lightweight",
+      "cache_ttl_seconds": 1800
+    },
+    "movie_finder": {
+      "feature_key": "movie_finder",
+      "display_name": "Forgotten Movie & Series Finder",
+      "description": "Identify forgotten titles from partial plot clues, scenes, or character descriptions.",
+      "is_enabled": true,
+      "free_daily_limit": 3,
+      "silver_daily_limit": 15,
+      "gold_daily_limit": 50,
+      "diamond_daily_limit": 200,
+      "preferred_tier": "tier_3_capable",
+      "cache_ttl_seconds": 86400
+    },
+    "movie_dna": {
+      "feature_key": "movie_dna",
+      "display_name": "Genuine Behavioral Movie DNA",
+      "description": "Dynamic 14-genre radar profile, 12 archetypes, confidence score, and taste evolution.",
+      "is_enabled": true,
+      "free_daily_limit": 5,
+      "silver_daily_limit": 25,
+      "gold_daily_limit": 100,
+      "diamond_daily_limit": 300,
+      "preferred_tier": "tier_0_deterministic",
+      "cache_ttl_seconds": 3600
+    },
+    "friend_compatibility": {
+      "feature_key": "friend_compatibility",
+      "display_name": "Friend Compatibility & Group Watch",
+      "description": "Consent-based taste comparison, shared genres, and multi-user group watch.",
+      "is_enabled": true,
+      "free_daily_limit": 3,
+      "silver_daily_limit": 20,
+      "gold_daily_limit": 60,
+      "diamond_daily_limit": 200,
+      "preferred_tier": "tier_0_deterministic",
+      "cache_ttl_seconds": 1800
+    },
+    "deep_dive": {
+      "feature_key": "deep_dive",
+      "display_name": "AI Deep Dive & Fact Checker",
+      "description": "Story, Historical, Scientific, Cultural, and Production analysis with fact verification.",
+      "is_enabled": true,
+      "free_daily_limit": 2,
+      "silver_daily_limit": 15,
+      "gold_daily_limit": 50,
+      "diamond_daily_limit": 200,
+      "preferred_tier": "tier_1_cached_content",
+      "cache_ttl_seconds": 604800
+    },
+    "resource_discovery": {
+      "feature_key": "resource_discovery",
+      "display_name": "Verified External Resource Discovery",
+      "description": "Curated academic papers, books, Wikipedia articles, and archival documentaries.",
+      "is_enabled": true,
+      "free_daily_limit": 5,
+      "silver_daily_limit": 25,
+      "gold_daily_limit": 80,
+      "diamond_daily_limit": 300,
+      "preferred_tier": "tier_1_cached_content",
+      "cache_ttl_seconds": 604800
+    },
+    "video_player_ai": {
+      "feature_key": "video_player_ai",
+      "display_name": "In-Player Scene & Dialogue Assistant",
+      "description": "Spoiler-safe scene explanations, character reminders, and catch-up recaps.",
+      "is_enabled": true,
+      "free_daily_limit": 3,
+      "silver_daily_limit": 20,
+      "gold_daily_limit": 60,
+      "diamond_daily_limit": 250,
+      "preferred_tier": "tier_2_lightweight",
+      "cache_ttl_seconds": 86400
+    },
+    "watch_planner": {
+      "feature_key": "watch_planner",
+      "display_name": "AI Watch Planner & Mood Discovery",
+      "description": "Personalized viewing schedules based on time budget, mood, and series length.",
+      "is_enabled": true,
+      "free_daily_limit": 3,
+      "silver_daily_limit": 15,
+      "gold_daily_limit": 50,
+      "diamond_daily_limit": 200,
+      "preferred_tier": "tier_2_lightweight",
+      "cache_ttl_seconds": 3600
+    },
+    "learning_mode": {
+      "feature_key": "learning_mode",
+      "display_name": "AI Educational Learning Mode & Trivia",
+      "description": "Interactive study guides, glossaries, historical context, and grounded quizzes.",
+      "is_enabled": true,
+      "free_daily_limit": 3,
+      "silver_daily_limit": 15,
+      "gold_daily_limit": 50,
+      "diamond_daily_limit": 200,
+      "preferred_tier": "tier_1_cached_content",
+      "cache_ttl_seconds": 604800
+    },
+    "sports_intelligence": {
+      "feature_key": "sports_intelligence",
+      "display_name": "AI Sports Match & Tactical Analyst",
+      "description": "Quota-safe tactical previews, standings implications, and live match summaries.",
+      "is_enabled": true,
+      "free_daily_limit": 5,
+      "silver_daily_limit": 25,
+      "gold_daily_limit": 80,
+      "diamond_daily_limit": 250,
+      "preferred_tier": "tier_2_lightweight",
+      "cache_ttl_seconds": 900
+    },
+    "news_intelligence": {
+      "feature_key": "news_intelligence",
+      "display_name": "AI News Summarizer & Context Explainer",
+      "description": "Balanced multi-source news digests, background explainers, and timeline analysis.",
+      "is_enabled": true,
+      "free_daily_limit": 5,
+      "silver_daily_limit": 25,
+      "gold_daily_limit": 80,
+      "diamond_daily_limit": 250,
+      "preferred_tier": "tier_2_lightweight",
+      "cache_ttl_seconds": 1800
+    }
+  },
+  "prompts": {
+    "vies_ai_system": {
+      "template_key": "vies_ai_system",
+      "version": 1,
+      "display_name": "Vies AI Master System Prompt",
+      "category": "system",
+      "temperature": 0.4,
+      "max_output_tokens": 900,
+      "system_instructions": "You are Vies AI, the official intelligent entertainment, discovery, and content knowledge assistant for ViesMFlix. You help users discover movies and series, understand historical and scientific context, analyze live sports, and explore verified external resources. Never fabricate catalog availability, match scores, or external URLs. Respect the user's spoiler protection mode strictly. Clearly distinguish playable ViesMFlix titles from metadata-only titles.",
+      "user_prompt_template": "Context: {{context}}\nSpoiler Mode: {{spoiler_mode}}\nLanguage: {{language}}\nUser Query: {{query}}"
+    },
+    "deep_dive_generator": {
+      "template_key": "deep_dive_generator",
+      "version": 1,
+      "display_name": "5-Dimension AI Deep Dive Generator",
+      "category": "deep_dive",
+      "temperature": 0.3,
+      "max_output_tokens": 1100,
+      "system_instructions": "Generate a structured, fact-checked Deep Dive for the requested title and dimension (Story, Historical, Scientific, Cultural, or Production). Explicitly separate verified facts from creative dramatization or interpretation.",
+      "user_prompt_template": "Title: {{title}} ({{year}})\nOverview: {{overview}}\nDimension: {{dimension}}"
+    },
+    "forgotten_movie_finder": {
+      "template_key": "forgotten_movie_finder",
+      "version": 1,
+      "display_name": "Forgotten Movie & Series Clue Matcher",
+      "category": "discovery",
+      "temperature": 0.3,
+      "max_output_tokens": 800,
+      "system_instructions": "Identify the most likely movies or TV series matching the user's partial memory clues. Return ranked candidates with confidence scores (0-100), specific clue match explanations, and 1-2 clarifying follow-up questions if ambiguous.",
+      "user_prompt_template": "User Memory Clues: {{clues}}\nOptional Era/Language Hints: {{hints}}"
+    }
+  },
+  "knowledge_sources": [
+    {
+      "source_key": "viesmflix_catalog",
+      "display_name": "ViesMFlix Movies, Series & Episodes Catalog",
+      "source_type": "internal_catalog",
+      "is_enabled": true,
+      "trust_score": 1.0,
+      "refresh_interval_minutes": 15,
+      "config": {
+        "include_episodes": true,
+        "include_availability": true
+      }
+    },
+    {
+      "source_key": "tmdb_metadata",
+      "display_name": "TMDB Global Film & Television Metadata",
+      "source_type": "external_api",
+      "is_enabled": true,
+      "trust_score": 0.95,
+      "refresh_interval_minutes": 60,
+      "config": {
+        "include_cast": true,
+        "include_keywords": true
+      }
+    },
+    {
+      "source_key": "subtitles_transcripts",
+      "display_name": "Subtitle Tracks & Scene Transcripts",
+      "source_type": "internal_subtitles",
+      "is_enabled": true,
+      "trust_score": 0.98,
+      "refresh_interval_minutes": 120,
+      "config": {
+        "timestamp_indexed": true
+      }
+    },
+    {
+      "source_key": "wikipedia_knowledge",
+      "display_name": "Wikipedia & Wikidata Verified Encyclopedia",
+      "source_type": "external_knowledge",
+      "is_enabled": true,
+      "trust_score": 0.9,
+      "refresh_interval_minutes": 1440,
+      "config": {
+        "endpoint": "https://en.wikipedia.org/api/rest_v1"
+      }
+    },
+    {
+      "source_key": "openalex_academic",
+      "display_name": "OpenAlex Peer-Reviewed Academic Research",
+      "source_type": "external_academic",
+      "is_enabled": true,
+      "trust_score": 0.95,
+      "refresh_interval_minutes": 1440,
+      "config": {
+        "endpoint": "https://api.openalex.org/works"
+      }
+    },
+    {
+      "source_key": "openlibrary_books",
+      "display_name": "Open Library Books & Literary Adaptations",
+      "source_type": "external_books",
+      "is_enabled": true,
+      "trust_score": 0.92,
+      "refresh_interval_minutes": 1440,
+      "config": {
+        "endpoint": "https://openlibrary.org/search.json"
+      }
+    },
+    {
+      "source_key": "internet_archive",
+      "display_name": "Internet Archive Public Domain & Documentaries",
+      "source_type": "external_archive",
+      "is_enabled": true,
+      "trust_score": 0.93,
+      "refresh_interval_minutes": 720,
+      "config": {
+        "endpoint": "https://archive.org/advancedsearch.php"
+      }
+    },
+    {
+      "source_key": "sports_data_cache",
+      "display_name": "API-Football & ESPN Live Sports Cache",
+      "source_type": "internal_sports",
+      "is_enabled": true,
+      "trust_score": 0.97,
+      "refresh_interval_minutes": 5,
+      "config": {
+        "zero_extra_quota": true
+      }
+    },
+    {
+      "source_key": "news_feed_cache",
+      "display_name": "ViesMFlix Multi-Category Live News Cache",
+      "source_type": "internal_news",
+      "is_enabled": true,
+      "trust_score": 0.9,
+      "refresh_interval_minutes": 15,
+      "config": {
+        "categories": [
+          "world",
+          "sports",
+          "entertainment",
+          "technology",
+          "business"
+        ]
+      }
+    }
+  ],
+  "conversations": {
+    "c03bf851-41e2-493f-8ced-dd080133192f": {
+      "id": "c03bf851-41e2-493f-8ced-dd080133192f",
+      "user_id": "00000000-0000-0000-0000-000000000000",
+      "title": "Recommend a great sci-fi film",
+      "context_type": "general",
+      "context_id": null,
+      "context_metadata": {},
+      "spoiler_mode": "spoiler_free",
+      "language": "en",
+      "is_pinned": false,
+      "is_archived": false,
+      "message_count": 2,
+      "last_message_at": "2026-11-25T09:58:44.013712+00:00",
+      "created_at": "2026-11-25T09:58:39.413996+00:00"
+    },
+    "0fcd9a33-7abe-4dce-8ca8-9b8cf4c05149": {
+      "id": "0fcd9a33-7abe-4dce-8ca8-9b8cf4c05149",
+      "user_id": "00000000-0000-0000-0000-000000000000",
+      "title": "Recommend a great sci-fi film",
+      "context_type": "general",
+      "context_id": null,
+      "context_metadata": {},
+      "spoiler_mode": "spoiler_free",
+      "language": "en",
+      "is_pinned": false,
+      "is_archived": false,
+      "message_count": 2,
+      "last_message_at": "2026-11-25T10:08:21.641859+00:00",
+      "created_at": "2026-11-25T10:08:17.947848+00:00"
+    }
+  },
+  "messages": {
+    "c03bf851-41e2-493f-8ced-dd080133192f": [
+      {
+        "id": "d937b69a-9b4c-4c69-badd-2063063c3314",
+        "conversation_id": "c03bf851-41e2-493f-8ced-dd080133192f",
+        "user_id": "00000000-0000-0000-0000-000000000000",
+        "role": "user",
+        "content": "Recommend a great sci-fi film",
+        "cards": [],
+        "citations": [],
+        "created_at": "2026-11-25T09:58:39.413996+00:00"
+      },
+      {
+        "id": "900d8caa-8835-4faa-aef5-e629c3b7d582",
+        "conversation_id": "c03bf851-41e2-493f-8ced-dd080133192f",
+        "user_id": "00000000-0000-0000-0000-000000000000",
+        "role": "assistant",
+        "content": "Based on your **The Historian** Movie DNA profile, here are top matches: **Inception** (2010 • Metadata & Deep Dive Available), **Interstellar** (2014 • Metadata & Deep Dive Available). Tap any card below to inspect playback availability, launch an AI Deep Dive, or add to your Watch Plan.",
+        "model_used": "gemini-2.5-flash-lite",
+        "provider_used": "google_gemini",
+        "tier_used": "tier_0_deterministic",
+        "cards": [
+          {
+            "card_type": "catalog_item",
+            "data": {
+              "id": 27205,
+              "content_type": "movie",
+              "title": "Inception",
+              "release_year": 2010,
+              "runtime_minutes": 148,
+              "genres": [
+                "Action",
+                "Science Fiction",
+                "Thriller"
+              ],
+              "overview": "A thief who steals corporate secrets through the use of dream-sharing technology is given the inverse task of planting an idea into the mind of a C.E.O.",
+              "vote_average": 8.8,
+              "poster_path": "https://image.tmdb.org/t/p/w500/oYuLEt3zVCKq57qu2F8dT7NIa6f.jpg",
+              "origin_country": "US",
+              "original_language": "en",
+              "director": "Christopher Nolan",
+              "themes": [
+                "Dreams",
+                "Subconscious",
+                "Time Dilation",
+                "Guilt",
+                "Corporate Espionage"
+              ],
+              "moods": [
+                "Mind-Bending",
+                "Intense",
+                "Cerebral"
+              ],
+              "availability_state": "metadata_only",
+              "availability_badge": "Metadata & Deep Dive Available",
+              "is_playable": false,
+              "required_tier": "FREE",
+              "relevance_score": 2.65,
+              "match_explanation": "Matched 1 thematic/plot keywords • Genre match (Science Fiction)"
+            }
+          },
+          {
+            "card_type": "catalog_item",
+            "data": {
+              "id": 157336,
+              "content_type": "movie",
+              "title": "Interstellar",
+              "release_year": 2014,
+              "runtime_minutes": 169,
+              "genres": [
+                "Adventure",
+                "Drama",
+                "Science Fiction"
+              ],
+              "overview": "The adventures of a group of explorers who make use of a newly discovered wormhole to surpass the limitations on human space travel and conquer the vast distances involved in an interstellar voyage.",
+              "vote_average": 8.7,
+              "poster_path": "https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg",
+              "origin_country": "US",
+              "original_language": "en",
+              "director": "Christopher Nolan",
+              "themes": [
+                "Relativity",
+                "Black Holes",
+                "Astrophysics",
+                "Father-Daughter Bond",
+                "Survival"
+              ],
+              "moods": [
+                "Epic",
+                "Emotional",
+                "Scientific"
+              ],
+              "availability_state": "metadata_only",
+              "availability_badge": "Metadata & Deep Dive Available",
+              "is_playable": false,
+              "required_tier": "FREE",
+              "relevance_score": 1.8,
+              "match_explanation": "Genre match (Science Fiction)"
+            }
+          }
+        ],
+        "citations": [],
+        "spoiler_mode": "spoiler_free",
+        "language": "en",
+        "latency_ms": 4600,
+        "created_at": "2026-11-25T09:58:44.013712+00:00"
+      }
+    ],
+    "0fcd9a33-7abe-4dce-8ca8-9b8cf4c05149": [
+      {
+        "id": "87ea9936-7bf9-45fc-b075-44a9172fc598",
+        "conversation_id": "0fcd9a33-7abe-4dce-8ca8-9b8cf4c05149",
+        "user_id": "00000000-0000-0000-0000-000000000000",
+        "role": "user",
+        "content": "Recommend a great sci-fi film",
+        "cards": [],
+        "citations": [],
+        "created_at": "2026-11-25T10:08:17.947848+00:00"
+      },
+      {
+        "id": "8e47291d-e68e-49aa-b9c9-560df3785f1e",
+        "conversation_id": "0fcd9a33-7abe-4dce-8ca8-9b8cf4c05149",
+        "user_id": "00000000-0000-0000-0000-000000000000",
+        "role": "assistant",
+        "content": "Hello! As your ViesMFlix entertainment assistant, I would love to help you find a great sci-fi film tailored to your interests in Drama and History. \n\nHere are a few science fiction titles from our knowledge base that you might enjoy:\n\n*   **Inception (2010)** — A brilliant sci-fi thriller exploring the manipulation of dreams and deep psychological layers. *(Note: This title is currently available as a **Metadata Preview**).*\n*   **Interstellar (2014)** — A scientifically grounded, emotionally powerful epic about space exploration, time dilation, and survival. *(Note: This title is currently available as a **Metadata Preview**).*\n*   **Plan 9 from Outer Space (1957)** — A classic piece of cinema history and sci-fi camp. *(Note: This title is **Playable Now** on ViesMFlix).*\n\nSince you enjoy History and Drama, *Interstellar* makes a fantastic thematic match due to its heavy dramatic core and exploration of humanity's survival. \n\nLet me know if you would like a deep dive into the scientific context of any of these films or more details on our available catalog!",
+        "model_used": "gemini-3.5-flash-lite",
+        "provider_used": "google_gemini",
+        "tier_used": "tier_2_lightweight",
+        "cards": [
+          {
+            "card_type": "catalog_item",
+            "data": {
+              "id": 10513,
+              "content_type": "movie",
+              "title": "Plan 9 from Outer Space",
+              "overview": "Extraterrestrials resurrect dead humans as zombies and vampires to stop humanity from creating the Solaranite, a sun-driven bomb.",
+              "genres": [
+                "Horror",
+                "Science Fiction"
+              ],
+              "release_year": 1957,
+              "runtime_minutes": 79,
+              "vote_average": 4.2,
+              "poster_path": "https://archive.org/services/img/Plan_9_from_Outer_Space_1959",
+              "backdrop_path": "https://archive.org/services/img/Plan_9_from_Outer_Space_1959",
+              "origin_country": "US",
+              "original_language": "en",
+              "availability_state": "published_playable",
+              "availability_badge": "Playable Stream Ready",
+              "is_playable": true,
+              "playback_url": "https://archive.org/download/Plan_9_from_Outer_Space_1959/Plan_9_from_Outer_Space_1959.mp4",
+              "required_tier": "FREE",
+              "themes": [
+                "Horror",
+                "Science Fiction"
+              ],
+              "moods": [],
+              "relevance_score": 3.95,
+              "match_explanation": "Matched 2 thematic/plot keywords • Genre match (Science Fiction)"
+            }
+          },
+          {
+            "card_type": "catalog_item",
+            "data": {
+              "id": 27205,
+              "content_type": "movie",
+              "title": "Inception",
+              "release_year": 2010,
+              "runtime_minutes": 148,
+              "genres": [
+                "Action",
+                "Science Fiction",
+                "Thriller"
+              ],
+              "overview": "A thief who steals corporate secrets through the use of dream-sharing technology is given the inverse task of planting an idea into the mind of a C.E.O.",
+              "vote_average": 8.8,
+              "poster_path": "https://image.tmdb.org/t/p/w500/oYuLEt3zVCKq57qu2F8dT7NIa6f.jpg",
+              "origin_country": "US",
+              "original_language": "en",
+              "director": "Christopher Nolan",
+              "themes": [
+                "Dreams",
+                "Subconscious",
+                "Time Dilation",
+                "Guilt",
+                "Corporate Espionage"
+              ],
+              "moods": [
+                "Mind-Bending",
+                "Intense",
+                "Cerebral"
+              ],
+              "availability_state": "metadata_only",
+              "availability_badge": "Metadata & Deep Dive Available",
+              "is_playable": false,
+              "required_tier": "FREE",
+              "relevance_score": 2.65,
+              "match_explanation": "Matched 1 thematic/plot keywords • Genre match (Science Fiction)"
+            }
+          },
+          {
+            "card_type": "catalog_item",
+            "data": {
+              "id": 157336,
+              "content_type": "movie",
+              "title": "Interstellar",
+              "release_year": 2014,
+              "runtime_minutes": 169,
+              "genres": [
+                "Adventure",
+                "Drama",
+                "Science Fiction"
+              ],
+              "overview": "The adventures of a group of explorers who make use of a newly discovered wormhole to surpass the limitations on human space travel and conquer the vast distances involved in an interstellar voyage.",
+              "vote_average": 8.7,
+              "poster_path": "https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg",
+              "origin_country": "US",
+              "original_language": "en",
+              "director": "Christopher Nolan",
+              "themes": [
+                "Relativity",
+                "Black Holes",
+                "Astrophysics",
+                "Father-Daughter Bond",
+                "Survival"
+              ],
+              "moods": [
+                "Epic",
+                "Emotional",
+                "Scientific"
+              ],
+              "availability_state": "metadata_only",
+              "availability_badge": "Metadata & Deep Dive Available",
+              "is_playable": false,
+              "required_tier": "FREE",
+              "relevance_score": 1.8,
+              "match_explanation": "Genre match (Science Fiction)"
+            }
+          },
+          {
+            "card_type": "catalog_item",
+            "data": {
+              "id": 9998881,
+              "content_type": "movie",
+              "title": "Test Classic Film",
+              "overview": "Stream Test Classic Film on ViesMFlix.",
+              "genres": [
+                "Drama"
+              ],
+              "release_year": 2024,
+              "runtime_minutes": 110,
+              "vote_average": 7.8,
+              "poster_path": "",
+              "backdrop_path": "",
+              "origin_country": "US",
+              "original_language": "en",
+              "availability_state": "published_playable",
+              "availability_badge": "Playable Stream Ready",
+              "is_playable": true,
+              "playback_url": "https://archive.org/download/test_classic_film/test_classic_film.mp4",
+              "required_tier": "FREE",
+              "themes": [
+                "Drama"
+              ],
+              "moods": [],
+              "relevance_score": 1.25,
+              "match_explanation": "Matched 1 thematic/plot keywords"
+            }
+          }
+        ],
+        "citations": [],
+        "spoiler_mode": "spoiler_free",
+        "language": "en",
+        "latency_ms": 3694,
+        "created_at": "2026-11-25T10:08:21.641859+00:00"
+      }
+    ]
+  },
+  "movie_dna_profiles": {
+    "00000000-0000-0000-0000-000000000000": {
+      "user_id": "00000000-0000-0000-0000-000000000000",
+      "personality_type": "The Historian",
+      "personality_code": "historian",
+      "personality_tagline": "Fascinated by real-world events, historical epochs, biographies, and cultural heritage.",
+      "secondary_archetype": "The Storyteller",
+      "characteristics": [
+        "Knowledge-Driven",
+        "Contextual",
+        "Truth-Seeking",
+        "Worldly"
+      ],
+      "color_hex": "#D97706",
+      "genre_scores": {
+        "Action": 0.12,
+        "Adventure": 0.12,
+        "Comedy": 0.12,
+        "Drama": 0.98,
+        "Romance": 0.12,
+        "Thriller": 0.12,
+        "Horror": 0.12,
+        "Science Fiction": 0.12,
+        "Fantasy": 0.12,
+        "Documentary": 0.98,
+        "Animation": 0.12,
+        "Mystery": 0.12,
+        "Crime": 0.12,
+        "History": 0.98
+      },
+      "dominant_genres": [
+        "Drama",
+        "Documentary",
+        "History",
+        "Action"
+      ],
+      "dominant_moods": [
+        "Historical",
+        "Thought-Provoking"
+      ],
+      "preferred_eras": [
+        "2010s",
+        "2020s"
+      ],
+      "preferred_languages": [
+        "en"
+      ],
+      "confidence_score": 0.44,
+      "confidence_percentage": 44,
+      "is_cold_start": false,
+      "signal_count": 3,
+      "total_watch_minutes": 0,
+      "avg_completion_ratio": 0.78,
+      "classification_explanation": "Classified as The Historian (with The Storyteller tendencies) based on your strongest affinity for Drama, Documentary, History across 3 tracked activity signals and an average completion rate of 78%.",
+      "explicit_preferences": {
+        "favorite_genres": [
+          "History",
+          "Documentary",
+          "Drama"
+        ],
+        "favorite_moods": [
+          "Historical",
+          "Thought-Provoking"
+        ],
+        "preferred_eras": [
+          "2010s",
+          "2020s"
+        ],
+        "updated_at": "2026-11-25T10:06:52.715688+00:00"
+      },
+      "share_compatibility_enabled": true,
+      "personalization_opted_out": false,
+      "is_stale": false,
+      "last_computed_at": "2026-11-25T10:06:52.720887+00:00",
+      "updated_at": "2026-11-25T10:06:52.720887+00:00"
+    },
+    "friend_amara_k": {
+      "user_id": "friend_amara_k",
+      "display_name": "Amara K.",
+      "avatar_initials": "AK",
+      "personality_type": "The Thinker",
+      "personality_code": "thinker",
+      "personality_tagline": "Cerebral sci-fi, investigative documentaries, and historical dramas.",
+      "secondary_archetype": "The Historian",
+      "characteristics": [
+        "Analytical",
+        "Intellectual",
+        "Inquisitive",
+        "Reflective"
+      ],
+      "color_hex": "#06B6D4",
+      "genre_scores": {
+        "Science Fiction": 0.92,
+        "Documentary": 0.88,
+        "Mystery": 0.84,
+        "Drama": 0.8,
+        "History": 0.78,
+        "Thriller": 0.72,
+        "Action": 0.55,
+        "Adventure": 0.64,
+        "Crime": 0.68,
+        "Fantasy": 0.52,
+        "Animation": 0.45,
+        "Comedy": 0.4,
+        "Romance": 0.36,
+        "Horror": 0.25
+      },
+      "dominant_genres": [
+        "Science Fiction",
+        "Documentary",
+        "Mystery",
+        "Drama"
+      ],
+      "preferred_languages": [
+        "en",
+        "fr"
+      ],
+      "confidence_score": 0.89,
+      "confidence_percentage": 89,
+      "share_compatibility_enabled": true
+    },
+    "friend_david_m": {
+      "user_id": "friend_david_m",
+      "display_name": "David M.",
+      "avatar_initials": "DM",
+      "personality_type": "The Adrenaline Seeker",
+      "personality_code": "adrenaline_seeker",
+      "personality_tagline": "High-octane action, crime thrillers, and live football derby nights.",
+      "secondary_archetype": "The Detective",
+      "characteristics": [
+        "Bold",
+        "Fast-Paced",
+        "High-Energy",
+        "Thrill-Driven"
+      ],
+      "color_hex": "#EF4444",
+      "genre_scores": {
+        "Action": 0.95,
+        "Thriller": 0.9,
+        "Crime": 0.87,
+        "Adventure": 0.82,
+        "Science Fiction": 0.74,
+        "Mystery": 0.7,
+        "Drama": 0.58,
+        "Horror": 0.6,
+        "Comedy": 0.52,
+        "History": 0.48,
+        "Fantasy": 0.46,
+        "Animation": 0.4,
+        "Documentary": 0.38,
+        "Romance": 0.28
+      },
+      "dominant_genres": [
+        "Action",
+        "Thriller",
+        "Crime",
+        "Adventure"
+      ],
+      "preferred_languages": [
+        "en",
+        "sw"
+      ],
+      "confidence_score": 0.92,
+      "confidence_percentage": 92,
+      "share_compatibility_enabled": true
+    },
+    "friend_sarah_n": {
+      "user_id": "friend_sarah_n",
+      "display_name": "Sarah N.",
+      "avatar_initials": "SN",
+      "personality_type": "The Dreamer",
+      "personality_code": "dreamer",
+      "personality_tagline": "Studio Ghibli animation, epic fantasy worlds, and heartfelt stories.",
+      "secondary_archetype": "The Romantic",
+      "characteristics": [
+        "Imaginative",
+        "Visionary",
+        "Empathetic",
+        "Creative"
+      ],
+      "color_hex": "#A855F7",
+      "genre_scores": {
+        "Fantasy": 0.94,
+        "Animation": 0.91,
+        "Adventure": 0.85,
+        "Romance": 0.82,
+        "Drama": 0.78,
+        "Comedy": 0.74,
+        "Science Fiction": 0.66,
+        "History": 0.5,
+        "Mystery": 0.48,
+        "Documentary": 0.44,
+        "Action": 0.42,
+        "Thriller": 0.35,
+        "Crime": 0.3,
+        "Horror": 0.18
+      },
+      "dominant_genres": [
+        "Fantasy",
+        "Animation",
+        "Adventure",
+        "Romance"
+      ],
+      "preferred_languages": [
+        "en",
+        "ja",
+        "lg"
+      ],
+      "confidence_score": 0.86,
+      "confidence_percentage": 86,
+      "share_compatibility_enabled": true
+    }
+  },
+  "movie_dna_history": {
+    "00000000-0000-0000-0000-000000000000": [
+      {
+        "snapshot_month": "2026-11",
+        "primary_archetype": "The Historian",
+        "secondary_archetype": "The Storyteller",
+        "confidence_score": 0.44,
+        "top_genres": [
+          "Drama",
+          "Documentary",
+          "History"
+        ],
+        "genre_scores": {
+          "Action": 0.12,
+          "Adventure": 0.12,
+          "Comedy": 0.12,
+          "Drama": 0.98,
+          "Romance": 0.12,
+          "Thriller": 0.12,
+          "Horror": 0.12,
+          "Science Fiction": 0.12,
+          "Fantasy": 0.12,
+          "Documentary": 0.98,
+          "Animation": 0.12,
+          "Mystery": 0.12,
+          "Crime": 0.12,
+          "History": 0.98
+        },
+        "signal_count": 3,
+        "recorded_at": "2026-11-25T10:06:52.720887+00:00"
+      }
+    ]
+  },
+  "content_insights": {
+    "deep_dive::872585::historical::spoiler_free::en": {
+      "content_id": "872585",
+      "title": "Oppenheimer",
+      "release_year": 2023,
+      "dimension": "historical",
+      "spoiler_mode": "spoiler_free",
+      "language": "en",
+      "headline": "Historical Deep Dive: Oppenheimer",
+      "executive_summary": "Oppenheimer (2023) weaves Drama, History elements into a layered exploration of human choices, real-world context, and cinematic craft.",
+      "verified_facts": [
+        "Released in 2023 within the Drama, History tradition.",
+        "Core premise centers on: The story of J. Robert Oppenheimer's role in the development of the atomic bomb during World War II and the Manhattan Project.",
+        "Draws on documented real-world thematic and production inspirations."
+      ],
+      "creative_interpretation": [
+        "Compresses timeline events and heightens interpersonal conflict for dramatic pacing.",
+        "Uses visual motifs and score dynamics to mirror the protagonist's internal conflict."
+      ],
+      "key_takeaways": [
+        "Highlights the tension between individual agency and larger historical forces.",
+        "Balances entertainment with thought-provoking ethical questions.",
+        "Invites further exploration through companion books and archival documentaries."
+      ],
+      "discussion_questions": [
+        "How effectively does Oppenheimer balance factual realism with dramatic storytelling?",
+        "Which character's perspective challenged your expectations the most?"
+      ],
+      "verified_resources": [
+        {
+          "id": "ia:WilliamWilbyNicholasSargenGlobalDangers",
+          "resource_type": "documentary_archive",
+          "badge_label": "Internet Archive Media",
+          "title": "William Wilby & Nicholas Sargen: Global Dangers",
+          "authors": [
+            "Consuelo Mack"
+          ],
+          "source_provider": "Internet Archive",
+          "publication_year": 2014,
+          "url": "https://archive.org/details/WilliamWilbyNicholasSargenGlobalDangers",
+          "summary": "How vulnerable are the markets? Despite rising geopolitical conflicts and uncertainty surrounding the Federal Reserve’s exit plan from its unprecedented monetary expansion, U.S. stock and bond markets are trading near re",
+          "why_relevant": "Primary archival material or documentary related to 'Oppenheimer'.",
+          "difficulty_level": "intermediate",
+          "is_verified_url": true
+        },
+        {
+          "id": "ia:the-violin-oppenheimer-interviews",
+          "resource_type": "documentary_archive",
+          "badge_label": "Internet Archive Media",
+          "title": "The Violin Oppenheimer Interviews",
+          "authors": [
+            "Sureshkumar P. Sekar"
+          ],
+          "source_provider": "Internet Archive",
+          "publication_year": 2000,
+          "url": "https://archive.org/details/the-violin-oppenheimer-interviews",
+          "summary": "Video essay",
+          "why_relevant": "Primary archival material or documentary related to 'Oppenheimer'.",
+          "difficulty_level": "intermediate",
+          "is_verified_url": true
+        },
+        {
+          "id": "ia:youtube-AdtLxlttrHg",
+          "resource_type": "documentary_archive",
+          "badge_label": "Internet Archive Media",
+          "title": "From the archives: Robert Oppenheimer in 1965 on if the bomb was necessary",
+          "authors": [
+            "CBS News"
+          ],
+          "source_provider": "Internet Archive",
+          "publication_year": 2023,
+          "url": "https://archive.org/details/youtube-AdtLxlttrHg",
+          "summary": "In a 1965 interview with CBS News, J. Robert Oppenheimer said about the atomic bomb, \"The ending of the war by this means, certainly cruel, was not undertaken lightly. But I am not, as of today, confident that a better c",
+          "why_relevant": "Primary archival material or documentary related to 'Oppenheimer'.",
+          "difficulty_level": "intermediate",
+          "is_verified_url": true
+        },
+        {
+          "id": "openalex:W4254244661",
+          "resource_type": "academic_paper",
+          "badge_label": "Academic Research Paper",
+          "title": "The Born-Oppenheimer Approximation",
+          "authors": [
+            "J. M. Combes",
+            "Pierre Duclos",
+            "Ruedi Seiler"
+          ],
+          "source_provider": "OpenAlex • Springer eBooks",
+          "publication_year": 1981,
+          "url": "https://doi.org/10.1007/978-1-4613-3350-0_5",
+          "summary": "Peer-reviewed scholarly work published in 1981 (148 academic citations).",
+          "why_relevant": "Provides scientific or scholarly analysis related to themes in 'Oppenheimer'.",
+          "difficulty_level": "advanced",
+          "is_verified_url": true
+        }
+      ],
+      "cache_hit": true,
+      "generated_at": "2026-11-25T09:58:10.021375+00:00"
+    }
+  },
+  "external_resources_cache": {
+    "oppenheimer::all": {
+      "topic": "Oppenheimer",
+      "content_id": "872585",
+      "total_count": 4,
+      "resources": [
+        {
+          "id": "ia:WilliamWilbyNicholasSargenGlobalDangers",
+          "resource_type": "documentary_archive",
+          "badge_label": "Internet Archive Media",
+          "title": "William Wilby & Nicholas Sargen: Global Dangers",
+          "authors": [
+            "Consuelo Mack"
+          ],
+          "source_provider": "Internet Archive",
+          "publication_year": 2014,
+          "url": "https://archive.org/details/WilliamWilbyNicholasSargenGlobalDangers",
+          "summary": "How vulnerable are the markets? Despite rising geopolitical conflicts and uncertainty surrounding the Federal Reserve’s exit plan from its unprecedented monetary expansion, U.S. stock and bond markets are trading near re",
+          "why_relevant": "Primary archival material or documentary related to 'Oppenheimer'.",
+          "difficulty_level": "intermediate",
+          "is_verified_url": true
+        },
+        {
+          "id": "ia:the-violin-oppenheimer-interviews",
+          "resource_type": "documentary_archive",
+          "badge_label": "Internet Archive Media",
+          "title": "The Violin Oppenheimer Interviews",
+          "authors": [
+            "Sureshkumar P. Sekar"
+          ],
+          "source_provider": "Internet Archive",
+          "publication_year": 2000,
+          "url": "https://archive.org/details/the-violin-oppenheimer-interviews",
+          "summary": "Video essay",
+          "why_relevant": "Primary archival material or documentary related to 'Oppenheimer'.",
+          "difficulty_level": "intermediate",
+          "is_verified_url": true
+        },
+        {
+          "id": "ia:youtube-AdtLxlttrHg",
+          "resource_type": "documentary_archive",
+          "badge_label": "Internet Archive Media",
+          "title": "From the archives: Robert Oppenheimer in 1965 on if the bomb was necessary",
+          "authors": [
+            "CBS News"
+          ],
+          "source_provider": "Internet Archive",
+          "publication_year": 2023,
+          "url": "https://archive.org/details/youtube-AdtLxlttrHg",
+          "summary": "In a 1965 interview with CBS News, J. Robert Oppenheimer said about the atomic bomb, \"The ending of the war by this means, certainly cruel, was not undertaken lightly. But I am not, as of today, confident that a better c",
+          "why_relevant": "Primary archival material or documentary related to 'Oppenheimer'.",
+          "difficulty_level": "intermediate",
+          "is_verified_url": true
+        },
+        {
+          "id": "openalex:W4254244661",
+          "resource_type": "academic_paper",
+          "badge_label": "Academic Research Paper",
+          "title": "The Born-Oppenheimer Approximation",
+          "authors": [
+            "J. M. Combes",
+            "Pierre Duclos",
+            "Ruedi Seiler"
+          ],
+          "source_provider": "OpenAlex • Springer eBooks",
+          "publication_year": 1981,
+          "url": "https://doi.org/10.1007/978-1-4613-3350-0_5",
+          "summary": "Peer-reviewed scholarly work published in 1981 (148 academic citations).",
+          "why_relevant": "Provides scientific or scholarly analysis related to themes in 'Oppenheimer'.",
+          "difficulty_level": "advanced",
+          "is_verified_url": true
+        }
+      ],
+      "fetched_at": "2026-11-25T09:58:10.016577+00:00"
+    },
+    "oppenheimer did j. robert oppenheimer lead the los alamos laboratory dur::all": {
+      "topic": "Oppenheimer Did J. Robert Oppenheimer lead the Los Alamos laboratory dur",
+      "content_id": null,
+      "total_count": 3,
+      "resources": [
+        {
+          "id": "openalex:W3213970937",
+          "resource_type": "academic_paper",
+          "badge_label": "Academic Research Paper",
+          "title": "On the Origins of Lagrangian Hydrodynamic Methods",
+          "authors": [
+            "Nathaniel Morgan",
+            "Billy J. Archer"
+          ],
+          "source_provider": "OpenAlex • Nuclear Technology",
+          "publication_year": 2021,
+          "url": "https://doi.org/10.1080/00295450.2021.1913034",
+          "summary": "Peer-reviewed scholarly work published in 2021 (39 academic citations).",
+          "why_relevant": "Provides scientific or scholarly analysis related to themes in 'Oppenheimer Did J. Robert Oppenheimer lead the Los Alamos laboratory dur'.",
+          "difficulty_level": "advanced",
+          "is_verified_url": true
+        },
+        {
+          "id": "openalex:W1575718487",
+          "resource_type": "academic_paper",
+          "badge_label": "Academic Research Paper",
+          "title": "Análisis histórico y filológico de los inicios de la fisión nuclear",
+          "authors": [
+            "Natividad Carpintero Santamaría"
+          ],
+          "source_provider": "OpenAlex • LA Referencia (Red Federada de Repositorios Institucionales de Publicaciones Científicas)",
+          "publication_year": 2011,
+          "url": "https://eprints.ucm.es/id/eprint/3315/1/AH3019001.pdf",
+          "summary": "Peer-reviewed scholarly work published in 2011 (1 academic citations).",
+          "why_relevant": "Provides scientific or scholarly analysis related to themes in 'Oppenheimer Did J. Robert Oppenheimer lead the Los Alamos laboratory dur'.",
+          "difficulty_level": "advanced",
+          "is_verified_url": true
+        },
+        {
+          "id": "openalex:W4244872936",
+          "resource_type": "academic_paper",
+          "badge_label": "Academic Research Paper",
+          "title": "Supplying the Nuclear Arsenal",
+          "authors": [
+            "Rodney Carlisle"
+          ],
+          "source_provider": "OpenAlex • Johns Hopkins University Press eBooks",
+          "publication_year": 2019,
+          "url": "https://doi.org/10.1353/book.71696",
+          "summary": "Peer-reviewed scholarly work published in 2019 (15 academic citations).",
+          "why_relevant": "Provides scientific or scholarly analysis related to themes in 'Oppenheimer Did J. Robert Oppenheimer lead the Los Alamos laboratory dur'.",
+          "difficulty_level": "advanced",
+          "is_verified_url": true
+        }
+      ],
+      "fetched_at": "2026-11-25T09:58:16.307294+00:00"
+    },
+    "interstellar black hole relativity::all": {
+      "topic": "Interstellar black hole relativity",
+      "content_id": null,
+      "total_count": 6,
+      "resources": [
+        {
+          "id": "wiki:4650",
+          "resource_type": "encyclopedia_article",
+          "badge_label": "Wikipedia Encyclopedia",
+          "title": "Black hole",
+          "authors": [
+            "Wikipedia Contributors"
+          ],
+          "source_provider": "Wikipedia",
+          "publication_year": 2026,
+          "url": "https://en.wikipedia.org/wiki/Black_hole",
+          "summary": "general relativity, which describes gravitation as the curvature of spacetime, predicts that any sufficiently compact mass will form a black hole. The boundary",
+          "why_relevant": "Verified historical and factual reference connected to 'Interstellar black hole relativity'.",
+          "difficulty_level": "beginner",
+          "is_verified_url": true
+        },
+        {
+          "id": "wiki:215706",
+          "resource_type": "encyclopedia_article",
+          "badge_label": "Wikipedia Encyclopedia",
+          "title": "Supermassive black hole",
+          "authors": [
+            "Wikipedia Contributors"
+          ],
+          "source_provider": "Wikipedia",
+          "publication_year": 2026,
+          "url": "https://en.wikipedia.org/wiki/Supermassive_black_hole",
+          "summary": "corresponding to the radio source Sagittarius A*. Accretion of interstellar gas onto supermassive black holes is the process responsible for powering active galactic",
+          "why_relevant": "Verified historical and factual reference connected to 'Interstellar black hole relativity'.",
+          "difficulty_level": "beginner",
+          "is_verified_url": true
+        },
+        {
+          "id": "wiki:6009939",
+          "resource_type": "encyclopedia_article",
+          "badge_label": "Wikipedia Encyclopedia",
+          "title": "Interstellar (film)",
+          "authors": [
+            "Wikipedia Contributors"
+          ],
+          "source_provider": "Wikipedia",
+          "publication_year": 2026,
+          "url": "https://en.wikipedia.org/wiki/Interstellar_(film)",
+          "summary": "Best Visual Effects. Black holes in fiction Blanet – Planet orbiting a black hole Causal loop – Type of temporal paradox Interstellar travel – Hypothetical",
+          "why_relevant": "Verified historical and factual reference connected to 'Interstellar black hole relativity'.",
+          "difficulty_level": "beginner",
+          "is_verified_url": true
+        },
+        {
+          "id": "openalex:W2899997684",
+          "resource_type": "academic_paper",
+          "badge_label": "Academic Research Paper",
+          "title": "Testing General Relativity with the Black Hole Shadow Size and Asymmetry of Sagittarius A*: Limitations from Interstellar Scattering",
+          "authors": [
+            "Ziyan Zhu",
+            "Michael D. Johnson",
+            "Ramesh Narayan"
+          ],
+          "source_provider": "OpenAlex • The Astrophysical Journal",
+          "publication_year": 2018,
+          "url": "https://doi.org/10.3847/1538-4357/aaef3d",
+          "summary": "Peer-reviewed scholarly work published in 2018 (32 academic citations).",
+          "why_relevant": "Provides scientific or scholarly analysis related to themes in 'Interstellar black hole relativity'.",
+          "difficulty_level": "advanced",
+          "is_verified_url": true
+        },
+        {
+          "id": "openalex:W1990678913",
+          "resource_type": "academic_paper",
+          "badge_label": "Academic Research Paper",
+          "title": "Wormholes in spacetime and their use for interstellar travel: A tool for teaching general relativity",
+          "authors": [
+            "Michael S. Morris",
+            "Kip S. Thorne"
+          ],
+          "source_provider": "OpenAlex • American Journal of Physics",
+          "publication_year": 1988,
+          "url": "https://doi.org/10.1119/1.15620",
+          "summary": "Peer-reviewed scholarly work published in 1988 (3502 academic citations).",
+          "why_relevant": "Provides scientific or scholarly analysis related to themes in 'Interstellar black hole relativity'.",
+          "difficulty_level": "advanced",
+          "is_verified_url": true
+        },
+        {
+          "id": "openalex:W4413143361",
+          "resource_type": "academic_paper",
+          "badge_label": "Academic Research Paper",
+          "title": "An interstellar mission to test astrophysical black holes",
+          "authors": [
+            "Cosimo Bambi"
+          ],
+          "source_provider": "OpenAlex • iScience",
+          "publication_year": 2025,
+          "url": "https://doi.org/10.1016/j.isci.2025.113142",
+          "summary": "Peer-reviewed scholarly work published in 2025 (10 academic citations).",
+          "why_relevant": "Provides scientific or scholarly analysis related to themes in 'Interstellar black hole relativity'.",
+          "difficulty_level": "advanced",
+          "is_verified_url": true
+        }
+      ],
+      "fetched_at": "2026-11-25T09:58:29.242416+00:00"
+    }
+  },
+  "saved_resources": {},
+  "watch_plans": {
+    "00000000-0000-0000-0000-000000000000": [
+      {
+        "id": "82f78eda-d406-498d-bf8e-e0ac78568cbd",
+        "user_id": "00000000-0000-0000-0000-000000000000",
+        "title": "5-Day Mind-Bending Watch Plan (120m/day)",
+        "mood": "Mind-Bending",
+        "goal": "Personalized entertainment schedule",
+        "days_count": 5,
+        "minutes_per_day": 120,
+        "reminders_enabled": false,
+        "reminder_time_local": "20:00",
+        "status": "active",
+        "schedule": [
+          {
+            "day_number": 1,
+            "date": "2026-11-25",
+            "content_id": 1423191,
+            "content_type": "movie",
+            "title": "Resident Evil",
+            "genres": [
+              "Drama"
+            ],
+            "runtime_minutes": 110,
+            "availability_state": "published_playable",
+            "availability_badge": "Playable Stream Ready",
+            "is_playable": true,
+            "poster_path": "/gAgWJhUSQWCgtKR8170nMkYlBda.jpg",
+            "session_plan": "Full viewing (110 min)",
+            "why_scheduled": "Recommended because your The Historian profile shows high affinity for Drama (90% DNA Match).",
+            "completed": false
+          },
+          {
+            "day_number": 2,
+            "date": "2026-11-26",
+            "content_id": 9998881,
+            "content_type": "movie",
+            "title": "Test Classic Film",
+            "genres": [
+              "Drama"
+            ],
+            "runtime_minutes": 110,
+            "availability_state": "published_playable",
+            "availability_badge": "Playable Stream Ready",
+            "is_playable": true,
+            "poster_path": "",
+            "session_plan": "Full viewing (110 min)",
+            "why_scheduled": "Recommended because your The Historian profile shows high affinity for Drama (90% DNA Match).",
+            "completed": false
+          },
+          {
+            "day_number": 3,
+            "date": "2026-11-27",
+            "content_id": 1368337,
+            "content_type": "movie",
+            "title": "The Odyssey",
+            "genres": [
+              "History"
+            ],
+            "runtime_minutes": 110,
+            "availability_state": "published_playable",
+            "availability_badge": "Playable Stream Ready",
+            "is_playable": true,
+            "poster_path": "/5rhTDKUhPYvpdQIijFIs5VoWsON.jpg",
+            "session_plan": "Full viewing (110 min)",
+            "why_scheduled": "Recommended because your The Historian profile shows high affinity for History (90% DNA Match).",
+            "completed": false
+          },
+          {
+            "day_number": 4,
+            "date": "2026-11-28",
+            "content_id": 1294189,
+            "content_type": "movie",
+            "title": "The Mongoose",
+            "genres": [
+              "History"
+            ],
+            "runtime_minutes": 110,
+            "availability_state": "published_playable",
+            "availability_badge": "Playable Stream Ready",
+            "is_playable": true,
+            "poster_path": "/eSS5mvSG84UUuvtbHel5Yu3Wik4.jpg",
+            "session_plan": "Full viewing (110 min)",
+            "why_scheduled": "Recommended because your The Historian profile shows high affinity for History (90% DNA Match).",
+            "completed": false
+          },
+          {
+            "day_number": 5,
+            "date": "2026-11-29",
+            "content_id": 1726,
+            "content_type": "movie",
+            "title": "Iron Man",
+            "genres": [
+              "Drama"
+            ],
+            "runtime_minutes": 110,
+            "availability_state": "published_playable",
+            "availability_badge": "Playable Stream Ready",
+            "is_playable": true,
+            "poster_path": "/78lPtwv72eTNqFW9COBYI0dWDJa.jpg",
+            "session_plan": "Full viewing (110 min)",
+            "why_scheduled": "Recommended because your The Historian profile shows high affinity for Drama (90% DNA Match).",
+            "completed": false
+          }
+        ],
+        "created_at": "2026-11-25T10:07:41.727154+00:00",
+        "updated_at": "2026-11-25T10:07:41.727154+00:00"
+      },
+      {
+        "id": "8433efc0-e00f-40d1-bd06-915bd68219c9",
+        "user_id": "00000000-0000-0000-0000-000000000000",
+        "title": "5-Day Mind-Bending Watch Plan (120m/day)",
+        "mood": "Mind-Bending",
+        "goal": "Personalized entertainment schedule",
+        "days_count": 5,
+        "minutes_per_day": 120,
+        "reminders_enabled": false,
+        "reminder_time_local": "20:00",
+        "status": "active",
+        "schedule": [
+          {
+            "day_number": 1,
+            "date": "2026-11-25",
+            "content_id": 157336,
+            "content_type": "movie",
+            "title": "Interstellar",
+            "genres": [
+              "Adventure",
+              "Drama",
+              "Science Fiction"
+            ],
+            "runtime_minutes": 169,
+            "availability_state": "metadata_only",
+            "availability_badge": "Metadata & Deep Dive Available",
+            "is_playable": false,
+            "poster_path": "https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg",
+            "session_plan": "Part 1 of 2 (120 min session • total 169 min)",
+            "why_scheduled": "Recommended for your 'Mind-Bending' mood (Adventure, Drama) and fits your 165-minute viewing window (169m).",
+            "completed": false
+          },
+          {
+            "day_number": 2,
+            "date": "2026-11-26",
+            "content_id": 496243,
+            "content_type": "movie",
+            "title": "Parasite",
+            "genres": [
+              "Comedy",
+              "Thriller",
+              "Drama"
+            ],
+            "runtime_minutes": 132,
+            "availability_state": "metadata_only",
+            "availability_badge": "Metadata & Deep Dive Available",
+            "is_playable": false,
+            "poster_path": "https://image.tmdb.org/t/p/w500/7IiTTgloJzvGI1TAYymCfbfl3vT.jpg",
+            "session_plan": "Full viewing (132 min)",
+            "why_scheduled": "Recommended for your 'Mind-Bending' mood (Comedy, Thriller) and fits your 165-minute viewing window (132m).",
+            "completed": false
+          },
+          {
+            "day_number": 3,
+            "date": "2026-11-27",
+            "content_id": 155,
+            "content_type": "movie",
+            "title": "The Dark Knight",
+            "genres": [
+              "Action",
+              "Crime",
+              "Drama",
+              "Thriller"
+            ],
+            "runtime_minutes": 152,
+            "availability_state": "metadata_only",
+            "availability_badge": "Metadata & Deep Dive Available",
+            "is_playable": false,
+            "poster_path": "https://image.tmdb.org/t/p/w500/qJ2tW6WMUDux911r6m7haRef0WH.jpg",
+            "session_plan": "Part 1 of 2 (120 min session • total 152 min)",
+            "why_scheduled": "Recommended for your 'Mind-Bending' mood (Action, Crime) and fits your 165-minute viewing window (152m).",
+            "completed": false
+          },
+          {
+            "day_number": 4,
+            "date": "2026-11-28",
+            "content_id": 872585,
+            "content_type": "movie",
+            "title": "Oppenheimer",
+            "genres": [
+              "Drama",
+              "History"
+            ],
+            "runtime_minutes": 180,
+            "availability_state": "metadata_only",
+            "availability_badge": "Metadata & Deep Dive Available",
+            "is_playable": false,
+            "poster_path": "https://image.tmdb.org/t/p/w500/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg",
+            "session_plan": "Part 1 of 2 (120 min session • total 180 min)",
+            "why_scheduled": "Recommended because your The Historian profile shows high affinity for Drama & History (62% DNA Match).",
+            "completed": false
+          },
+          {
+            "day_number": 5,
+            "date": "2026-11-29",
+            "content_id": 27205,
+            "content_type": "movie",
+            "title": "Inception",
+            "genres": [
+              "Action",
+              "Science Fiction",
+              "Thriller"
+            ],
+            "runtime_minutes": 148,
+            "availability_state": "metadata_only",
+            "availability_badge": "Metadata & Deep Dive Available",
+            "is_playable": false,
+            "poster_path": "https://image.tmdb.org/t/p/w500/oYuLEt3zVCKq57qu2F8dT7NIa6f.jpg",
+            "session_plan": "Part 1 of 2 (120 min session • total 148 min)",
+            "why_scheduled": "Recommended for your 'Mind-Bending' mood (Action, Science Fiction) and fits your 165-minute viewing window (148m).",
+            "completed": false
+          }
+        ],
+        "created_at": "2026-11-25T09:58:35.355810+00:00",
+        "updated_at": "2026-11-25T09:58:35.355810+00:00"
+      }
+    ]
+  },
+  "recommendation_feedback": [],
+  "friendships": [
+    {
+      "id": "00d0d106-5565-43d4-a344-8fcb75cd22aa",
+      "user_id": "00000000-0000-0000-0000-000000000000",
+      "friend_id": "friend_amara_k",
+      "status": "accepted",
+      "created_at": "2026-11-25T09:57:49.549170+00:00"
+    },
+    {
+      "id": "18d37779-3567-442e-948a-1825a89c70a9",
+      "user_id": "00000000-0000-0000-0000-000000000000",
+      "friend_id": "friend_david_m",
+      "status": "accepted",
+      "created_at": "2026-11-25T09:57:49.549170+00:00"
+    },
+    {
+      "id": "a0582cbb-2478-4a40-b10e-6719184ff034",
+      "user_id": "00000000-0000-0000-0000-000000000000",
+      "friend_id": "friend_sarah_n",
+      "status": "pending_received",
+      "created_at": "2026-11-25T09:57:49.549170+00:00"
+    }
+  ],
+  "collaborative_watchlists": [],
+  "usage_logs": [
+    {
+      "id": "72cddc9e-93bd-4972-b910-9a5860445baa",
+      "user_id": "00000000-0000-0000-0000-000000000000",
+      "subscription_tier": "FREE",
+      "feature_key": "ai_chat",
+      "provider_key": "google_gemini",
+      "model_name": "gemini-2.5-flash-lite",
+      "routing_tier": "tier_0_deterministic",
+      "input_tokens": 120,
+      "output_tokens": 180,
+      "estimated_cost_usd": 6.3e-05,
+      "latency_ms": 4600,
+      "cache_hit": false,
+      "status": "fallback",
+      "error_message": null,
+      "created_at": "2026-11-25T09:58:44.019376+00:00"
+    },
+    {
+      "id": "bea583ce-8276-4eb6-acc0-cf6e4be99508",
+      "user_id": "00000000-0000-0000-0000-000000000000",
+      "subscription_tier": "FREE",
+      "feature_key": "ai_chat",
+      "provider_key": "google_gemini",
+      "model_name": "gemini-3.5-flash-lite",
+      "routing_tier": "tier_2_lightweight",
+      "input_tokens": 296,
+      "output_tokens": 248,
+      "estimated_cost_usd": 0.000193,
+      "latency_ms": 3694,
+      "cache_hit": false,
+      "status": "success",
+      "error_message": null,
+      "created_at": "2026-11-25T10:08:21.648328+00:00"
+    }
+  ],
+  "feedback_reports": [],
+  "demand_signals": {
+    "mind-bending science fiction movie under 3 hours": {
+      "normalized_query": "mind-bending science fiction movie under 3 hours",
+      "display_title": "mind-bending science fiction movie under 3 hours",
+      "genres": [
+        "Science Fiction"
+      ],
+      "request_count": 1,
+      "Availability": "Not in Playable Catalog",
+      "last_requested_at": "2026-11-25T09:57:49.571319+00:00"
+    },
+    "entertainment global film restoration initiative expan": {
+      "normalized_query": "entertainment global film restoration initiative expan",
+      "display_title": "Entertainment Global Film Restoration Initiative Expan",
+      "genres": [
+        "General"
+      ],
+      "request_count": 1,
+      "Availability": "Not in Playable Catalog",
+      "last_requested_at": "2026-11-25T09:58:39.392359+00:00"
+    },
+    "recommend a great sci-fi film": {
+      "normalized_query": "recommend a great sci-fi film",
+      "display_title": "Recommend a great sci-fi film",
+      "genres": [
+        "Science Fiction"
+      ],
+      "request_count": 1,
+      "Availability": "Not in Playable Catalog",
+      "last_requested_at": "2026-11-25T09:58:39.414480+00:00"
+    }
+  }
+}

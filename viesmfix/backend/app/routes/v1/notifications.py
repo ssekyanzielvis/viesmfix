@@ -14,53 +14,8 @@ logger = logging.getLogger("Notifications")
 
 router = APIRouter()
 
-# Shared In-Memory store for dynamic notifications & broadcasts
-IN_MEMORY_NOTIFICATIONS = [
-    {
-        "id": 1,
-        "user_id": "all",
-        "type": "sports",
-        "title": "⚽ Premier League Derby Live",
-        "body": "Liverpool vs Chelsea kicks off in 30 minutes! Watch the official 4K stream live now.",
-        "is_read": False,
-        "reference_id": "match_101",
-        "target": "everyone",
-        "created_at": "2026-10-23T06:30:00Z"
-    },
-    {
-        "id": 2,
-        "user_id": "all",
-        "type": "new_movie",
-        "title": "🎬 New Release: Dune - Part Two",
-        "body": "Stream the critically acclaimed blockbuster sci-fi epic now in Dolby Vision.",
-        "is_read": False,
-        "reference_id": "movie_202",
-        "target": "everyone",
-        "created_at": "2026-10-23T04:15:00Z"
-    },
-    {
-        "id": 3,
-        "user_id": "all",
-        "type": "subscription_successful",
-        "title": "💎 VIP Subscription Confirmed",
-        "body": "Your Premium VIP pass is active. 4K Ultra HD & offline downloads are unlocked.",
-        "is_read": True,
-        "reference_id": "sub_303",
-        "target": "subscribers",
-        "created_at": "2026-10-22T20:00:00Z"
-    },
-    {
-        "id": 4,
-        "user_id": "all",
-        "type": "new_message_from_admin",
-        "title": "📢 Scheduled System Maintenance",
-        "body": "Server maintenance is scheduled tonight from 02:00 to 02:30 UTC for performance upgrades.",
-        "is_read": False,
-        "reference_id": "sys_404",
-        "target": "everyone",
-        "created_at": "2026-10-22T16:00:00Z"
-    }
-]
+# Shared In-Memory store for live runtime broadcasts when DB is unavailable (never seeded with fake items)
+IN_MEMORY_NOTIFICATIONS: list[dict] = []
 
 class PushNotificationPayload(BaseModel):
     user_ids: List[str] = ["all"]
@@ -77,8 +32,11 @@ class EmailNotificationPayload(BaseModel):
 
 # --- Admin Broadcast Endpoints ---
 
-@router.post("/push")
-async def send_push_notification(payload: PushNotificationPayload, admin: Optional[dict] = Depends(get_optional_user), db: AsyncSession = Depends(get_db)):
+@router.post(
+    "/push",
+    dependencies=[Depends(RoleChecker(["super_admin", "admin", "content_admin", "support_agent"]))],
+)
+async def send_push_notification(payload: PushNotificationPayload, admin: dict = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     """Dispatch push notification from Admin CMS to mobile app users"""
     logger.info(f"Dispatching Push Notification '{payload.title}' (target: {payload.target}).")
     
@@ -109,7 +67,7 @@ async def send_push_notification(payload: PushNotificationPayload, admin: Option
             """),
             {
                 "id": notif_id % 2147483647,
-                "uid": "00000000-0000-0000-0000-000000000000",
+                "uid": None if "all" in payload.user_ids else payload.user_ids[0],
                 "type": new_notif["type"],
                 "title": new_notif["title"],
                 "body": new_notif["body"],
@@ -149,30 +107,109 @@ async def send_sms_notification(payload: PushNotificationPayload, admin: dict = 
 
 @router.get("/")
 async def get_my_notifications(user: Optional[dict] = Depends(get_optional_user), db: AsyncSession = Depends(get_db)):
-    """Fetch in-app notifications for mobile app and CMS (works for both authenticated users and guests)"""
-    user_id = user.get("sub") if user else None
-    
-    if user_id:
+    """Fetch real in-app notifications & admin feedback replies for the mobile app."""
+    raw_uid = str(user.get("sub") or "").strip() if user else ""
+    db_uid = raw_uid
+    if raw_uid:
+        import uuid as _uuid
         try:
-            res = await db.execute(
-                text("SELECT id, user_id, type, title, body, is_read, reference_id, created_at FROM notifications WHERE user_id = :uid ORDER BY created_at DESC LIMIT 50"),
-                {"uid": user_id}
-            )
-            rows = res.all()
-            if rows:
-                db_notifs = [{"id": r[0], "user_id": r[1], "type": r[2], "title": r[3], "body": r[4], "is_read": r[5], "reference_id": r[6], "created_at": str(r[7])} for r in rows]
-                # Prepend recent live broadcasts that may not be in DB
-                return IN_MEMORY_NOTIFICATIONS[:5] + db_notifs
-        except Exception as e:
-            logger.debug(f"DB query error (falling back to memory notifications): {e}")
+            _uuid.UUID(raw_uid)
+        except Exception:
+            db_uid = ""
 
-    # Return active in-memory notifications
-    return IN_MEMORY_NOTIFICATIONS
+    items: list[dict] = []
+    seen_reply_keys: set[tuple[str, str]] = set()
+
+    try:
+        if db_uid:
+            notif_sql = (
+                "SELECT id, user_id, type, title, body, is_read, reference_id, target, created_at "
+                "FROM notifications "
+                "WHERE COALESCE(target, 'everyone') <> 'admins' "
+                "AND (user_id IS NULL OR user_id = CAST(:uid AS UUID)) "
+                "ORDER BY created_at DESC LIMIT 50"
+            )
+            notif_params = {"uid": db_uid}
+        else:
+            notif_sql = (
+                "SELECT id, user_id, type, title, body, is_read, reference_id, target, created_at "
+                "FROM notifications "
+                "WHERE COALESCE(target, 'everyone') <> 'admins' "
+                "ORDER BY created_at DESC LIMIT 50"
+            )
+            notif_params = {}
+        res = await db.execute(text(notif_sql), notif_params)
+        for r in res.all():
+            entry = {
+                "id": r[0],
+                "user_id": str(r[1]) if r[1] else None,
+                "type": r[2],
+                "title": r[3],
+                "body": r[4],
+                "is_read": bool(r[5]),
+                "reference_id": r[6],
+                "target": r[7],
+                "created_at": r[8].isoformat() if hasattr(r[8], "isoformat") else str(r[8]),
+            }
+            items.append(entry)
+            if r[2] == "support_reply":
+                seen_reply_keys.add((str(r[6] or ""), str(r[4] or "")))
+    except Exception as e:
+        logger.debug(f"DB query error reading notifications: {e}")
+        await db.rollback()
+
+    try:
+        if db_uid:
+            rep_sql = (
+                "SELECT fr.id, fr.ticket_id, fr.message, fr.created_at, uf.user_id, uf.subject "
+                "FROM feedback_replies fr "
+                "JOIN user_feedback uf ON uf.id = fr.ticket_id "
+                "WHERE (uf.user_id IS NULL OR uf.user_id = CAST(:uid AS UUID)) "
+                "ORDER BY fr.created_at DESC LIMIT 50"
+            )
+            rep_params = {"uid": db_uid}
+        else:
+            rep_sql = (
+                "SELECT fr.id, fr.ticket_id, fr.message, fr.created_at, uf.user_id, uf.subject "
+                "FROM feedback_replies fr "
+                "JOIN user_feedback uf ON uf.id = fr.ticket_id "
+                "ORDER BY fr.created_at DESC LIMIT 50"
+            )
+            rep_params = {}
+        rep_res = await db.execute(text(rep_sql), rep_params)
+        for rr in rep_res.all():
+            tid = str(rr[1])
+            msg = str(rr[2] or "")
+            if (tid, msg) in seen_reply_keys:
+                continue
+            items.append({
+                "id": str(rr[0]),
+                "user_id": str(rr[4]) if rr[4] else None,
+                "type": "support_reply",
+                "title": f"Reply to your feedback: {rr[5] or 'Support'}",
+                "body": msg,
+                "is_read": False,
+                "reference_id": tid,
+                "target": "user",
+                "created_at": rr[3].isoformat() if hasattr(rr[3], "isoformat") else str(rr[3]),
+            })
+    except Exception as e:
+        logger.debug(f"DB query error reading feedback_replies: {e}")
+        await db.rollback()
+
+    for mem in IN_MEMORY_NOTIFICATIONS:
+        if mem.get("target") == "admins":
+            continue
+        m_uid = mem.get("user_id")
+        if m_uid in ("all", None) or (db_uid and str(m_uid) == db_uid):
+            items.append(mem)
+
+    items.sort(key=lambda x: str(x.get("created_at") or ""), reverse=True)
+    return items
 
 @router.put("/{notification_id}/read")
 async def mark_notification_read(notification_id: int, user: Optional[dict] = Depends(get_optional_user), db: AsyncSession = Depends(get_db)):
     """Mark a single notification as read"""
-    # Mark in-memory
     for notif in IN_MEMORY_NOTIFICATIONS:
         if notif["id"] == notification_id:
             notif["is_read"] = True
@@ -181,8 +218,8 @@ async def mark_notification_read(notification_id: int, user: Optional[dict] = De
     if user and user.get("sub"):
         try:
             await db.execute(
-                text("UPDATE notifications SET is_read = true WHERE id = :nid AND user_id = :uid"),
-                {"nid": notification_id, "uid": user.get("sub")}
+                text("UPDATE notifications SET is_read = true WHERE id = :nid AND user_id = CAST(NULLIF(:uid, '') AS UUID)"),
+                {"nid": notification_id, "uid": str(user.get("sub"))}
             )
             await db.commit()
         except Exception:
@@ -194,13 +231,14 @@ async def mark_notification_read(notification_id: int, user: Optional[dict] = De
 async def mark_all_notifications_read(user: Optional[dict] = Depends(get_optional_user), db: AsyncSession = Depends(get_db)):
     """Mark all notifications as read"""
     for notif in IN_MEMORY_NOTIFICATIONS:
-        notif["is_read"] = True
+        if notif.get("target") != "admins":
+            notif["is_read"] = True
         
     if user and user.get("sub"):
         try:
             await db.execute(
-                text("UPDATE notifications SET is_read = true WHERE user_id = :uid AND is_read = false"),
-                {"uid": user.get("sub")}
+                text("UPDATE notifications SET is_read = true WHERE user_id = CAST(NULLIF(:uid, '') AS UUID) AND is_read = false"),
+                {"uid": str(user.get("sub"))}
             )
             await db.commit()
         except Exception:

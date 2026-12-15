@@ -2,12 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/l10n/app_language.dart';
 import '../../core/l10n/locale_provider.dart';
+import '../../core/l10n/app_localizations.dart';
 import '../../core/settings/settings_provider.dart';
 import '../widgets/language_selector_bottom_sheet.dart';
 import 'appearance_settings_screen.dart';
 import 'content_display_settings_screen.dart';
 import 'interaction_settings_screen.dart';
 import 'accessibility_settings_screen.dart';
+import '../../services/api/backend_api_service.dart';
+import '../../services/notification/push_notification_service.dart';
+import '../features/profile/screens/user_profile_screen.dart';
+import '../features/notifications/screens/notifications_screen.dart';
+import 'privacy_security_screen.dart';
+import 'legal_document_screen.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -17,10 +24,11 @@ class SettingsScreen extends ConsumerWidget {
     final currentLocale = ref.watch(localeProvider);
     final currentLanguage = AppLanguage.fromLocale(currentLocale);
     final settings = ref.watch(settingsProvider);
+    final l10n = AppLocalizations.of(context);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Settings'),
+        title: Text(l10n.settings),
         actions: [
           IconButton(
             icon: const Icon(Icons.restore),
@@ -176,7 +184,7 @@ class SettingsScreen extends ConsumerWidget {
 
           ListTile(
             leading: const Icon(Icons.language),
-            title: const Text('Language'),
+            title: Text(l10n.language),
             subtitle: Row(
               children: [
                 Text(
@@ -234,7 +242,7 @@ class SettingsScreen extends ConsumerWidget {
             subtitle: const Text('Push, Email, and In-App alerts'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () {
-              _showNotificationPreferencesDialog(context);
+              _showNotificationPreferencesDialog(context, ref);
             },
           ),
 
@@ -246,7 +254,9 @@ class SettingsScreen extends ConsumerWidget {
             title: const Text('Profile'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () {
-              // Navigate to profile
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const UserProfileScreen()),
+              );
             },
           ),
           ListTile(
@@ -254,7 +264,11 @@ class SettingsScreen extends ConsumerWidget {
             title: const Text('Privacy & Security'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () {
-              // Navigate to privacy settings
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const PrivacySecurityScreen(),
+                ),
+              );
             },
           ),
           ListTile(
@@ -262,7 +276,9 @@ class SettingsScreen extends ConsumerWidget {
             title: const Text('Notifications'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () {
-              // Navigate to notification settings
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const NotificationsScreen()),
+              );
             },
           ),
           const Divider(),
@@ -282,7 +298,11 @@ class SettingsScreen extends ConsumerWidget {
             title: const Text('Privacy Policy'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () {
-              // Open privacy policy
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => LegalDocumentScreen.privacyPolicy(),
+                ),
+              );
             },
           ),
           ListTile(
@@ -290,7 +310,11 @@ class SettingsScreen extends ConsumerWidget {
             title: const Text('Terms of Service'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () {
-              // Open terms of service
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => LegalDocumentScreen.termsOfService(),
+                ),
+              );
             },
           ),
           const Divider(),
@@ -432,51 +456,98 @@ void _showResetDialog(BuildContext context, WidgetRef ref) {
   );
 }
 
-void _showNotificationPreferencesDialog(BuildContext context) {
+Future<void> _showNotificationPreferencesDialog(
+  BuildContext context,
+  WidgetRef ref,
+) async {
+  final api = BackendApiService.instance;
+  final saved = await api.getNotificationPreferences();
+  if (!context.mounted) return;
+
   showDialog(
     context: context,
     builder: (context) {
-      bool pushEnabled = true;
-      bool emailEnabled = false;
-      bool inAppEnabled = true;
+      bool pushEnabled = saved['push_enabled'] == true;
+      bool emailEnabled = saved['email_enabled'] == true;
+      bool inAppEnabled = saved['in_app_enabled'] != false;
 
       return StatefulBuilder(
         builder: (context, setStateDialog) {
           return AlertDialog(
             backgroundColor: const Color(0xFF1E1E2A),
-            title: const Text('Notification Preferences', style: TextStyle(color: Colors.white)),
+            title: const Text(
+              'Notification Preferences',
+              style: TextStyle(color: Colors.white),
+            ),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 SwitchListTile(
-                  title: const Text('Push Notifications', style: TextStyle(color: Colors.white)),
+                  title: const Text(
+                    'Push Notifications',
+                    style: TextStyle(color: Colors.white),
+                  ),
                   value: pushEnabled,
                   onChanged: (val) => setStateDialog(() => pushEnabled = val),
-                  activeColor: const Color(0xFFF43F5E),
+                  activeThumbColor: const Color(0xFFF43F5E),
                 ),
                 SwitchListTile(
-                  title: const Text('Email Notifications', style: TextStyle(color: Colors.white)),
+                  title: const Text(
+                    'Email Notifications',
+                    style: TextStyle(color: Colors.white),
+                  ),
                   value: emailEnabled,
                   onChanged: (val) => setStateDialog(() => emailEnabled = val),
-                  activeColor: const Color(0xFFF43F5E),
+                  activeThumbColor: const Color(0xFFF43F5E),
                 ),
                 SwitchListTile(
-                  title: const Text('In-App Notifications', style: TextStyle(color: Colors.white)),
+                  title: const Text(
+                    'In-App Notifications',
+                    style: TextStyle(color: Colors.white),
+                  ),
                   value: inAppEnabled,
                   onChanged: (val) => setStateDialog(() => inAppEnabled = val),
-                  activeColor: const Color(0xFFF43F5E),
+                  activeThumbColor: const Color(0xFFF43F5E),
                 ),
               ],
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('Cancel', style: TextStyle(color: Colors.white54)),
+                child: const Text(
+                  'Cancel',
+                  style: TextStyle(color: Colors.white54),
+                ),
               ),
               ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFF43F5E)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFF43F5E),
+                ),
                 onPressed: () {
-                  Navigator.pop(context);
+                  () async {
+                    try {
+                      await api.updateNotificationPreferences({
+                        'push_enabled': pushEnabled,
+                        'email_enabled': emailEnabled,
+                        'in_app_enabled': inAppEnabled,
+                      });
+                      await ref
+                          .read(settingsProvider.notifier)
+                          .updateNotifications(pushEnabled);
+                      await PushNotificationService().setEnabled(pushEnabled);
+                      if (context.mounted) Navigator.pop(context);
+                    } catch (error) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Could not save notification preferences: $error',
+                            ),
+                          ),
+                        );
+                      }
+                    }
+                  }();
                 },
                 child: const Text('Save'),
               ),

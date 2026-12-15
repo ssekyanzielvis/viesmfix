@@ -217,8 +217,19 @@ class PlaybackProgressResponse(BaseModel):
 # Phase 9: Downloads & Offline Viewing
 class DownloadCreate(BaseModel):
     content_id: int
-    content_type: str = "movie" # movie, episode
-    quality: str = "1080p" # 480p, 720p, 1080p, 4k
+    content_type: str = "movie"  # movie, episode
+    quality: str = "1080p"       # 480p, 720p, 1080p, 4k
+    title: Optional[str] = None
+    series_id: Optional[int] = None
+    season_id: Optional[int] = None
+    season_number: Optional[int] = None
+    episode_number: Optional[int] = None
+
+
+class SeasonDownloadCreate(BaseModel):
+    series_id: int
+    season_number: int
+    quality: str = "720p"
 
 
 class MediaStreamCreate(BaseModel):
@@ -395,6 +406,8 @@ class MetricsResponse(BaseModel):
 class CommentCreate(BaseModel):
     content: str
     parent_id: Optional[int] = None
+    title: Optional[str] = None
+    username: Optional[str] = None
 
 class CommentResponse(BaseModel):
     id: int
@@ -451,8 +464,118 @@ class LiveStreamCreate(BaseModel):
     end_time: Optional[datetime] = None
     status: str = "scheduled" # scheduled, live, ended
     viewer_count: int = 0
+    viewer_count_available: bool = False
     stream_url: str
+    stream_available: bool = False
+    home_team: Optional[str] = None
+    away_team: Optional[str] = None
+    home_score: Optional[int] = None
+    away_score: Optional[int] = None
+    league: Optional[str] = None
+    match_status: Optional[str] = None
 
 class LiveStreamResponse(LiveStreamCreate):
     class Config:
         from_attributes = True
+
+
+# =========================================================
+# INTERNET ARCHIVE HYBRID STREAMING SCHEMAS
+# =========================================================
+
+class IAVideoFile(BaseModel):
+    filename: str
+    format: str
+    size_bytes: int = 0
+    duration_seconds: Optional[float] = None
+    width: Optional[int] = None
+    height: Optional[int] = None
+    source: str = "original"  # original, derivative
+    is_Full_Feature_Candidate: bool = False
+    is_supplementary: bool = False  # trailer, sample, promo, clip
+    playback_url: str
+
+
+class IARightsMetadata(BaseModel):
+    ia_identifier: str
+    source_url: str
+    copyright_statement: Optional[str] = None
+    license_url: Optional[str] = None
+    rights_holder: Optional[str] = None
+    commercial_use_permitted: bool = False
+    redistribution_permitted: bool = False
+    geo_restrictions: List[str] = []
+    verification_status: str = "pending_verification"  # pending_verification, approved, rejected, revoked
+    admin_approved: bool = False
+    verified_by: Optional[str] = None
+    verified_at: Optional[datetime] = None
+
+
+class IAMovieItem(BaseModel):
+    identifier: str
+    title: str
+    description: Optional[str] = None
+    year: Optional[int] = None
+    director: Optional[str] = None
+    creator: Optional[str] = None
+    runtime_minutes: Optional[int] = None
+    collection: List[str] = []
+    mediatype: str = "movies"
+    thumbnail_url: str
+    source_url: str
+    downloads: int = 0
+    video_files: List[IAVideoFile] = []
+    preferred_file: Optional[IAVideoFile] = None
+    has_playable_feature: bool = False
+    rights: IARightsMetadata
+
+
+class IASearchResponse(BaseModel):
+    query: str
+    collection: str
+    page: int
+    rows: int
+    total_found: int
+    items: List[IAMovieItem]
+
+
+class IATMDBMatchResult(BaseModel):
+    ia_identifier: str
+    ia_title: str
+    ia_year: Optional[int] = None
+    ia_director: Optional[str] = None
+    ia_runtime_minutes: Optional[int] = None
+    tmdb_id: int
+    tmdb_title: str
+    tmdb_original_title: Optional[str] = None
+    tmdb_release_year: Optional[int] = None
+    tmdb_director: Optional[str] = None
+    tmdb_runtime_minutes: Optional[int] = None
+    tmdb_poster_path: Optional[str] = None
+    confidence_score: float = 0.0  # 0.0 to 100.0
+    match_reasons: List[str] = []
+    requires_admin_confirmation: bool = True
+    already_exists_in_catalog: bool = False
+
+
+class IAImportApproveRequest(BaseModel):
+    ia_identifier: str
+    tmdb_id: Optional[int] = None
+    movie_id: Optional[int] = None
+    selected_filename: Optional[str] = None
+    copyright_statement: Optional[str] = None
+    license_url: Optional[str] = None
+    rights_holder: Optional[str] = None
+    commercial_use_permitted: bool = False
+    redistribution_permitted: bool = False
+    geo_restrictions: List[str] = []
+    verification_status: str = "pending_verification"  # pending_verification, approved, rejected
+    publish_after_approval: bool = False
+    set_as_preferred_source: bool = False
+
+
+class IASourcePreferenceRequest(BaseModel):
+    movie_id: int
+    preferred_source: str  # cloudflare, internet_archive, direct
+    disable_source: Optional[str] = None
+

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../presentation/features/movie/screens/movie_detail_screen.dart';
 import '../../presentation/features/movie/screens/where_to_watch_screen.dart';
+import '../../presentation/features/series/screens/series_detail_screen.dart';
 import '../../presentation/features/search/screens/search_screen.dart';
 import '../../presentation/screens/news_screen.dart';
 import '../../presentation/screens/news_search_screen.dart';
@@ -19,14 +20,20 @@ import '../../presentation/features/auth/screens/signup_screen.dart';
 
 import '../../presentation/screens/main_screen.dart';
 import '../../presentation/features/profile/screens/contact_support_screen.dart';
+import '../../presentation/features/profile/screens/subscription_screen.dart';
+import '../../presentation/features/explore/screens/explore_screen.dart';
+import '../../presentation/features/splash/screens/vmf_splash_screen.dart';
 
 // Route names
 class AppRoutes {
+  static const splash = '/splash';
   static const home = '/';
   static const movieDetail = '/movie/:id';
   static const search = '/search';
+  static const explore = '/explore';
   static const watchlist = '/watchlist';
   static const profile = '/profile';
+  static const subscription = '/subscription';
   static const settings = '/settings';
   static const login = '/login';
   static const signup = '/signup';
@@ -49,13 +56,31 @@ class AppRoutes {
 // Router provider
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
-    initialLocation: AppRoutes.home,
-    debugLogDiagnostics: true,
+    initialLocation: AppRoutes.splash,
+    debugLogDiagnostics: false,
     routes: [
+      GoRoute(
+        path: AppRoutes.splash,
+        name: 'splash',
+        builder: (context, state) => const VmfSplashScreen(),
+      ),
       GoRoute(
         path: AppRoutes.home,
         name: 'home',
-        builder: (context, state) => const MainScreen(),
+        pageBuilder: (context, state) => CustomTransitionPage<void>(
+          key: state.pageKey,
+          transitionDuration: const Duration(milliseconds: 300),
+          transitionsBuilder: (context, animation, secondaryAnimation, child) {
+            return FadeTransition(
+              opacity: CurvedAnimation(
+                parent: animation,
+                curve: Curves.easeOut,
+              ),
+              child: child,
+            );
+          },
+          child: const MainScreen(),
+        ),
       ),
       GoRoute(
         path: '/movie/:id',
@@ -63,6 +88,18 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           final id = int.parse(state.pathParameters['id']!);
           return MovieDetailScreen(movieId: id);
+        },
+      ),
+      GoRoute(
+        path: '/series/:id',
+        name: 'series-detail',
+        builder: (context, state) {
+          final id = int.parse(state.pathParameters['id']!);
+          final byTmdb = state.uri.queryParameters['source'] != 'local';
+          return SeriesDetailScreen(
+            seriesId: byTmdb ? null : id,
+            tmdbId: byTmdb ? id : null,
+          );
         },
       ),
       GoRoute(
@@ -141,6 +178,16 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.signup,
         name: 'signup',
         builder: (context, state) => const SignupScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.explore,
+        name: 'explore',
+        builder: (context, state) => const ExploreScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.subscription,
+        name: 'subscription',
+        builder: (context, state) => const SubscriptionScreen(),
       ),
       GoRoute(
         path: '/contact-support',

@@ -50,7 +50,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       }
     } catch (e) {
       if (mounted) {
-        context.showErrorSnackBar(e.toString());
+        context.showErrorSnackBar(AuthStateNotifier.formatAuthError(e));
       }
     } finally {
       if (mounted) {
@@ -75,7 +75,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       }
     } catch (e) {
       if (mounted) {
-        context.showErrorSnackBar(e.toString());
+        context.showErrorSnackBar(AuthStateNotifier.formatAuthError(e));
       }
     } finally {
       if (mounted) {

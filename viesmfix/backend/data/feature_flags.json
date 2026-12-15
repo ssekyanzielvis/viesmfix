@@ -1,0 +1,16 @@
+{
+  "subscriptions_enabled": true,
+  "comments_enabled": true,
+  "ratings_enabled": true,
+  "downloads_enabled": true,
+  "live_sports_enabled": true,
+  "live_news_enabled": true,
+  "ai_recommendations_enabled": true,
+  "watch_parties_enabled": false,
+  "maintenance_mode": true,
+  "kill_sports_streams": true,
+  "disable_ai_generation": true,
+  "disable_chat": true,
+  "enforce_strict_auth": true,
+  "block_all_vpn": true
+}

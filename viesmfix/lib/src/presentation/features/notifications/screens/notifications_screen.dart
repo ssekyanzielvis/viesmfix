@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../../../services/api/backend_api_service.dart';
+import '../../auth/providers/auth_provider.dart';
+import '../../gamification/screens/gamification_dashboard.dart';
 
 final notificationsProvider = StateNotifierProvider<NotificationsNotifier, AsyncValue<List<Map<String, dynamic>>>>((ref) {
+  ref.watch(authStateProvider.select((s) => s.user?.id));
   return NotificationsNotifier();
 });
 
@@ -58,8 +61,23 @@ class NotificationsNotifier extends StateNotifier<AsyncValue<List<Map<String, dy
   }
 }
 
-class NotificationsScreen extends ConsumerWidget {
+class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
+
+  @override
+  ConsumerState<NotificationsScreen> createState() => _NotificationsScreenState();
+}
+
+class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ref.read(notificationsProvider.notifier).loadNotifications();
+      }
+    });
+  }
 
   void _showNotificationDetail(BuildContext context, WidgetRef ref, Map<String, dynamic> n) {
     if (n['is_read'] != true) {
@@ -151,35 +169,49 @@ class NotificationsScreen extends ConsumerWidget {
                         child: const Text('Close'),
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: Colors.black,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        ),
-                        onPressed: () {
-                          Navigator.pop(ctx);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('Opening details for "$title"...'),
-                              duration: const Duration(seconds: 2),
-                              behavior: SnackBarBehavior.floating,
-                            ),
-                          );
-                        },
-                        child: Text(
-                          type == 'sports'
-                              ? 'Watch Stream'
-                              : type == 'new_movie'
-                                  ? 'Watch Movie'
-                                  : 'View Details',
-                          style: const TextStyle(fontWeight: FontWeight.bold),
+                    if (type != 'support_reply') ...[
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: Colors.black,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                          onPressed: () {
+                            Navigator.pop(ctx);
+                            if (type == 'gamification_target' ||
+                                type == 'gamification_reward') {
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => const GamificationDashboard(),
+                                ),
+                              );
+                              return;
+                            }
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('Opening details for "$title"...'),
+                                duration: const Duration(seconds: 2),
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
+                          },
+                          child: Text(
+                            (type == 'gamification_target' ||
+                                    type == 'gamification_reward')
+                                ? 'Play Quiz & Claim Rewards'
+                                : type == 'sports'
+                                    ? 'Watch Stream'
+                                    : type == 'new_movie'
+                                        ? 'Watch Movie'
+                                        : 'View Details',
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ],
@@ -191,7 +223,7 @@ class NotificationsScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final notificationsState = ref.watch(notificationsProvider);
 
     return Scaffold(
@@ -201,6 +233,13 @@ class NotificationsScreen extends ConsumerWidget {
         elevation: 0,
         title: const Text('Notifications', style: TextStyle(fontWeight: FontWeight.bold)),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh, size: 20),
+            tooltip: 'Refresh notifications',
+            onPressed: () {
+              ref.read(notificationsProvider.notifier).loadNotifications();
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.done_all, size: 20),
             tooltip: 'Mark all as read',
@@ -382,6 +421,15 @@ class NotificationsScreen extends ConsumerWidget {
       case 'trending_movie':
         icon = Icons.trending_up;
         color = Colors.white70;
+        break;
+      case 'gamification_target':
+      case 'gamification_reward':
+        icon = Icons.emoji_events;
+        color = const Color(0xFFF59E0B); // Amber/Gold
+        break;
+      case 'support_reply':
+        icon = Icons.support_agent_rounded;
+        color = const Color(0xFF9333EA); // Purple
         break;
       case 'new_message_from_admin':
       default:

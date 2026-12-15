@@ -244,71 +244,89 @@ class AppLocalizationsZh extends AppLocalizations {
   String get close => '关闭';
 
   @override
-  String get news => 'News';
+  String get news => '新闻';
 
   @override
-  String get newsHeadlines => 'Headlines';
+  String get newsHeadlines => '头条';
 
   @override
-  String get newsSearch => 'Search News';
+  String get newsSearch => '搜索新闻';
 
   @override
-  String get newsBookmarks => 'Bookmarked Articles';
+  String get newsBookmarks => '已收藏文章';
 
   @override
-  String get newsGeneral => 'General';
+  String get newsGeneral => '综合';
 
   @override
-  String get newsTechnology => 'Technology';
+  String get newsTechnology => '科技';
 
   @override
-  String get newsSports => 'Sports';
+  String get newsSports => '体育';
 
   @override
-  String get newsBusiness => 'Business';
+  String get newsBusiness => '商业';
 
   @override
-  String get newsEntertainment => 'Entertainment';
+  String get newsEntertainment => '娱乐';
 
   @override
-  String get newsScience => 'Science';
+  String get newsScience => '科学';
 
   @override
-  String get newsHealth => 'Health';
+  String get newsHealth => '健康';
 
   @override
-  String get newsNoArticles => 'No news articles found';
+  String get newsNoArticles => '未找到新闻文章';
 
   @override
-  String get newsLoadFailed => 'Failed to load news';
+  String get newsLoadFailed => '新闻加载失败';
 
   @override
-  String get newsSearchPlaceholder => 'Search news...';
+  String get newsSearchPlaceholder => '搜索新闻...';
 
   @override
-  String get newsNoBookmarks => 'No bookmarks yet';
+  String get newsNoBookmarks => '暂无收藏';
 
   @override
-  String get newsBookmarkHint => 'Bookmark articles to read later';
+  String get newsBookmarkHint => '收藏文章以便稍后阅读';
 
   @override
-  String get newsReadFullArticle => 'Read Full Article';
+  String get newsReadFullArticle => '阅读全文';
 
   @override
-  String get newsShare => 'Share Article';
+  String get newsShare => '分享文章';
 
   @override
-  String get newsRemoveBookmark => 'Remove Bookmark';
+  String get newsRemoveBookmark => '取消收藏';
 
   @override
-  String get newsRemoveBookmarkMessage => 'Remove this article from bookmarks?';
+  String get newsRemoveBookmarkMessage => '要取消收藏这篇文章吗？';
 
   @override
-  String get newsRateLimitError => 'Rate Limit Exceeded';
+  String get newsRateLimitError => '请求次数超出限制';
 
   @override
-  String get newsConnectionError => 'Connection Error';
+  String get newsConnectionError => '连接错误';
 
   @override
-  String get newsAuthError => 'Authentication Error';
+  String get newsAuthError => '身份验证错误';
+
+  @override
+  String get movies => '电影';
+
+  @override
+  String get liveSports => '体育直播';
+
+  @override
+  String get downloads => '下载';
+
+  @override
+  String get aiHub => 'AI中心';
+
+  @override
+  String get noRecommendations => '暂无推荐内容。';
+
+  @override
+  String get feedLoadFailed => '加载信息流失败';
 }

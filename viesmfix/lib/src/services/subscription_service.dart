@@ -29,20 +29,62 @@ class SubscriptionService extends ChangeNotifier {
 
   bool get hasActiveSubscription =>
       _activeSubscription != null &&
-      _activeSubscription!['status'] == 'active';
+      (_activeSubscription!['is_active'] == true ||
+          _activeSubscription!['status'] == 'active' ||
+          _activeSubscription!['has_active_access'] == true);
 
   String get currentTierName =>
-      _activeSubscription?['tier_name'] ?? 'Free';
+      _activeSubscription?['effective_tier']?.toString() ??
+      _activeSubscription?['tier_name']?.toString() ??
+      'Free';
+
+  /// Server-authoritative entitlements map decoupled from package names.
+  Map<String, dynamic> get entitlements {
+    final raw = _activeSubscription?['entitlements'];
+    if (raw is Map) return Map<String, dynamic>.from(raw);
+    return const <String, dynamic>{};
+  }
+
+  /// Checks a capability flag or quota directly against server entitlements
+  /// instead of hardcoding package names like Silver/Gold/Diamond/Family.
+  bool hasCapability(String capabilityKey) {
+    final ent = entitlements;
+    if (capabilityKey == 'ad_free') {
+      return ent['ads_enabled'] == false;
+    }
+    if (capabilityKey == 'multiple_profiles') {
+      return maxProfiles > 1 || ent['can_manage_household_profiles'] == true;
+    }
+    final val = ent[capabilityKey];
+    if (val is bool) return val;
+    if (val is num) return val > 0;
+    return false;
+  }
 
   String get maxQuality =>
-      _activeSubscription?['max_quality'] ?? '480p';
+      entitlements['max_stream_quality']?.toString() ??
+      _activeSubscription?['max_quality']?.toString() ??
+      '480p';
 
   int get maxScreens =>
-      _activeSubscription?['max_screens'] ?? 1;
+      (entitlements['max_concurrent_streams'] as num?)?.toInt() ??
+      (_activeSubscription?['max_screens'] as num?)?.toInt() ??
+      1;
+
+  int get maxProfiles =>
+      (entitlements['max_profiles'] as num?)?.toInt() ?? 1;
+
+  bool get canDownload => hasCapability('can_download');
+  bool get canWatchPremiumMovies => hasCapability('can_watch_premium_movies');
+  bool get canManageHouseholdProfiles => hasCapability('multiple_profiles');
+  bool get adsEnabled => entitlements['ads_enabled'] ?? !hasActiveSubscription;
 
   bool get isPremium {
-    final tier = currentTierName.toLowerCase();
-    return tier == 'premium' || tier == 'standard';
+    if (entitlements.isNotEmpty) {
+      return hasCapability('can_watch_premium_movies') ||
+          hasCapability('can_watch_standard_movies');
+    }
+    return hasActiveSubscription && currentTierName.toLowerCase() != 'free';
   }
 
   SubscriptionService._internal();

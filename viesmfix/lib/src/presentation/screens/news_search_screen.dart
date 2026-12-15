@@ -1,6 +1,8 @@
 // ignore_for_file: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../core/router/app_router.dart';
 import '../../domain/entities/news_article_entity.dart';
 import '../providers/news_providers.dart';
 import '../widgets/news_responsive_widgets.dart';
@@ -36,25 +38,38 @@ class _NewsSearchScreenState extends ConsumerState<NewsSearchScreen> {
     }
   }
 
-  void _loadMore() {
-    if (_searchController.text.isNotEmpty) {
+  Future<void> _loadMore() async {
+    if (_searchController.text.isNotEmpty && !_isLoadingMore) {
       setState(() {
         _isLoadingMore = true;
         _currentPage++;
       });
-      _performSearch();
+      try {
+        await ref.read(newsProvider.notifier).search(
+          query: _searchController.text,
+          from: _fromDate,
+          to: _toDate,
+          sortBy: _sortBy,
+          page: _currentPage,
+          append: true,
+        );
+      } finally {
+        if (mounted) {
+          setState(() => _isLoadingMore = false);
+        }
+      }
     }
   }
 
   void _performSearch() {
-    ref
-        .read(newsProvider.notifier)
-        .search(
-          query: _searchController.text,
-          from: _fromDate,
-          to: _toDate,
-          page: _currentPage,
-        );
+    ref.read(newsProvider.notifier).search(
+      query: _searchController.text,
+      from: _fromDate,
+      to: _toDate,
+      sortBy: _sortBy,
+      page: _currentPage,
+      append: false,
+    );
   }
 
   @override
@@ -162,10 +177,9 @@ class _NewsSearchScreenState extends ConsumerState<NewsSearchScreen> {
                     ...articles.map(
                       (article) => EnhancedNewsArticleCard(
                         article: article,
-                        onTap: () => Navigator.pushNamed(
-                          context,
-                          '/news/article',
-                          arguments: article,
+                        onTap: () => context.push(
+                          AppRoutes.newsArticle,
+                          extra: article,
                         ),
                         onBookmark: () => _toggleBookmark(article),
                       ),
@@ -174,7 +188,7 @@ class _NewsSearchScreenState extends ConsumerState<NewsSearchScreen> {
                   ],
                 );
               },
-              loading: () => NewsGridShimmer(),
+              loading: () => const NewsGridShimmer(),
               error: (error, stack) => NewsErrorState(
                 error: error.toString(),
                 onRetry: _performSearch,
@@ -186,12 +200,14 @@ class _NewsSearchScreenState extends ConsumerState<NewsSearchScreen> {
     );
   }
 
-  void _toggleBookmark(NewsArticleEntity article) {
+  Future<void> _toggleBookmark(NewsArticleEntity article) async {
+    ref.read(newsProvider.notifier).toggleBookmarkLocal(article.id);
     if (article.isBookmarked) {
-      ref.read(removeBookmarkUseCaseProvider).call(article.id);
+      await ref.read(removeBookmarkUseCaseProvider).call(article.id);
     } else {
-      ref.read(bookmarkArticleUseCaseProvider).call(article);
+      await ref.read(bookmarkArticleUseCaseProvider).call(article);
     }
+    ref.invalidate(bookmarkedArticlesProvider);
   }
 
   void _showFilterDialog() {

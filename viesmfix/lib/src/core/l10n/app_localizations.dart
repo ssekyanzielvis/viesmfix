@@ -709,6 +709,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Authentication Error'**
   String get newsAuthError;
+
+  /// No description provided for @movies.
+  ///
+  /// In en, this message translates to:
+  /// **'Movies'**
+  String get movies;
+
+  /// No description provided for @liveSports.
+  ///
+  /// In en, this message translates to:
+  /// **'Live Sports'**
+  String get liveSports;
+
+  /// No description provided for @downloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads'**
+  String get downloads;
+
+  /// No description provided for @aiHub.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Hub'**
+  String get aiHub;
+
+  /// No description provided for @noRecommendations.
+  ///
+  /// In en, this message translates to:
+  /// **'No recommendations available.'**
+  String get noRecommendations;
+
+  /// No description provided for @feedLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load feed'**
+  String get feedLoadFailed;
 }
 
 class _AppLocalizationsDelegate

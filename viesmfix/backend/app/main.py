@@ -1,6 +1,7 @@
 from fastapi import FastAPI, Request
 from fastapi import status as http_status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import HTTPException, RequestValidationError
 from fastapi.openapi.utils import get_openapi
@@ -14,7 +15,7 @@ import os
 load_dotenv(os.path.join(os.path.dirname(__file__), "../.env"))
 
 from app.core.config import settings
-from app.routes.v1 import catalog, streaming, admin, ai, engagement, notifications, live, monetization, downloads, ws, health, observability, categories, support, news, sports, user_profile
+from app.routes.v1 import catalog, streaming, admin, ai, engagement, notifications, live, monetization, downloads, ws, health, observability, categories, support, news, sports, user_profile, multimedia
 from app.core.logging import setup_logging
 
 logger = logging.getLogger("uvicorn.error")
@@ -35,7 +36,8 @@ app = FastAPI(
     openapi_url="/openapi.json"
 )
 
-# ─── CORS Middleware ──────────────────────────────────────────────────────────
+# ─── Compression & CORS Middleware ────────────────────────────────────────────
+app.add_middleware(GZipMiddleware, minimum_size=1024)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -106,28 +108,43 @@ app.include_router(catalog.router,      prefix=f"{API_PREFIX}/catalog",      tag
 app.include_router(streaming.router,    prefix=f"{API_PREFIX}/streaming",    tags=["Streaming"])
 app.include_router(live.router,         prefix=f"{API_PREFIX}/live",         tags=["Live Programming"])
 app.include_router(monetization.router, prefix=f"{API_PREFIX}/monetization", tags=["Monetization"])
+app.include_router(monetization.router, prefix=f"{API_PREFIX}/subscriptions", tags=["Subscriptions & Billing"])
+app.include_router(monetization.router, prefix=f"{API_PREFIX}/payments", tags=["Payments & Webhooks"])
+app.include_router(monetization.router, prefix=f"{API_PREFIX}/billing", tags=["Billing & Invoices"])
+app.include_router(monetization.router, prefix=f"{API_PREFIX}/entitlements", tags=["Entitlements & Devices"])
 app.include_router(engagement.router,   prefix=f"{API_PREFIX}/engagement",   tags=["Engagement & WebSockets"])
 app.include_router(ai.router,           prefix=f"{API_PREFIX}/ai",           tags=["AI Services"])
 app.include_router(admin.router, prefix="/api/v1/admin", tags=["Admin CMS"])
+from app.routes.v1 import admin_analytics, admin_subscriptions, engagement_events, series_admin, series_public, discovery, gamification, recommendations, community
+app.include_router(community.router, prefix="/api/v1/community", tags=["Entertainment Community & Moderation"])
+app.include_router(recommendations.router, prefix="/api/v1/recommendations", tags=["Intelligent Recommendation Engine"])
+app.include_router(admin_subscriptions.router, prefix="/api/v1/admin/subscriptions", tags=["Admin Subscriptions & Revenue"])
+app.include_router(admin_subscriptions.router, prefix="/api/v1/admin/monetization", tags=["Admin Subscriptions & Revenue"])
+app.include_router(engagement_events.router, prefix="/api/v1/engagement", tags=["Engagement Events"])
+app.include_router(admin_analytics.router, prefix="/api/v1/admin", tags=["Admin Analytics"])
+app.include_router(series_admin.router, prefix="/api/v1/admin/series", tags=["Admin Series & Bulk Upload"])
+app.include_router(series_public.router, prefix="/api/v1/series", tags=["Series & Episodes"])
+app.include_router(discovery.router, prefix="/api/v1/discovery", tags=["Unified Discovery & Availability"])
+app.include_router(gamification.router, prefix="/api/v1/gamification", tags=["Gamification & Quizzes"])
 app.include_router(ws.router, prefix="/api/v1/ws", tags=["WebSockets"])
 app.include_router(notifications.router, prefix=f"{settings.API_V1_STR}/notifications", tags=["notifications"])
 app.include_router(live.router, prefix=f"{settings.API_V1_STR}/live", tags=["live"])
 app.include_router(downloads.router, prefix="/api/v1/downloads", tags=["Downloads"])
-app.include_router(engagement.router, prefix="/api/v1/engagement", tags=["Engagement"])
-app.include_router(ai.router, prefix="/api/v1/ai", tags=["AI Integration"])
 app.include_router(observability.router, prefix="/api/v1/observability", tags=["System Observability"])
 app.include_router(categories.router, prefix="/api/v1/categories", tags=["Categories"])
 app.include_router(support.router, prefix="/api/v1/support", tags=["Support & Feedback"])
 app.include_router(news.router, prefix="/api/v1", tags=["News"])
 app.include_router(sports.router, prefix="/api/v1", tags=["Sports"])
 app.include_router(user_profile.router, prefix="/api/v1/user", tags=["User Profile & Telemetry"])
+app.include_router(multimedia.router, prefix="/api/v1/multimedia", tags=["Unified Multimedia Platform"])
 # ─── Static Mounts for HLS Video & Uploaded Avatars ──────────────────────────
-# Ensure streams and avatars directories exist
-streams_dir = os.path.join(os.getcwd(), "data", "streams")
-os.makedirs(streams_dir, exist_ok=True)
-app.mount("/streams", StaticFiles(directory=streams_dir), name="streams")
+# Mount from catalog_store.DATA_DIR/STREAMS_DIR so uploads & streams match regardless of cwd
+from app.services.catalog_store import DATA_DIR, STREAMS_DIR
 
-avatars_dir = os.path.join(os.getcwd(), "data", "avatars")
+os.makedirs(STREAMS_DIR, exist_ok=True)
+app.mount("/streams", StaticFiles(directory=STREAMS_DIR), name="streams")
+
+avatars_dir = os.path.join(DATA_DIR, "avatars")
 os.makedirs(avatars_dir, exist_ok=True)
 app.mount("/avatars", StaticFiles(directory=avatars_dir), name="avatars")
 

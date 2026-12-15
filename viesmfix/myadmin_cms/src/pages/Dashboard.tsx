@@ -1,174 +1,332 @@
-import React, { useState } from 'react'
-import { Activity, Users, DollarSign, Server, TrendingUp, Radio, Loader2, CheckCircle2, Sparkles, Trophy } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import {
+  Activity, Heart, Bookmark, MessageSquare, Star, PlayCircle, Flag,
+  RefreshCw, TrendingUp, Loader2, Users, DollarSign, Crown, Download,
+  AlertTriangle, Globe, Film, Tv, Clock, UserCheck, UserMinus
+} from 'lucide-react'
+import {
+  ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid
+} from 'recharts'
+import { api } from '../lib/api'
+
+interface ExecutiveSummary {
+  kpis: {
+    total_registered_users: number
+    daily_active_users: number
+    monthly_active_users: number
+    total_subscribers: number
+    total_revenue_ugx: number
+    total_revenue_usd: number
+    avg_watching_hours: number
+    retention_7d_pct: number
+    subscription_cancellations_total: number
+    subscription_cancellations_30d: number
+    streaming_failures: number
+    downloads_total: number
+    downloads_active: number
+  }
+  most_watched_movies: Array<{ movie_id: number; title: string; views: number; watch_hours: number }>
+  most_watched_series: Array<{ series_id: number; title: string; views: number }>
+  popular_genres: Array<{ genre: string; count: number }>
+  geographic_distribution: Array<{ country: string; users: number }>
+  highest_engagement_content: Array<{
+    movie_id: number; title: string; favorites: number; watchlist_adds: number
+    comments: number; ratings_count: number; plays: number; engagement_score: number
+  }>
+}
+
+interface Metric { value: number; available: boolean }
+interface DashboardData {
+  favorites: { total: Metric; last_7_days: Metric }
+  watchlist: { total: Metric; last_7_days: Metric }
+  comments: { total: Metric; flagged: Metric; pending: Metric; last_7_days: Metric }
+  ratings: { total: Metric; average: number | null }
+  playback: {
+    users_with_progress: Metric
+    total_watch_seconds: Metric
+    validated_watch_seconds?: Metric
+    playback_starts?: Metric
+    playback_completions?: Metric
+    active_last_7_days: Metric
+  }
+  events?: { total_events: Metric; detail_opens: Metric }
+  reports_pending: Metric
+}
+interface ContentRow {
+  movie_id: number; title: string; favorites: number; watchlist_adds: number
+  comments: number; ratings_count: number; avg_rating: number | null; playback_starts: number
+}
+
+const fmt = (m: Metric) => (m.available ? m.value.toLocaleString() : '0')
+const hours = (s: number) => `${(s / 3600).toFixed(1)} h`
+
+const ZERO_METRIC: Metric = { value: 0, available: true }
+const EMPTY_DASHBOARD: DashboardData = {
+  favorites: { total: ZERO_METRIC, last_7_days: ZERO_METRIC },
+  watchlist: { total: ZERO_METRIC, last_7_days: ZERO_METRIC },
+  comments: { total: ZERO_METRIC, flagged: ZERO_METRIC, pending: ZERO_METRIC, last_7_days: ZERO_METRIC },
+  ratings: { total: ZERO_METRIC, average: null },
+  playback: {
+    users_with_progress: ZERO_METRIC,
+    total_watch_seconds: ZERO_METRIC,
+    validated_watch_seconds: ZERO_METRIC,
+    playback_starts: ZERO_METRIC,
+    playback_completions: ZERO_METRIC,
+    active_last_7_days: ZERO_METRIC,
+  },
+  events: { total_events: ZERO_METRIC, detail_opens: ZERO_METRIC },
+  reports_pending: ZERO_METRIC,
+}
 
 export default function Dashboard() {
-  const [generating, setGenerating] = useState(false)
-  const [success, setSuccess] = useState('')
+  const [data, setData] = useState<DashboardData | null>(null)
+  const [exec, setExec] = useState<ExecutiveSummary | null>(null)
+  const [rows, setRows] = useState<ContentRow[]>([])
+  const [loading, setLoading] = useState(true)
+  const [needsSync, setNeedsSync] = useState(false)
+  const [updatedAt, setUpdatedAt] = useState<Date | null>(null)
 
-  const handleGenerateReport = () => {
-    setGenerating(true)
-    setTimeout(() => {
-      // Mock CSV generation
-      const csvData = "Date,Revenue,Active Users,Streams\n2026-07-01,$124500,84201,1204"
-      const blob = new Blob([csvData], { type: 'text/csv' })
-      const url = window.URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `platform_report_${new Date().toISOString().split('T')[0]}.csv`
-      a.click()
-      window.URL.revokeObjectURL(url)
-      
-      setGenerating(false)
-      setSuccess('Report generated successfully!')
-      setTimeout(() => setSuccess(''), 3000)
-    }, 1500)
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true)
+    try {
+      const [d, c, ex] = await Promise.all([
+        api.get<DashboardData>('/admin/analytics/dashboard'),
+        api.get<{ available: boolean; items: ContentRow[] }>('/admin/analytics/content-performance', { params: { limit: 10 } }),
+        api.get<ExecutiveSummary>('/admin/analytics/executive-summary').catch(() => ({ data: null })),
+      ])
+      setData(d.data)
+      setRows(c.data.items ?? [])
+      if (ex.data) setExec(ex.data)
+      setUpdatedAt(new Date())
+      setNeedsSync(false)
+    } catch {
+      setData(prev => prev ?? EMPTY_DASHBOARD)
+      setNeedsSync(true)
+    } finally {
+      if (!silent) setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => { load() }, [load])
+
+  useEffect(() => {
+    if (!needsSync) return
+    const timer = window.setTimeout(() => {
+      load(true)
+    }, 3000)
+    return () => window.clearTimeout(timer)
+  }, [needsSync, load])
+
+  const exportCsv = () => {
+    if (!data) return
+    const lines = [
+      'Metric,Value',
+      `Favorites total,${data.favorites.total.value}`,
+      `Watchlist total,${data.watchlist.total.value}`,
+      `Comments total,${data.comments.total.value}`,
+      `Ratings total,${data.ratings.total.value}`,
+      `Reports pending,${data.reports_pending.value}`,
+      '',
+      'Title,Favorites,Watchlist,Comments,Ratings,Avg rating,Playback starts',
+      ...rows.map(r => `"${r.title.replace(/"/g, '""')}",${r.favorites},${r.watchlist_adds},${r.comments},${r.ratings_count},${r.avg_rating ?? ''},${r.playback_starts}`),
+    ]
+    const url = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `engagement_report_${new Date().toISOString().split('T')[0]}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
   }
 
-  const stats = [
-    { label: 'Revenue (30d)', value: '$124,500', icon: DollarSign, trend: '+14%' },
-    { label: 'Active Users', value: '84,201', icon: Users, trend: '+5%' },
-    { label: 'Active Streams', value: '1,204', icon: Radio, trend: '+12%' },
-    { label: 'Server Uptime', value: '99.99%', icon: Server, trend: 'Optimal' },
-  ]
-
-  const trending = [
-    { title: 'The Matrix 4', type: 'Movie', views: '2.4M', status: 'Live' },
-    { title: 'Breaking Bad', type: 'Series', views: '1.8M', status: 'Live' },
-    { title: 'UCL Final', type: 'Sports', views: '4.2M', status: 'Live Now' },
-    { title: 'CNN News', type: 'Live TV', views: '800K', status: 'Live Now' },
-  ]
+  const stats = data ? [
+    { label: 'Favorites', value: fmt(data.favorites.total), sub: `+${fmt(data.favorites.last_7_days)} in 7d`, icon: Heart },
+    { label: 'Watchlist Adds', value: fmt(data.watchlist.total), sub: `+${fmt(data.watchlist.last_7_days)} in 7d`, icon: Bookmark },
+    { label: 'Comments', value: fmt(data.comments.total), sub: `${fmt(data.comments.pending)} pending · ${fmt(data.comments.flagged)} flagged`, icon: MessageSquare },
+    { label: 'Ratings', value: fmt(data.ratings.total), sub: data.ratings.average != null ? `avg ${data.ratings.average} / 5` : 'no ratings yet', icon: Star },
+    { label: 'Viewers With Progress', value: fmt(data.playback.users_with_progress), sub: `${fmt(data.playback.active_last_7_days)} active in 7d`, icon: PlayCircle },
+    {
+      label: 'Validated Watch Time',
+      value: data.playback.validated_watch_seconds?.available
+        ? hours(data.playback.validated_watch_seconds.value)
+        : (data.playback.total_watch_seconds.available ? hours(data.playback.total_watch_seconds.value) : '0.0 h'),
+      sub: data.playback.playback_starts?.available
+        ? `${fmt(data.playback.playback_starts)} starts · ${fmt(data.playback.playback_completions!)} completions`
+        : 'sum of saved positions',
+      icon: Activity,
+    },
+    { label: 'Pending Reports', value: fmt(data.reports_pending), sub: 'content reports to review', icon: Flag },
+  ] : []
 
   return (
     <div className="space-y-6 animate-in relative">
-      {success && (
-        <div className="absolute top-0 right-0 mt-2 mr-4 flex items-center gap-2 px-4 py-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 z-50 animate-in fade-in slide-in-from-top-4">
-          <CheckCircle2 size={16} /> {success}
-        </div>
-      )}
-
-      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-bold text-zinc-900 dark:text-white tracking-tight">Platform Overview</h2>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">Real-time metrics, streaming activity, and automated AI insights.</p>
-        </div>
-        <button 
-          onClick={handleGenerateReport} 
-          disabled={generating}
-          className="btn-primary flex items-center gap-2 disabled:opacity-50 transition-all cursor-pointer"
-        >
-          {generating ? <Loader2 size={16} className="animate-spin" /> : <Activity size={16} />} 
-          {generating ? 'Generating...' : 'Export Report'}
-        </button>
-      </div>
-
-      {/* Clean Monochrome AI Business Insights Banner */}
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 relative overflow-hidden shadow-sm transition-colors">
-        <div className="absolute top-0 right-0 p-4 opacity-5 dark:opacity-10 pointer-events-none">
-          <Sparkles size={64} className="text-zinc-900 dark:text-white" />
-        </div>
-        <h3 className="text-base font-bold text-zinc-900 dark:text-white flex items-center gap-2 mb-3">
-          <Sparkles className="text-zinc-900 dark:text-white" size={18} /> AI Business Insights
-        </h3>
-        <div className="space-y-2 relative z-10 text-sm">
-          <p className="text-zinc-600 dark:text-zinc-300 flex items-center gap-2">
-            <TrendingUp size={16} className="text-zinc-900 dark:text-white shrink-0" /> 
-            <strong className="text-zinc-900 dark:text-white font-semibold">Revenue increased 18%</strong> this week, driven by the Premier League derbies.
+          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+            Live engagement data from the database{updatedAt ? ` · updated ${updatedAt.toLocaleTimeString()}` : ''}.
           </p>
-          <p className="text-zinc-600 dark:text-zinc-300 flex items-center gap-2">
-            <Trophy size={16} className="text-zinc-900 dark:text-white shrink-0" /> 
-            <strong className="text-zinc-900 dark:text-white font-semibold">Liverpool generated 40%</strong> of today's total sports viewership.
-          </p>
+        </div>
+        <div className="flex gap-2">
+          <button onClick={() => load()} disabled={loading} className="btn-secondary flex items-center gap-2 disabled:opacity-50 cursor-pointer">
+            {loading ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />} Refresh
+          </button>
+          <button onClick={exportCsv} disabled={!data} className="btn-primary flex items-center gap-2 disabled:opacity-50 cursor-pointer">
+            <Activity size={16} /> Export Report
+          </button>
         </div>
       </div>
 
-      {/* KPI Metric Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {stats.map((stat, i) => (
-          <div key={i} className="metric-card p-6 flex flex-col justify-between group">
+        {[
+          { label: 'Total Registered Users', value: (exec?.kpis.total_registered_users ?? 0).toLocaleString(), sub: `DAU ${(exec?.kpis.daily_active_users ?? 0).toLocaleString()} · MAU ${(exec?.kpis.monthly_active_users ?? 0).toLocaleString()}`, icon: Users },
+          { label: 'Active Subscribers', value: (exec?.kpis.total_subscribers ?? 0).toLocaleString(), sub: `${exec?.kpis.subscription_cancellations_30d ?? 0} cancellations (30d) · ${exec?.kpis.subscription_cancellations_total ?? 0} total`, icon: Crown },
+          { label: 'Total Revenue', value: `UGX ${Math.round(exec?.kpis.total_revenue_ugx ?? 0).toLocaleString()}`, sub: `USD $${(exec?.kpis.total_revenue_usd ?? 0).toFixed(2)} completed payments`, icon: DollarSign },
+          { label: 'Avg Watching Hours', value: `${(exec?.kpis.avg_watching_hours ?? 0).toFixed(1)} h`, sub: `7-day user retention: ${(exec?.kpis.retention_7d_pct ?? 0).toFixed(1)}%`, icon: Clock },
+          { label: 'Downloads', value: (exec?.kpis.downloads_active ?? 0).toLocaleString(), sub: `${(exec?.kpis.downloads_total ?? 0).toLocaleString()} total offline records`, icon: Download },
+          { label: 'Streaming Failures', value: (exec?.kpis.streaming_failures ?? 0).toLocaleString(), sub: 'Reported movie & episode playback errors', icon: AlertTriangle },
+          { label: '7-Day Retention', value: `${(exec?.kpis.retention_7d_pct ?? 0).toFixed(1)}%`, sub: 'Returning viewers week-over-week', icon: UserCheck },
+          { label: 'Cancellations', value: (exec?.kpis.subscription_cancellations_total ?? 0).toLocaleString(), sub: `${exec?.kpis.subscription_cancellations_30d ?? 0} in last 30 days`, icon: UserMinus },
+          ...stats,
+        ].map((stat) => (
+          <div key={stat.label} className="metric-card p-6 flex flex-col justify-between">
             <div className="flex items-center justify-between text-zinc-500 dark:text-surface-400 mb-4">
               <span className="text-xs font-semibold uppercase tracking-wider">{stat.label}</span>
               <div className="p-2 rounded-lg bg-zinc-100 dark:bg-surface-800 border border-zinc-200 dark:border-surface-700/50 text-zinc-800 dark:text-white">
                 <stat.icon size={18} />
               </div>
             </div>
-            <div className="flex items-end justify-between mt-auto">
+            <div className="mt-auto">
               <span className="text-3xl font-bold text-zinc-900 dark:text-white tracking-tight">{stat.value}</span>
-              <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">{stat.trend}</span>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">{stat.sub}</p>
             </div>
           </div>
         ))}
       </div>
 
-      {/* Main Grid: Trending & Server Status */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Trending Table */}
-        <div className="lg:col-span-2 glass-card p-6">
-          <div className="flex items-center justify-between mb-6">
-            <div className="flex items-center gap-2 text-zinc-900 dark:text-white font-semibold">
-              <div className="p-1.5 rounded-lg bg-zinc-100 dark:bg-surface-800 text-zinc-900 dark:text-white">
-                <TrendingUp size={18} />
-              </div>
-              Trending Content
+      {/* Charts: Popular Genres & Geographic Distribution */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="glass-card p-6">
+          <div className="flex items-center gap-2 text-zinc-900 dark:text-white font-semibold mb-4">
+            <Film size={18} className="text-purple-500" />
+            <span>Most Popular Genres</span>
+          </div>
+          {(exec?.popular_genres?.length ?? 0) === 0 ? (
+            <p className="text-xs text-zinc-500 py-8 text-center">No genre distribution data yet.</p>
+          ) : (
+            <div className="h-64 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={exec?.popular_genres || []}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#27272a" />
+                  <XAxis dataKey="genre" tick={{ fontSize: 11, fill: '#a1a1aa' }} />
+                  <YAxis tick={{ fontSize: 11, fill: '#a1a1aa' }} />
+                  <Tooltip />
+                  <Bar dataKey="count" fill="#8b5cf6" radius={[6, 6, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
             </div>
-            <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Updated 2m ago</span>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Title</th>
-                  <th>Type</th>
-                  <th>Current Viewers</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {trending.map((item, i) => (
-                  <tr key={i} className="group">
-                    <td className="font-semibold text-zinc-900 dark:text-white">{item.title}</td>
-                    <td>
-                      <span className="px-2.5 py-0.5 rounded-full bg-zinc-100 dark:bg-surface-800 text-xs border border-zinc-200 dark:border-surface-700 font-medium text-zinc-700 dark:text-surface-300">
-                        {item.type}
-                      </span>
-                    </td>
-                    <td className="text-emerald-600 dark:text-emerald-400 font-semibold">{item.views}</td>
-                    <td>
-                      <span className="flex items-center gap-2 text-zinc-800 dark:text-zinc-200 font-medium bg-zinc-100 dark:bg-white/10 w-fit px-2.5 py-0.5 rounded-full border border-zinc-200 dark:border-white/15 text-xs">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                        {item.status}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          )}
         </div>
 
-        {/* Server Status */}
-        <div className="glass-card p-6 flex flex-col">
-          <div className="flex items-center justify-between mb-6">
-            <h3 className="text-base font-semibold text-zinc-900 dark:text-white flex items-center gap-2">
-              <Server size={18} className="text-zinc-500 dark:text-surface-400" /> Infrastructure
-            </h3>
-            <span className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold">All Systems Go</span>
+        <div className="glass-card p-6">
+          <div className="flex items-center gap-2 text-zinc-900 dark:text-white font-semibold mb-4">
+            <Globe size={18} className="text-emerald-500" />
+            <span>Geographic Distribution of Users</span>
           </div>
+          {(exec?.geographic_distribution?.length ?? 0) === 0 ? (
+            <p className="text-xs text-zinc-500 py-8 text-center">No geographic user data yet.</p>
+          ) : (
+            <div className="h-64 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={exec?.geographic_distribution || []}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#27272a" />
+                  <XAxis dataKey="country" tick={{ fontSize: 11, fill: '#a1a1aa' }} />
+                  <YAxis tick={{ fontSize: 11, fill: '#a1a1aa' }} />
+                  <Tooltip />
+                  <Bar dataKey="users" fill="#10b981" radius={[6, 6, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </div>
+      </div>
 
-          <div className="space-y-3 flex-1">
-            {['API Gateway', 'Video CDNs', 'Supabase Database', 'Transcoding Engine', 'Auth Service'].map((svc, i) => (
-              <div 
-                key={i} 
-                className="flex items-center justify-between p-3.5 rounded-xl bg-zinc-50 dark:bg-surface-900 border border-zinc-200 dark:border-surface-800 hover:border-zinc-300 dark:hover:border-surface-700 transition-colors"
-              >
-                <span className="text-zinc-800 dark:text-surface-200 font-medium text-sm">{svc}</span>
-                <span className="flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/20">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> 99.9%
-                </span>
-              </div>
-            ))}
+      {/* Most-Watched Movies & Most-Watched Series */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="glass-card p-6">
+          <div className="flex items-center gap-2 text-zinc-900 dark:text-white font-semibold mb-4">
+            <Film size={18} className="text-blue-500" />
+            <span>Most-Watched Movies</span>
           </div>
+          {(exec?.most_watched_movies?.length ?? 0) === 0 ? (
+            <p className="text-xs text-zinc-500 py-6 text-center">No movie watch history recorded yet.</p>
+          ) : (
+            <div className="space-y-2.5 text-sm">
+              {exec!.most_watched_movies.map((m, idx) => (
+                <div key={m.movie_id} className="flex items-center justify-between p-2.5 rounded-xl bg-zinc-50 dark:bg-surface-900/60">
+                  <span className="font-semibold text-zinc-900 dark:text-white truncate">
+                    #{idx + 1} {m.title}
+                  </span>
+                  <span className="text-xs text-zinc-500 shrink-0 ml-2">
+                    {m.views} views · {m.watch_hours}h
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="glass-card p-6">
+          <div className="flex items-center gap-2 text-zinc-900 dark:text-white font-semibold mb-4">
+            <Tv size={18} className="text-amber-500" />
+            <span>Most-Watched TV Series</span>
+          </div>
+          {(exec?.most_watched_series?.length ?? 0) === 0 ? (
+            <p className="text-xs text-zinc-500 py-6 text-center">No series episode views recorded yet.</p>
+          ) : (
+            <div className="space-y-2.5 text-sm">
+              {exec!.most_watched_series.map((s, idx) => (
+                <div key={s.series_id} className="flex items-center justify-between p-2.5 rounded-xl bg-zinc-50 dark:bg-surface-900/60">
+                  <span className="font-semibold text-zinc-900 dark:text-white truncate">
+                    #{idx + 1} {s.title}
+                  </span>
+                  <span className="text-xs text-zinc-500 shrink-0 ml-2">
+                    {s.views} episode views
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="glass-card p-6">
+        <div className="flex items-center gap-2 text-zinc-900 dark:text-white font-semibold mb-6">
+          <div className="p-1.5 rounded-lg bg-zinc-100 dark:bg-surface-800"><TrendingUp size={18} /></div>
+          Top Content by Engagement
+        </div>
+        <div className="overflow-x-auto">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Title</th><th>Favorites</th><th>Watchlist</th><th>Playback Starts</th><th>Comments</th><th>Rating</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.length === 0 && !loading && (
+                <tr><td colSpan={6} className="text-center text-zinc-500">No engagement data recorded yet.</td></tr>
+              )}
+              {rows.map(r => (
+                <tr key={r.movie_id}>
+                  <td className="font-semibold text-zinc-900 dark:text-white">{r.title}</td>
+                  <td>{r.favorites}</td>
+                  <td>{r.watchlist_adds}</td>
+                  <td>{r.playback_starts}</td>
+                  <td>{r.comments}</td>
+                  <td>{r.avg_rating != null ? `${r.avg_rating} (${r.ratings_count})` : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
     </div>

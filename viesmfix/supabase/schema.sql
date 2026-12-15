@@ -99,6 +99,29 @@ CREATE INDEX IF NOT EXISTS idx_friendships_friend_id ON friendships(friend_id);
 
 -- Row Level Security (RLS) Policies
 
+-- Replace policies owned by this schema when the script is rerun.
+DROP POLICY IF EXISTS "Public profiles are viewable by everyone" ON profiles;
+DROP POLICY IF EXISTS "Users can update own profile" ON profiles;
+DROP POLICY IF EXISTS "Users can insert own profile" ON profiles;
+DROP POLICY IF EXISTS "Users can view own watchlist" ON watchlist_items;
+DROP POLICY IF EXISTS "Users can insert into own watchlist" ON watchlist_items;
+DROP POLICY IF EXISTS "Users can delete from own watchlist" ON watchlist_items;
+DROP POLICY IF EXISTS "Ratings are viewable by everyone" ON ratings;
+DROP POLICY IF EXISTS "Users can insert own ratings" ON ratings;
+DROP POLICY IF EXISTS "Users can update own ratings" ON ratings;
+DROP POLICY IF EXISTS "Users can delete own ratings" ON ratings;
+DROP POLICY IF EXISTS "Reviews are viewable by everyone" ON reviews;
+DROP POLICY IF EXISTS "Users can insert own reviews" ON reviews;
+DROP POLICY IF EXISTS "Users can update own reviews" ON reviews;
+DROP POLICY IF EXISTS "Users can delete own reviews" ON reviews;
+DROP POLICY IF EXISTS "Review likes are viewable by everyone" ON review_likes;
+DROP POLICY IF EXISTS "Users can like reviews" ON review_likes;
+DROP POLICY IF EXISTS "Users can unlike reviews" ON review_likes;
+DROP POLICY IF EXISTS "Users can view own friendships" ON friendships;
+DROP POLICY IF EXISTS "Users can create friendship requests" ON friendships;
+DROP POLICY IF EXISTS "Users can update friendship status" ON friendships;
+DROP POLICY IF EXISTS "Users can delete friendships" ON friendships;
+
 -- Enable RLS on all tables
 ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE watchlist_items ENABLE ROW LEVEL SECURITY;
@@ -229,6 +252,7 @@ END;
 $$ LANGUAGE plpgsql;
 
 -- Trigger to automatically update review likes count
+DROP TRIGGER IF EXISTS review_likes_count_trigger ON review_likes;
 CREATE TRIGGER review_likes_count_trigger
   AFTER INSERT OR DELETE ON review_likes
   FOR EACH ROW
@@ -268,6 +292,7 @@ END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
 -- Trigger to create profile on user signup
+DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
 CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
   FOR EACH ROW
@@ -514,6 +539,9 @@ CREATE TABLE IF NOT EXISTS public.user_feedback (
 
 -- RLS Policies for user_feedback
 ALTER TABLE public.user_feedback ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Anyone can insert feedback" ON public.user_feedback;
+DROP POLICY IF EXISTS "Users can view their own feedback" ON public.user_feedback;
 
 -- Anyone (including guests) can insert feedback
 CREATE POLICY "Anyone can insert feedback" 

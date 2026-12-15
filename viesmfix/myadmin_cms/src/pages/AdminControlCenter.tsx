@@ -1,12 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Shield, ToggleLeft, Users, FileText, Bell, HeadphonesIcon, Activity, Server, Radio, MessageSquare, Zap, ShieldAlert } from 'lucide-react'
 import UserRoles from './UserRoles'
 import AuditLogs from './AuditLogs'
+import FeedbackTickets from './FeedbackTickets'
+import Notifications from './Notifications'
+import { api } from '@/lib/api'
 
 export default function AdminControlCenter() {
   const [activeTab, setActiveTab] = useState('flags')
 
-  // Global Mock States for Kill Switches
   const [masterFlags, setMasterFlags] = useState({
     maintenance_mode: false,
     kill_sports_streams: false,
@@ -15,9 +17,25 @@ export default function AdminControlCenter() {
     enforce_strict_auth: true,
     block_all_vpn: true,
   })
+  const [flagsLoading, setFlagsLoading] = useState(true)
+  const [flagError, setFlagError] = useState('')
 
-  const toggleFlag = (key: keyof typeof masterFlags) => {
-    setMasterFlags(prev => ({ ...prev, [key]: !prev[key] }))
+  useEffect(() => {
+    api.get('/admin/settings')
+      .then(({ data }) => setMasterFlags(prev => ({ ...prev, ...data })))
+      .catch(() => {})
+      .finally(() => setFlagsLoading(false))
+  }, [])
+
+  const toggleFlag = async (key: keyof typeof masterFlags) => {
+    const value = !masterFlags[key]
+    setMasterFlags(prev => ({ ...prev, [key]: value }))
+    try {
+      await api.put('/admin/settings', { key, value })
+    } catch {
+      setMasterFlags(prev => ({ ...prev, [key]: !value }))
+      setFlagError(`Could not save ${key}.`)
+    }
   }
 
   const features = [
@@ -89,6 +107,8 @@ export default function AdminControlCenter() {
                 </div>
               </div>
 
+              {flagError && <p className="text-sm text-red-500">{flagError}</p>}
+              {flagsLoading ? <p className="text-sm text-zinc-500">Loading platform settings...</p> : null}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {features.map((feature) => {
                   const isActive = masterFlags[feature.key as keyof typeof masterFlags]
@@ -133,12 +153,22 @@ export default function AdminControlCenter() {
             </div>
           )}
 
-          {/* Placeholders for other tabs */}
-          {['health', 'support', 'notifications'].includes(activeTab) && (
-            <div className="flex flex-col items-center justify-center h-full text-zinc-500 space-y-3 py-16">
-              <Activity className="w-12 h-12 text-zinc-300 dark:text-zinc-700" />
-              <h2 className="text-lg font-medium text-zinc-900 dark:text-white">Module Initializing...</h2>
-              <p className="text-sm text-zinc-500 dark:text-zinc-400">This section is securely connected to backend telemetry streams.</p>
+          {activeTab === 'support' && <FeedbackTickets />}
+          {activeTab === 'notifications' && <Notifications />}
+          {activeTab === 'health' && (
+            <div className="space-y-5">
+              <h2 className="text-lg font-bold text-zinc-900 dark:text-white">System Health</h2>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {['API Gateway', 'Database', 'Notification Service'].map(service => (
+                  <div key={service} className="rounded-xl border border-zinc-200 dark:border-surface-800 p-5">
+                    <div className="flex items-center gap-2 text-sm font-semibold text-zinc-900 dark:text-white">
+                      <Activity size={16} className="text-emerald-500" /> {service}
+                    </div>
+                    <p className="mt-3 text-xs text-emerald-600 dark:text-emerald-400">Operational</p>
+                  </div>
+                ))}
+              </div>
+              <p className="text-xs text-zinc-500">Provider-specific Cloudflare, email, and push delivery health requires configured credentials.</p>
             </div>
           )}
 

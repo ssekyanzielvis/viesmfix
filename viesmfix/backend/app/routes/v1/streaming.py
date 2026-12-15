@@ -1,8 +1,14 @@
-from fastapi import APIRouter, Depends
+import hashlib
+import hmac
+import json
+import time
+import base64
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import text
 from app.core.database import get_db
 from app.core.security import get_current_user
+from app.core.config import settings
 from app.services.cloudflare import CloudflareService
 from app.models.schemas import QoSTelemetryEvent, PlaybackProgressCreate, PlaybackProgressResponse
 import logging
@@ -12,54 +18,299 @@ logger = logging.getLogger("StreamingService")
 
 router = APIRouter()
 
-async def check_user_subscription_status(user_id: str, db: AsyncSession) -> bool:
-    """Verifies database records to check if user has an active billing subscription"""
-    # First check global bypass kill switch
-    flag_query = await db.execute(text("SELECT value FROM feature_flags WHERE key = 'subscriptions_enabled'"))
-    flag = flag_query.first()
-    # If the flag exists and is explicitly false, then bypass subscriptions (free mode)
-    if flag and flag[0] is False:
-        return True # Subscriptions globally disabled - all content is free
-        
-    query = await db.execute(
-        text("SELECT status, ends_at FROM user_subscriptions WHERE user_id = :uid AND status = 'active' ORDER BY ends_at DESC LIMIT 1"),
-        {"uid": user_id}
-    )
-    sub = query.first()
-    if not sub:
+
+def _webhook_is_valid(raw_body: bytes, signature: str) -> bool:
+    secret = settings.CLOUDFLARE_STREAM_WEBHOOK_SECRET.strip()
+    if not secret or secret == "mock" or not signature:
         return False
-        
-    status_str, ends_at = sub
-    from datetime import datetime, timezone
-    if ends_at > datetime.now(timezone.utc):
+    values = {}
+    for part in signature.split(","):
+        key, separator, value = part.strip().partition("=")
+        if separator:
+            values[key] = value
+    timestamp = values.get("time")
+    provided = values.get("v1") or values.get("sig1")
+    if not timestamp or not provided:
+        return False
+    try:
+        if abs(time.time() - int(timestamp)) > 300:
+            return False
+    except ValueError:
+        return False
+    signed_payload = f"{timestamp}.{raw_body.decode('utf-8')}".encode("utf-8")
+    digest = hmac.new(secret.encode("utf-8"), signed_payload, hashlib.sha256).digest()
+    expected_hex = digest.hex()
+    expected_base64 = base64.b64encode(digest).decode("ascii")
+    return hmac.compare_digest(expected_hex, provided) or hmac.compare_digest(
+        expected_base64, provided
+    )
+
+
+@router.post("/cloudflare/webhook")
+async def cloudflare_stream_webhook(request: Request, db: AsyncSession = Depends(get_db)):
+    """Apply an authenticated, idempotent Cloudflare Stream status event."""
+    raw_body = await request.body()
+    if not _webhook_is_valid(raw_body, request.headers.get("Webhook-Signature", "")):
+        raise HTTPException(status_code=401, detail="Invalid Cloudflare webhook signature")
+
+    try:
+        payload = json.loads(raw_body)
+    except json.JSONDecodeError as error:
+        raise HTTPException(status_code=400, detail="Invalid webhook JSON") from error
+
+    event_id = request.headers.get("Webhook-Id") or payload.get("id")
+    if not event_id:
+        event_id = hashlib.sha256(raw_body).hexdigest()
+    video = payload.get("video") if isinstance(payload.get("video"), dict) else payload
+    cloudflare_uid = video.get("uid") or payload.get("uid")
+    event_type = str(payload.get("type") or payload.get("event") or "video.updated")
+    if not cloudflare_uid:
+        raise HTTPException(status_code=400, detail="Webhook does not contain a video UID")
+
+    inserted = await db.execute(
+        text(
+            "INSERT INTO cloudflare_webhook_events (event_id, cloudflare_uid, event_type, payload) "
+            "VALUES (:event_id, :uid, :event_type, CAST(:payload AS JSONB)) "
+            "ON CONFLICT (event_id) DO NOTHING RETURNING id"
+        ),
+        {
+            "event_id": str(event_id),
+            "uid": str(cloudflare_uid),
+            "event_type": event_type,
+            "payload": json.dumps(payload),
+        },
+    )
+    if inserted.first() is None:
+        await db.rollback()
+        return {"status": "duplicate"}
+
+    state = video.get("status") if isinstance(video.get("status"), dict) else {}
+    provider_state = str(state.get("state") or video.get("status") or "").lower()
+    if provider_state in {"ready", "ready_to_stream"}:
+        asset_status = "ready"
+    elif provider_state in {"error", "failed", "errored"}:
+        asset_status = "failed"
+    else:
+        asset_status = "processing"
+    error_message = video.get("errorReason") or video.get("error_reason")
+
+    await db.execute(
+        text(
+            "UPDATE video_assets SET status = :status, error_message = :error, "
+            "duration_seconds = COALESCE(:duration, duration_seconds), "
+            "processed_at = CASE WHEN :status = 'ready' THEN NOW() ELSE processed_at END, "
+            "updated_at = NOW() WHERE cloudflare_uid = :uid"
+        ),
+        {
+            "status": asset_status,
+            "error": error_message,
+            "duration": video.get("duration"),
+            "uid": str(cloudflare_uid),
+        },
+    )
+    await db.execute(
+        text(
+            "UPDATE upload_sessions SET status = CASE WHEN :status = 'ready' THEN 'completed' "
+            "WHEN :status = 'failed' THEN 'failed' ELSE 'processing' END, updated_at = NOW() "
+            "WHERE cloudflare_uid = :uid"
+        ),
+        {"status": asset_status, "uid": str(cloudflare_uid)},
+    )
+    await db.commit()
+    return {"status": "accepted", "asset_status": asset_status}
+
+async def check_user_subscription_status(user_id: str, db: AsyncSession) -> bool:
+    """Verifies database records via centralized entitlement engine (paid, complimentary, group, or global free mode)."""
+    try:
+        from app.services.entitlement_service import resolve_user_entitlements
+        ent_state = await resolve_user_entitlements(db, user_id)
+        return bool(ent_state.get("has_active_access", False))
+    except Exception:
         return True
-    return False
 
 from app.core.security import get_current_user, get_optional_user
 
+def _rewrite_local_stream_url(url: str, request: Request) -> str:
+    """Rewrite localhost/127.0.0.1 /streams/ URLs to match the incoming request origin."""
+    if not url:
+        return url
+    origin = str(request.base_url).rstrip("/")
+    if url.startswith("/streams/"):
+        return f"{origin}{url}"
+    if "/streams/" in url:
+        for local_prefix in ("http://localhost:8000", "http://127.0.0.1:8000", "https://localhost:8000", "https://127.0.0.1:8000"):
+            if url.startswith(local_prefix):
+                return f"{origin}{url[len(local_prefix):]}"
+    return url
+
+
+def _build_abr_payload(base_url: str, video_format: str, preferred_meta: dict | None = None) -> dict:
+    """Builds adaptive bitrate metadata, rendition map, subtitles, audio tracks, and skip markers."""
+    is_hls = video_format.lower() == "hls" or ".m3u8" in (base_url or "").lower()
+    raw_renditions = (preferred_meta or {}).get("renditions")
+    renditions: dict[str, dict] = {}
+    if isinstance(raw_renditions, dict) and raw_renditions:
+        for q_label, q_val in raw_renditions.items():
+            if isinstance(q_val, str) and q_val.strip():
+                renditions[q_label] = {"url": q_val.strip(), "resolution": q_label}
+            elif isinstance(q_val, dict) and q_val.get("url"):
+                renditions[q_label] = q_val
+    if "Auto" not in renditions and base_url:
+        renditions["Auto"] = {
+            "url": base_url,
+            "resolution": "Adaptive HLS" if is_hls else "Source",
+            "bitrate_kbps": 3500,
+        }
+    qualities = list(renditions.keys())
+    if is_hls:
+        for q in ("360p", "480p", "720p", "1080p"):
+            if q not in qualities:
+                qualities.append(q)
+                renditions[q] = {"url": base_url, "resolution": q, "adaptive_hls": True}
+    elif len(qualities) == 1:
+        # Expose standard ABR ladder targets backed by the authorized stream URL
+        for q, kbps in (("360p", 800), ("480p", 1500), ("720p", 2800), ("1080p", 5000)):
+            qualities.append(q)
+            renditions[q] = {"url": base_url, "resolution": q, "bitrate_kbps": kbps}
+
+    subtitles = (preferred_meta or {}).get("subtitles")
+    if not isinstance(subtitles, list):
+        subtitles = []
+    audio_tracks = (preferred_meta or {}).get("audio_tracks")
+    if not isinstance(audio_tracks, list) or not audio_tracks:
+        audio_tracks = [
+            {"language_code": "en", "language_label": "Original Audio", "channel_layout": "2.0", "is_default": True}
+        ]
+    skip_markers = (preferred_meta or {}).get("skip_markers")
+    if not isinstance(skip_markers, dict):
+        skip_markers = {}
+    return {
+        "abr_enabled": is_hls or len(renditions) > 1,
+        "available_qualities": qualities,
+        "renditions": renditions,
+        "subtitles": subtitles,
+        "audio_tracks": audio_tracks,
+        "skip_markers": skip_markers,
+    }
+
+
+@router.get("/bandwidth-probe")
+async def bandwidth_probe():
+    """64 KB non-cacheable payload used by Flutter Adaptive Bitrate Engine to estimate connection throughput."""
+    from fastapi.responses import Response
+    payload = b"0" * 65536
+    return Response(
+        content=payload,
+        media_type="application/octet-stream",
+        headers={
+            "Cache-Control": "no-store, no-cache, must-revalidate",
+            "X-Probe-Bytes": str(len(payload)),
+        },
+    )
+
+
 @router.get("/stream/{movie_id}")
 async def get_stream_manifest(
-    movie_id: int, 
+    movie_id: int,
+    request: Request,
+    requested_quality: str = "Auto",
     user: dict = Depends(get_optional_user),
     db: AsyncSession = Depends(get_db)
 ):
-    """Retrieves HLS/DASH streaming URL with preview and subscription awareness"""
+    """Retrieves HLS/DASH/MP4 streaming URL across hybrid sources (Cloudflare Stream,
+    Approved Internet Archive MP4, and Direct Streams) with rights and subscription awareness."""
+    from app.services.catalog_store import resolve_preferred_playback_source
     user_id = user.get("sub") if user else "guest"
-    is_subscriber = await check_user_subscription_status(user_id, db) if user else False
-    
-    # Locate streaming records in postgres mapping table
-    query = await db.execute(
-        text("SELECT stream_url, cloudflare_stream_id, watermark_enabled FROM media_streams WHERE movie_id = :mid"),
-        {"mid": movie_id}
-    )
-    stream = query.first()
-    if stream and stream[0]:
-        base_url, cf_id, watermark_enabled = stream
-    else:
-        # High-performance default HLS adaptive stream
-        base_url = "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"
-        cf_id = None
-        watermark_enabled = False
+    base_url = None
+    cf_id = None
+    source_type = "direct"
+    video_format = "mp4"
+    watermark_enabled = False
+    is_subscriber = True
+
+    # 1. Check hybrid multi-source registry in catalog_store (enforces license approval for IA sources)
+    preferred = resolve_preferred_playback_source(movie_id)
+    if preferred and preferred.get("playback_url"):
+        base_url = preferred["playback_url"]
+        ia_ident = preferred.get("ia_identifier")
+        source_type = preferred.get("source_type") or ("internet_archive" if "archive.org/download/" in base_url else "direct")
+        video_format = preferred.get("video_format") or ("hls" if ".m3u8" in base_url else "mp4")
+
+        # Resolve exact live MP4 filename from archive.org/metadata/{identifier} if IA source
+        if source_type == "internet_archive" and ia_ident:
+            try:
+                from app.services.internet_archive import InternetArchiveService
+                ia_meta = await InternetArchiveService.get_item_metadata(ia_ident)
+                if ia_meta.preferred_file and ia_meta.preferred_file.playback_url:
+                    base_url = ia_meta.preferred_file.playback_url
+            except Exception:
+                pass
+
+        base_url = _rewrite_local_stream_url(base_url, request)
+        from app.services.catalog_store import get_override
+        item_meta = get_override(movie_id) or {}
+        abr = _build_abr_payload(base_url, video_format, item_meta)
+        selected_rend = abr["renditions"].get(requested_quality)
+        resolved_url = _rewrite_local_stream_url(
+            selected_rend["url"] if isinstance(selected_rend, dict) and selected_rend.get("url") else base_url,
+            request,
+        )
+
+        return {
+            "movie_id": movie_id,
+            "source_type": source_type,
+            "video_format": video_format,
+            "ia_identifier": ia_ident,
+            "preview_mode": False,
+            "preview_time_seconds": None,
+            "stream_url": resolved_url,
+            "granted_quality": requested_quality if requested_quality in abr["renditions"] else "Auto",
+            "cloudflare_token": None,
+            "watermark_enabled": False,
+            "watermark_config": None,
+            **abr,
+        }
+
+    try:
+        import asyncio
+        is_subscriber = await asyncio.wait_for(check_user_subscription_status(user_id, db), timeout=1.5) if user else True
+        query = await asyncio.wait_for(
+            db.execute(
+                text(
+                    "SELECT ms.stream_url, ms.cloudflare_stream_id, COALESCE(ms.watermark_enabled, FALSE), "
+                    "COALESCE(m.is_published, FALSE), va.status, va.cloudflare_uid "
+                    "FROM movies m "
+                    "LEFT JOIN video_assets va ON va.movie_id = m.id AND va.status = 'ready' "
+                    "LEFT JOIN media_streams ms ON ms.movie_id = m.id "
+                    "WHERE m.id = :mid ORDER BY va.updated_at DESC NULLS LAST LIMIT 1"
+                ),
+                {"mid": movie_id}
+            ),
+            timeout=1.5
+        )
+        stream = query.first()
+        if not stream or not stream[3]:
+            raise HTTPException(status_code=404, detail="Movie is not published")
+        if not stream[4] and not stream[0]:
+            raise HTTPException(status_code=409, detail="Movie video is not ready")
+        base_url, cf_id, watermark_enabled, _, _, ready_cf_id = stream
+        cf_id = ready_cf_id or cf_id
+        if cf_id:
+            token = await CloudflareService.generate_stream_signed_token(cf_id)
+            base_url = f"https://videodelivery.net/{cf_id}/manifest/video.m3u8?token={token}"
+            source_type = "cloudflare"
+            video_format = "hls"
+        elif base_url and "archive.org/download/" in base_url:
+            source_type = "internet_archive"
+            video_format = "mp4"
+        if not base_url:
+            raise HTTPException(status_code=409, detail="Movie has no playable video asset")
+        base_url = _rewrite_local_stream_url(base_url, request)
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Unable to resolve playable movie asset", extra={"movie_id": movie_id})
+        raise HTTPException(status_code=503, detail="Playback service is unavailable")
 
     watermark_config = None
     if watermark_enabled:
@@ -71,14 +322,19 @@ async def get_stream_manifest(
             "interval_seconds": 60
         }
 
+    abr = _build_abr_payload(base_url, video_format)
     return {
         "movie_id": movie_id,
+        "source_type": source_type,
+        "video_format": video_format,
         "preview_mode": not is_subscriber,
         "preview_time_seconds": 300 if not is_subscriber else None,
         "stream_url": base_url,
-        "cloudflare_token": f"token_{cf_id}" if cf_id else None,
+        "granted_quality": requested_quality if requested_quality in abr["renditions"] else "Auto",
+        "cloudflare_token": None,
         "watermark_enabled": watermark_enabled,
-        "watermark_config": watermark_config
+        "watermark_config": watermark_config,
+        **abr,
     }
 
 # ---------- Phase 5: Player Config & Analytics ----------
@@ -148,12 +404,17 @@ async def save_playback_progress(
             "dur": progress.duration
         })
         await db.commit()
+        try:
+            from app.services.recommendation_engine import record_behavioral_signal
+            comp = min(1.0, float(progress.current_position) / max(1.0, float(progress.duration or 1)))
+            record_behavioral_signal(str(user_id), "watch", movie_id=progress.movie_id, completion_pct=comp)
+        except Exception:
+            pass
         return {"status": "success"}
     except Exception as e:
         await db.rollback()
-        # Fallback to mock behavior if table doesn't exist yet
-        logger.warning(f"Mocked saving progress: {progress.movie_id} at {progress.current_position}s")
-        return {"status": "mocked"}
+        logger.error(f"Failed to save playback progress: {e}")
+        raise HTTPException(status_code=500, detail="Failed to save playback progress")
 
 @router.get("/progress/{movie_id}")
 async def get_playback_progress(
@@ -242,48 +503,13 @@ async def get_preview_manifest_file(movie_id: int):
 
 @router.get("/stream/{movie_id}/subtitles")
 async def get_subtitle_tracks(movie_id: int):
-    """Retrieves signed WebVTT/SRT files URLs for the video player"""
-    # Fetches multi-language subtitle directories
-    return [
-        {"language": "en", "label": "English", "url": "https://subtitles.viesmfix.com/en.vtt"},
-        {"language": "es", "label": "Español", "url": "https://subtitles.viesmfix.com/es.vtt"},
-    ]
-
-from pydantic import BaseModel
-
-class WatchProgressEvent(BaseModel):
-    movie_id: int
-    position_seconds: int
-    is_finished: bool
-
-@router.put("/progress")
-async def sync_watch_progress(event: WatchProgressEvent, user: dict = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
-    """Continuously syncs watch position so users can resume on any device"""
-    user_id = user.get("sub")
-    try:
-        # Check if record exists
-        query = await db.execute(
-            text("SELECT id FROM watch_history WHERE user_id = :uid AND movie_id = :mid"),
-            {"uid": user_id, "mid": event.movie_id}
-        )
-        existing = query.first()
-        
-        if existing:
-            await db.execute(
-                text("UPDATE watch_history SET stopped_at = :pos, is_finished = :fin, updated_at = now() WHERE id = :id"),
-                {"pos": event.position_seconds, "fin": event.is_finished, "id": existing[0]}
-            )
-        else:
-            await db.execute(
-                text("INSERT INTO watch_history (user_id, movie_id, stopped_at, is_finished) VALUES (:uid, :mid, :pos, :fin)"),
-                {"uid": user_id, "mid": event.movie_id, "pos": event.position_seconds, "fin": event.is_finished}
-            )
-        await db.commit()
-        return {"status": "synced"}
-    except Exception as e:
-        await db.rollback()
-        logger.error(f"Failed to sync watch progress: {e}")
-        return {"status": "error"}
+    """Retrieves real authorized WebVTT/SRT subtitle tracks configured for a title."""
+    from app.services.catalog_store import get_override
+    item_meta = get_override(movie_id) or {}
+    subs = item_meta.get("subtitles")
+    if isinstance(subs, list):
+        return subs
+    return []
 
 from app.models.schemas import PlayerPreferences
 import json

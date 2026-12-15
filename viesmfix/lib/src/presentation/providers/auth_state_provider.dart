@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../domain/entities/user_entity.dart';
+import '../../services/api/backend_api_service.dart';
 
 /// Authentication state
 class AuthState {
@@ -146,6 +147,37 @@ class AuthStateNotifier extends StateNotifier<AuthState> {
     }
   }
 
+  /// Convert Supabase/auth exceptions into clear, user-friendly messages.
+  static String formatAuthError(Object error) {
+    if (error is AuthException) {
+      final msg = error.message;
+      final lower = msg.toLowerCase();
+      final code = (error.code ?? '').toLowerCase();
+      final status = (error.statusCode ?? '').toLowerCase();
+      if (code == 'over_email_send_rate_limit' ||
+          status == '429' ||
+          lower.contains('rate limit') ||
+          lower.contains('only request this after')) {
+        return 'Too many verification requests right now. Please wait a minute or try signing in directly.';
+      }
+      if (code == 'invalid_credentials' ||
+          lower.contains('invalid login credentials')) {
+        return 'Incorrect email or password.';
+      }
+      if (code == 'email_not_confirmed' ||
+          lower.contains('email not confirmed')) {
+        return 'Your account is still awaiting confirmation. Please try again in a moment.';
+      }
+      if (code == 'user_already_exists' ||
+          lower.contains('already registered') ||
+          lower.contains('already exists')) {
+        return 'An account with this email already exists. Please sign in instead.';
+      }
+      if (msg.isNotEmpty) return msg;
+    }
+    return error.toString().replaceFirst(RegExp(r'^Exception:\s*'), '');
+  }
+
   /// Sign in with email and password
   Future<void> signInWithEmail({
     required String email,
@@ -156,12 +188,14 @@ class AuthStateNotifier extends StateNotifier<AuthState> {
       await _supabase.auth.signInWithPassword(email: email, password: password);
       // Auth state change listener will update state
     } catch (e) {
-      state = state.copyWith(isLoading: false, error: 'Failed to sign in: $e');
+      final friendly = formatAuthError(e);
+      state = state.copyWith(isLoading: false, error: friendly);
       rethrow;
     }
   }
 
-  /// Sign up with email and password
+  /// Sign up with email and password (auto-confirmed via FastAPI when reachable,
+  /// with safe fallback to direct Supabase signUp + auto sign-in).
   Future<void> signUpWithEmail({
     required String email,
     required String password,
@@ -169,22 +203,79 @@ class AuthStateNotifier extends StateNotifier<AuthState> {
     File? avatarFile,
     Uint8List? avatarBytes,
   }) async {
+    final cleanEmail = email.trim();
+    final cleanUsername = username.trim();
     try {
       state = state.copyWith(isLoading: true, error: null);
-      final response = await _supabase.auth.signUp(
-        email: email,
-        password: password,
-        data: {'username': username},
-      );
 
-      if (response.user != null) {
-        // Upload avatar if provided
-        if (avatarFile != null || avatarBytes != null) {
-          final fileExt = avatarFile != null ? avatarFile.path.split('.').last : 'jpg';
-          final fileName = '${response.user!.id}.$fileExt';
-          
+      User? activeUser;
+
+      // 1. Prefer backend registration endpoint so no confirmation email rate limit triggers.
+      final registeredViaBackend = await BackendApiService.instance
+          .registerMobileAccount(
+            email: cleanEmail,
+            password: password,
+            username: cleanUsername,
+          );
+
+      if (registeredViaBackend) {
+        final loginRes = await _supabase.auth.signInWithPassword(
+          email: cleanEmail,
+          password: password,
+        );
+        activeUser = loginRes.user ?? _supabase.auth.currentUser;
+      } else {
+        // 2. Fallback to direct Supabase signUp (supported by DB auto-confirm trigger)
+        try {
+          final response = await _supabase.auth.signUp(
+            email: cleanEmail,
+            password: password,
+            data: {'username': cleanUsername},
+          );
+          activeUser = response.user;
+          if (response.session == null && activeUser != null) {
+            try {
+              final loginRes = await _supabase.auth.signInWithPassword(
+                email: cleanEmail,
+                password: password,
+              );
+              activeUser = loginRes.user ?? activeUser;
+            } catch (_) {}
+          }
+        } on AuthException catch (e) {
+          final code = (e.code ?? '').toLowerCase();
+          final lower = e.message.toLowerCase();
+          if (code == 'over_email_send_rate_limit' ||
+              e.statusCode == '429' ||
+              code == 'user_already_exists' ||
+              lower.contains('already registered') ||
+              lower.contains('only request this after')) {
+            // If an earlier attempt already registered the user, sign right in.
+            try {
+              final loginRes = await _supabase.auth.signInWithPassword(
+                email: cleanEmail,
+                password: password,
+              );
+              activeUser = loginRes.user ?? _supabase.auth.currentUser;
+            } catch (_) {
+              rethrow;
+            }
+          } else {
+            rethrow;
+          }
+        }
+      }
+
+      // 3. Upload optional avatar non-fatally so storage/RLS issues never block signup.
+      if (activeUser != null && (avatarFile != null || avatarBytes != null)) {
+        try {
+          final fileExt =
+              avatarFile != null ? avatarFile.path.split('.').last : 'jpg';
+          final fileName = '${activeUser.id}.$fileExt';
+
           if (kIsWeb || avatarBytes != null) {
-            final uploadData = avatarBytes ?? (avatarFile != null ? await avatarFile.readAsBytes() : Uint8List(0));
+            final uploadData = avatarBytes ??
+                (avatarFile != null ? await avatarFile.readAsBytes() : Uint8List(0));
             await _supabase.storage.from('avatars').uploadBinary(
               fileName,
               uploadData,
@@ -197,18 +288,25 @@ class AuthStateNotifier extends StateNotifier<AuthState> {
               fileOptions: const FileOptions(upsert: true),
             );
           }
-          
-          final avatarUrl = _supabase.storage.from('avatars').getPublicUrl(fileName);
 
-          // UPDATE user profile (do not insert, trigger already created it)
+          final avatarUrl =
+              _supabase.storage.from('avatars').getPublicUrl(fileName);
+
           await _supabase.from('profiles').update({
             'avatar_url': avatarUrl,
-          }).eq('id', response.user!.id);
+          }).eq('id', activeUser.id);
+        } catch (avatarErr) {
+          debugPrint('Optional avatar upload skipped: $avatarErr');
         }
       }
-      // Auth state change listener will update state
+
+      state = state.copyWith(
+        user: _supabase.auth.currentUser ?? activeUser,
+        isLoading: false,
+      );
     } catch (e) {
-      state = state.copyWith(isLoading: false, error: 'Failed to sign up: $e');
+      final friendly = formatAuthError(e);
+      state = state.copyWith(isLoading: false, error: friendly);
       rethrow;
     }
   }

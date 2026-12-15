@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../domain/entities/news_article_entity.dart';
+import '../features/movie_dna/widgets/contextual_vies_ai_sheet.dart';
 import '../providers/news_providers.dart';
 import '../widgets/news_responsive_widgets.dart';
 
@@ -77,6 +78,24 @@ class NewsArticleDetailScreen extends ConsumerWidget {
                   : null,
             ),
             actions: [
+              IconButton(
+                tooltip: 'Ask Vies AI about this story',
+                icon: Icon(
+                  Icons.auto_awesome,
+                  color: const Color(0xFF818CF8),
+                  size: isTablet ? 26 : 22,
+                ),
+                onPressed: () {
+                  ContextualViesAiSheet.show(
+                    context,
+                    contextType: 'news',
+                    title: article.title,
+                    subtitleOrOverview:
+                        article.description ?? article.content ?? article.sourceName,
+                    initialTab: 'chat',
+                  );
+                },
+              ),
               IconButton(
                 icon: Icon(
                   article.isBookmarked ? Icons.bookmark : Icons.bookmark_border,

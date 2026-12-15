@@ -506,6 +506,12 @@
   },
   
   "newsAuthError": "Authentication Error",
+  "movies": "Movies",
+  "liveSports": "Live Sports",
+  "downloads": "Downloads",
+  "aiHub": "AI Hub",
+  "noRecommendations": "No recommendations available.",
+  "feedLoadFailed": "Failed to load feed",
   "@newsAuthError": {
     "description": "Authentication error message"
   }

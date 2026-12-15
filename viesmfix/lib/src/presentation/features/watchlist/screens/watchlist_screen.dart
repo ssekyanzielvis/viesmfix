@@ -1,7 +1,9 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../providers/watchlist_provider.dart';
 import '../../../../core/utils/image_utils.dart';
+import '../../movie/screens/movie_detail_screen.dart';
 
 class WatchlistScreen extends ConsumerWidget {
   const WatchlistScreen({super.key});
@@ -54,10 +56,16 @@ class WatchlistScreen extends ConsumerWidget {
                 margin: const EdgeInsets.only(bottom: 12),
                 child: ListTile(
                   leading: item.moviePosterPath != null
-                      ? Image.network(
-                          ImageUtils.getPosterUrl(item.moviePosterPath),
-                          width: 50,
-                          errorBuilder: (_, _, _) => const Icon(Icons.movie),
+                      ? ClipRRect(
+                          borderRadius: BorderRadius.circular(6),
+                          child: CachedNetworkImage(
+                            imageUrl: ImageUtils.getPosterUrl(item.moviePosterPath),
+                            width: 50,
+                            height: 72,
+                            fit: BoxFit.cover,
+                            memCacheWidth: 150,
+                            errorWidget: (_, _, _) => const Icon(Icons.movie),
+                          ),
                         )
                       : const Icon(Icons.movie),
                   title: Text(item.movieTitle),
@@ -73,7 +81,11 @@ class WatchlistScreen extends ConsumerWidget {
                     },
                   ),
                   onTap: () {
-                    // Navigate to movie details
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => MovieDetailScreen(movieId: item.movieId),
+                      ),
+                    );
                   },
                 ),
               );

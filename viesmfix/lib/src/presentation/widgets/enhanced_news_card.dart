@@ -25,7 +25,7 @@ class EnhancedNewsArticleCard extends StatelessWidget {
     final isTablet = NewsResponsiveLayout.isTabletOrLarger(context);
 
     return Card(
-      margin: EdgeInsets.only(bottom: isTablet ? 20 : 16),
+      margin: EdgeInsets.only(bottom: isTablet ? 0 : 16),
       clipBehavior: Clip.antiAlias,
       elevation: isTablet ? 4 : 2,
       shape: RoundedRectangleBorder(
@@ -33,12 +33,33 @@ class EnhancedNewsArticleCard extends StatelessWidget {
       ),
       child: InkWell(
         onTap: onTap,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildImage(context, cardStyle),
-            _buildContent(context, theme, cardStyle),
-          ],
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final hasBoundedHeight = constraints.hasBoundedHeight;
+            return Column(
+              mainAxisSize: hasBoundedHeight ? MainAxisSize.max : MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildImage(context, cardStyle),
+                if (hasBoundedHeight)
+                  Expanded(
+                    child: _buildContent(
+                      context,
+                      theme,
+                      cardStyle,
+                      hasBoundedHeight: true,
+                    ),
+                  )
+                else
+                  _buildContent(
+                    context,
+                    theme,
+                    cardStyle,
+                    hasBoundedHeight: false,
+                  ),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -167,14 +188,16 @@ class EnhancedNewsArticleCard extends StatelessWidget {
   Widget _buildContent(
     BuildContext context,
     ThemeData theme,
-    NewsCardStyle cardStyle,
-  ) {
+    NewsCardStyle cardStyle, {
+    bool hasBoundedHeight = false,
+  }) {
     final isTablet = NewsResponsiveLayout.isTabletOrLarger(context);
-    final padding = isTablet ? 20.0 : 16.0;
+    final padding = isTablet ? 14.0 : 14.0;
 
     return Padding(
       padding: EdgeInsets.all(padding),
       child: Column(
+        mainAxisSize: hasBoundedHeight ? MainAxisSize.max : MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Source and time
@@ -186,7 +209,7 @@ class EnhancedNewsArticleCard extends StatelessWidget {
                   children: [
                     Icon(
                       Icons.source,
-                      size: isTablet ? 16 : 14,
+                      size: isTablet ? 15 : 14,
                       color: theme.colorScheme.primary,
                     ),
                     SizedBox(width: isTablet ? 6 : 4),
@@ -194,7 +217,7 @@ class EnhancedNewsArticleCard extends StatelessWidget {
                       child: Text(
                         article.sourceName,
                         style: TextStyle(
-                          fontSize: isTablet ? 14 : 12,
+                          fontSize: isTablet ? 13 : 12,
                           fontWeight: FontWeight.bold,
                           color: theme.colorScheme.primary,
                         ),
@@ -204,7 +227,7 @@ class EnhancedNewsArticleCard extends StatelessWidget {
                   ],
                 ),
               ),
-              SizedBox(width: isTablet ? 12 : 8),
+              SizedBox(width: isTablet ? 8 : 6),
               Expanded(
                 flex: 2,
                 child: Row(
@@ -212,7 +235,7 @@ class EnhancedNewsArticleCard extends StatelessWidget {
                   children: [
                     Icon(
                       Icons.access_time,
-                      size: isTablet ? 14 : 12,
+                      size: isTablet ? 13 : 12,
                       color: Colors.grey.shade600,
                     ),
                     SizedBox(width: isTablet ? 4 : 2),
@@ -231,71 +254,81 @@ class EnhancedNewsArticleCard extends StatelessWidget {
               ),
             ],
           ),
-          SizedBox(height: isTablet ? 12 : 8),
+          const SizedBox(height: 8),
           // Title
           Text(
             article.title,
             style: TextStyle(
-              fontSize: isTablet ? 20 : 18,
+              fontSize: isTablet ? 16 : 16,
               fontWeight: FontWeight.bold,
-              height: 1.3,
+              height: 1.25,
             ),
-            maxLines: cardStyle == NewsCardStyle.compact ? 2 : 3,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
           // Description (only for standard and detailed styles)
           if (cardStyle != NewsCardStyle.compact &&
               article.description != null) ...[
-            SizedBox(height: isTablet ? 12 : 8),
-            Text(
-              article.description!,
-              style: TextStyle(
-                fontSize: isTablet ? 16 : 14,
-                color: Colors.grey.shade700,
-                height: 1.5,
+            const SizedBox(height: 6),
+            Flexible(
+              fit: FlexFit.loose,
+              child: Text(
+                article.description!,
+                style: TextStyle(
+                  fontSize: isTablet ? 13 : 13,
+                  color: Colors.grey.shade500,
+                  height: 1.35,
+                ),
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
               ),
-              maxLines: cardStyle == NewsCardStyle.detailed ? 4 : 3,
-              overflow: TextOverflow.ellipsis,
             ),
           ],
-          // Author (only for detailed style)
+          if (hasBoundedHeight) const Spacer(),
+          // Footer: Author + Read More on a single compact row
           if (cardStyle == NewsCardStyle.detailed &&
-              article.author != null) ...[
-            SizedBox(height: isTablet ? 12 : 8),
+              (article.author != null || isTablet)) ...[
+            const SizedBox(height: 6),
             Row(
               children: [
-                Icon(
-                  Icons.person_outline,
-                  size: isTablet ? 16 : 14,
-                  color: Colors.grey.shade600,
-                ),
-                SizedBox(width: isTablet ? 6 : 4),
-                Expanded(
-                  child: Text(
-                    article.author!,
-                    style: TextStyle(
-                      fontSize: isTablet ? 14 : 12,
-                      color: Colors.grey.shade600,
-                      fontStyle: FontStyle.italic,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                if (article.author != null) ...[
+                  Icon(
+                    Icons.person_outline,
+                    size: 14,
+                    color: Colors.grey.shade600,
                   ),
-                ),
-              ],
-            ),
-          ],
-          // Action row (only for detailed style on tablets)
-          if (cardStyle == NewsCardStyle.detailed && isTablet) ...[
-            const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                TextButton.icon(
-                  onPressed: onTap,
-                  icon: const Icon(Icons.read_more, size: 18),
-                  label: const Text('Read More'),
-                ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      article.author!,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey.shade600,
+                        fontStyle: FontStyle.italic,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ] else
+                  const Spacer(),
+                if (isTablet)
+                  TextButton.icon(
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    onPressed: onTap,
+                    icon: const Icon(Icons.read_more, size: 16),
+                    label: const Text(
+                      'Read More',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                  ),
               ],
             ),
           ],
@@ -306,6 +339,8 @@ class EnhancedNewsArticleCard extends StatelessWidget {
 
   Color _getCategoryColor(NewsCategory category) {
     switch (category) {
+      case NewsCategory.movies:
+        return const Color(0xFF7C3AED);
       case NewsCategory.technology:
         return Colors.blue.shade700;
       case NewsCategory.sports:
@@ -318,8 +353,8 @@ class EnhancedNewsArticleCard extends StatelessWidget {
         return Colors.teal.shade700;
       case NewsCategory.health:
         return Colors.red.shade700;
-      default:
-        return Colors.grey.shade700;
+      case NewsCategory.general:
+        return Colors.indigo.shade700;
     }
   }
 

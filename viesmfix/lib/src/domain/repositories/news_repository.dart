@@ -10,6 +10,7 @@ abstract class NewsRepository {
     String? country,
     int page = 1,
     int pageSize = 20,
+    bool forceRefresh = false,
   });
 
   /// Search news articles

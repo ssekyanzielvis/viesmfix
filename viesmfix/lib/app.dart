@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'src/core/themes/app_theme.dart';
 import 'src/presentation/providers/theme_provider.dart';
 import 'src/core/router/app_router.dart';
 import 'src/core/l10n/app_language.dart';
 import 'src/core/l10n/locale_provider.dart';
-// TODO: Fix localization generation
-// import 'package:flutter_gen/gen_l10n/app_localizations.dart';
+import 'src/core/l10n/app_localizations.dart';
 
 class ViesMFixApp extends ConsumerWidget {
   const ViesMFixApp({super.key});
@@ -28,14 +26,8 @@ class ViesMFixApp extends ConsumerWidget {
 
       // Internationalization configuration
       locale: locale,
-      localizationsDelegates: const [
-        // TODO: Re-enable when localization is fixed
-        // AppLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      supportedLocales: AppLanguage.values.locales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
 
       // Automatically determine text direction based on locale
       builder: (context, child) {

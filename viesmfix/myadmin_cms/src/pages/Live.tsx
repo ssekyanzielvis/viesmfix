@@ -62,24 +62,51 @@ export default function Live() {
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
   const [copiedUrl, setCopiedUrl] = useState<string | null>(null)
 
-  // Load streams from backend
+  // Load streams from backend (and sync any locally cached admin streams)
   const loadStreams = async () => {
     setLoading(true)
+    const localKey = 'viesmfix_admin_live_streams'
+    let localStreams: LiveStream[] = []
+    try {
+      const raw = localStorage.getItem(localKey)
+      if (raw) localStreams = JSON.parse(raw)
+    } catch {
+      // Ignore
+    }
+
     try {
       const res = await api.get('/live/')
       if (Array.isArray(res.data)) {
+        const backendIds = new Set(res.data.map((s: any) => String(s.id)))
+        const unsynced = localStreams.filter(s => !backendIds.has(String(s.id)))
+        if (unsynced.length > 0) {
+          for (const item of unsynced) {
+            try {
+              await api.post('/live/', item)
+            } catch {
+              // Ignore individual sync error
+            }
+          }
+          const refreshed = await api.get('/live/')
+          if (Array.isArray(refreshed.data)) {
+            setStreams(refreshed.data)
+            return
+          }
+        }
         setStreams(res.data)
       }
     } catch (err) {
       console.warn('Backend live streams endpoint fallback', err)
-      // Fallback seed streams
-      setStreams([
-        { id: '1', title: 'Champions League: Arsenal vs Man City', category: 'Sports', viewer_count: 421000, status: 'live', stream_url: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8', thumbnail_url: PRESET_POSTERS[0].url, description: 'Live coverage from the Emirates Stadium.' },
-        { id: '2', title: 'Formula 1 Grand Prix 2026', category: 'Sports', viewer_count: 85000, status: 'scheduled', stream_url: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8', thumbnail_url: PRESET_POSTERS[0].url, description: 'Qualifying practice session 3.' },
-        { id: '3', title: 'Breaking News: Global Economic Summit', category: 'News', viewer_count: 110000, status: 'live', stream_url: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8', thumbnail_url: PRESET_POSTERS[1].url, description: 'Live press conference and market analysis.' },
-        { id: '4', title: 'ViesMFix 24/7 Comedy Showcase', category: 'TV', viewer_count: 4500, status: 'live', stream_url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4', thumbnail_url: PRESET_POSTERS[3].url, description: 'Continuous non-stop comedy specials.' },
+      // Fallback seed streams + local streams
+      const defaults: LiveStream[] = [
+        { id: '1', title: 'Champions League: Arsenal vs Man City', category: 'Live Sports', viewer_count: 421000, status: 'live', stream_url: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8', thumbnail_url: PRESET_POSTERS[0].url, description: 'Live coverage from the Emirates Stadium.' },
+        { id: '2', title: 'Formula 1 Grand Prix 2026', category: 'Live Sports', viewer_count: 85000, status: 'scheduled', stream_url: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8', thumbnail_url: PRESET_POSTERS[0].url, description: 'Qualifying practice session 3.' },
+        { id: '3', title: 'Breaking News: Global Economic Summit', category: 'Live News', viewer_count: 110000, status: 'live', stream_url: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8', thumbnail_url: PRESET_POSTERS[1].url, description: 'Live press conference and market analysis.' },
+        { id: '4', title: 'ViesMFix 24/7 Comedy Showcase', category: 'Live TV', viewer_count: 4500, status: 'live', stream_url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4', thumbnail_url: PRESET_POSTERS[3].url, description: 'Continuous non-stop comedy specials.' },
         { id: '5', title: 'AI Developer Keynote 2026', category: 'Events', viewer_count: 32000, status: 'live', stream_url: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8', thumbnail_url: PRESET_POSTERS[2].url, description: 'Live unveiling of next-generation features.' }
-      ])
+      ]
+      const localIds = new Set(localStreams.map(s => String(s.id)))
+      setStreams([...localStreams, ...defaults.filter(d => !localIds.has(String(d.id)))])
     } finally {
       setLoading(false)
     }
@@ -103,6 +130,18 @@ export default function Live() {
     } catch {
       // Ignore if offline
     }
+    try {
+      const localKey = 'viesmfix_admin_live_streams'
+      const raw = localStorage.getItem(localKey)
+      if (raw) {
+        const list = JSON.parse(raw).map((s: any) =>
+          String(s.id) === String(stream.id) ? { ...s, status: nextStatus, viewer_count: newCount } : s
+        )
+        localStorage.setItem(localKey, JSON.stringify(list))
+      }
+    } catch {
+      // Ignore
+    }
     setStreams(prev => prev.map(s => s.id === stream.id ? { ...s, status: nextStatus, viewer_count: newCount } : s))
     showNotification(`Stream "${stream.title}" is now ${nextStatus.toUpperCase()}!`)
   }
@@ -112,6 +151,16 @@ export default function Live() {
     if (!window.confirm(`Are you sure you want to delete broadcast "${title}"?`)) return
     try {
       await api.delete(`/live/${id}`)
+    } catch {
+      // Ignore
+    }
+    try {
+      const localKey = 'viesmfix_admin_live_streams'
+      const raw = localStorage.getItem(localKey)
+      if (raw) {
+        const list = JSON.parse(raw).filter((s: any) => String(s.id) !== String(id))
+        localStorage.setItem(localKey, JSON.stringify(list))
+      }
     } catch {
       // Ignore
     }

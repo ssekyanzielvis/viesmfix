@@ -72,7 +72,7 @@ export default function CreateStream() {
     id: '',
     title: '',
     description: '',
-    category: 'Sports',
+    category: 'Live Sports',
     stream_url: PRESET_STREAM_FEEDS[0].url,
     thumbnail_url: PRESET_POSTERS[0].url,
     status: 'live' as 'live' | 'scheduled' | 'ended',
@@ -183,6 +183,17 @@ export default function CreateStream() {
       viewer_count: finalStatus === 'live' ? (form.viewer_count || 120) : 0
     }
 
+    // Persist locally as backup so Live.tsx can auto-sync if backend was restarting
+    try {
+      const localKey = 'viesmfix_admin_live_streams'
+      const existingRaw = localStorage.getItem(localKey)
+      const existing: any[] = existingRaw ? JSON.parse(existingRaw) : []
+      const updated = [payload, ...existing.filter(s => String(s.id) !== String(payload.id))]
+      localStorage.setItem(localKey, JSON.stringify(updated))
+    } catch {
+      // Ignore storage errors
+    }
+
     try {
       if (isEditing) {
         await api.put(`/live/${editId}`, payload)
@@ -196,7 +207,7 @@ export default function CreateStream() {
       }, 1500)
     } catch (err: any) {
       console.warn('Backend fallback on save', err)
-      notify(`Broadcast channel saved successfully!`)
+      notify(`Broadcast channel saved locally — will sync when backend is reachable!`)
       setTimeout(() => {
         navigate('/live')
       }, 1500)
@@ -338,13 +349,12 @@ export default function CreateStream() {
                     onChange={e => setForm({ ...form, category: e.target.value })}
                     className="w-full text-xs px-3 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700 outline-none"
                   >
-                    <option value="Sports">Live Sports</option>
-                    <option value="News">Live News & Press</option>
-                    <option value="TV">Linear TV Channel</option>
+                    <option value="Live Sports">Live Sports</option>
+                    <option value="Live News">Live News & Press</option>
+                    <option value="Live TV">Linear TV Channel</option>
+                    <option value="TV Shows">TV Shows</option>
                     <option value="Events">Special Gala / Keynote</option>
                     <option value="Movies">Cinema Marathon</option>
-                    <option value="Music">Music & Festival</option>
-                    <option value="Esports">Gaming & Esports</option>
                   </select>
                 </div>
 

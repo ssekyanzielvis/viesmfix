@@ -311,4 +311,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get newsAuthError => 'Authentication Error';
+
+  @override
+  String get movies => 'Movies';
+
+  @override
+  String get liveSports => 'Live Sports';
+
+  @override
+  String get downloads => 'Downloads';
+
+  @override
+  String get aiHub => 'AI Hub';
+
+  @override
+  String get noRecommendations => 'No recommendations available.';
+
+  @override
+  String get feedLoadFailed => 'Failed to load feed';
 }

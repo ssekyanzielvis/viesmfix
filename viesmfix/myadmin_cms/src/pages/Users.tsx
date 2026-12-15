@@ -92,8 +92,16 @@ export default function Users() {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false)
   const [selectedUser, setSelectedUser] = useState<PlatformUser | null>(null)
   const [dossierUser, setDossierUser] = useState<PlatformUser | null>(null)
-  const [dossierTab, setDossierTab] = useState<'overview' | 'subscription' | 'usage' | 'security'>('overview')
+  const [dossierTab, setDossierTab] = useState<'overview' | 'subscription' | 'usage' | 'devices' | 'payments' | 'complaints' | 'security'>('overview')
   const [dossierUsage, setDossierUsage] = useState<any | null>(null)
+  const [dossier360, setDossier360] = useState<any | null>(null)
+  const [restrictionsForm, setRestrictionsForm] = useState({
+    can_comment: true,
+    can_download: true,
+    max_concurrent_streams: 2,
+    age_restriction: '18+'
+  })
+  const [savingRestrictions, setSavingRestrictions] = useState(false)
   const [loadingUsage, setLoadingUsage] = useState(false)
   const [actionLoading, setActionLoading] = useState(false)
   const [updatingSubscription, setUpdatingSubscription] = useState(false)
@@ -306,16 +314,75 @@ export default function Users() {
     fetchUserUsage(user.id)
   }
 
-  // Fetch Usage Telemetry
+  // Fetch Usage Telemetry + Complete 360° Dossier (Devices, Payments, Complaints, Restrictions)
   const fetchUserUsage = async (userId: string) => {
     setLoadingUsage(true)
     try {
-      const res = await api.get(`/admin/users/${userId}/usage`)
-      if (res.data) setDossierUsage(res.data)
+      const [usageRes, d360Res] = await Promise.all([
+        api.get(`/admin/users/${userId}/usage`).catch(() => ({ data: null })),
+        api.get(`/admin/users/${userId}/dossier-360`).catch(() => ({ data: null })),
+      ])
+      if (usageRes.data) setDossierUsage(usageRes.data)
+      if (d360Res.data) {
+        setDossier360(d360Res.data)
+        if (d360Res.data.restrictions) {
+          setRestrictionsForm({
+            can_comment: d360Res.data.restrictions.can_comment ?? true,
+            can_download: d360Res.data.restrictions.can_download ?? true,
+            max_concurrent_streams: d360Res.data.restrictions.max_concurrent_streams ?? 2,
+            age_restriction: d360Res.data.restrictions.age_restriction ?? '18+',
+          })
+        }
+      }
     } catch (err) {
       console.warn('Could not load user usage telemetry', err)
     } finally {
       setLoadingUsage(false)
+    }
+  }
+
+  const handleSaveRestrictions = async () => {
+    if (!dossierUser) return
+    setSavingRestrictions(true)
+    try {
+      await api.put(`/admin/users/${dossierUser.id}/restrictions`, restrictionsForm)
+      setFeedbackMsg({ type: 'success', text: `Saved account restrictions for ${dossierUser.username}.` })
+    } catch (err: any) {
+      setFeedbackMsg({ type: 'error', text: err?.response?.data?.detail || 'Could not update restrictions.' })
+    } finally {
+      setSavingRestrictions(false)
+      setTimeout(() => setFeedbackMsg(null), 4000)
+    }
+  }
+
+  const handleRevokeDevice = async (deviceId: string) => {
+    if (!dossierUser) return
+    try {
+      await api.post(`/admin/users/${dossierUser.id}/devices/${deviceId}/revoke`, {})
+      setDossier360((prev: any) => prev ? {
+        ...prev,
+        devices: (prev.devices || []).map((d: any) => d.id === deviceId ? { ...d, is_revoked: true } : d)
+      } : prev)
+      setFeedbackMsg({ type: 'success', text: 'Device revoked immediately.' })
+    } catch {
+      setFeedbackMsg({ type: 'error', text: 'Failed to revoke device.' })
+    } finally {
+      setTimeout(() => setFeedbackMsg(null), 3500)
+    }
+  }
+
+  const handleUpdateComplaintStatus = async (reportId: string, status: string) => {
+    try {
+      await api.patch(`/admin/analytics/reports/${reportId}`, { status })
+      setDossier360((prev: any) => prev ? {
+        ...prev,
+        complaints: (prev.complaints || []).map((c: any) => c.id === reportId ? { ...c, status } : c)
+      } : prev)
+      setFeedbackMsg({ type: 'success', text: `Complaint marked as ${status}.` })
+    } catch {
+      setFeedbackMsg({ type: 'error', text: 'Failed to update complaint status.' })
+    } finally {
+      setTimeout(() => setFeedbackMsg(null), 3500)
     }
   }
 
@@ -1557,26 +1624,62 @@ export default function Users() {
                 <button
                   type="button"
                   onClick={() => setDossierTab('usage')}
-                  className={`flex-1 py-2 px-2.5 rounded-lg flex items-center justify-center gap-1.5 transition-all ${
+                  className={`flex-1 py-2 px-2 rounded-lg flex items-center justify-center gap-1 transition-all ${
                     dossierTab === 'usage'
                       ? 'bg-white dark:bg-zinc-900 text-zinc-950 dark:text-white shadow-xs'
                       : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
                   }`}
                 >
                   <Activity size={13} />
-                  <span>App Usage</span>
+                  <span>Watch</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDossierTab('devices')}
+                  className={`flex-1 py-2 px-2 rounded-lg flex items-center justify-center gap-1 transition-all ${
+                    dossierTab === 'devices'
+                      ? 'bg-white dark:bg-zinc-900 text-zinc-950 dark:text-white shadow-xs'
+                      : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
+                  }`}
+                >
+                  <Smartphone size={13} />
+                  <span>Devices</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDossierTab('payments')}
+                  className={`flex-1 py-2 px-2 rounded-lg flex items-center justify-center gap-1 transition-all ${
+                    dossierTab === 'payments'
+                      ? 'bg-white dark:bg-zinc-900 text-zinc-950 dark:text-white shadow-xs'
+                      : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
+                  }`}
+                >
+                  <CreditCard size={13} />
+                  <span>Payments</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDossierTab('complaints')}
+                  className={`flex-1 py-2 px-2 rounded-lg flex items-center justify-center gap-1 transition-all ${
+                    dossierTab === 'complaints'
+                      ? 'bg-white dark:bg-zinc-900 text-zinc-950 dark:text-white shadow-xs'
+                      : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
+                  }`}
+                >
+                  <AlertCircle size={13} />
+                  <span>Complaints</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setDossierTab('security')}
-                  className={`flex-1 py-2 px-2.5 rounded-lg flex items-center justify-center gap-1.5 transition-all ${
+                  className={`flex-1 py-2 px-2 rounded-lg flex items-center justify-center gap-1 transition-all ${
                     dossierTab === 'security'
                       ? 'bg-white dark:bg-zinc-900 text-zinc-950 dark:text-white shadow-xs'
                       : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
                   }`}
                 >
                   <Ban size={13} />
-                  <span>Suspension</span>
+                  <span>Restrict</span>
                 </button>
               </div>
 
@@ -2005,6 +2108,64 @@ export default function Users() {
                     </button>
                   </div>
 
+                  {/* Account Restrictions & Limits */}
+                  <div className="p-4 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 space-y-3">
+                    <h6 className="font-bold text-zinc-950 dark:text-white">Account Restrictions & Limits</h6>
+                    <div className="grid grid-cols-2 gap-3">
+                      <label className="flex items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300">
+                        <input
+                          type="checkbox"
+                          checked={restrictionsForm.can_comment}
+                          onChange={e => setRestrictionsForm(p => ({ ...p, can_comment: e.target.checked }))}
+                        />
+                        Allow Comments & Reviews
+                      </label>
+                      <label className="flex items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300">
+                        <input
+                          type="checkbox"
+                          checked={restrictionsForm.can_download}
+                          onChange={e => setRestrictionsForm(p => ({ ...p, can_download: e.target.checked }))}
+                        />
+                        Allow Offline Downloads
+                      </label>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-[10px] uppercase font-bold text-zinc-500 mb-1">Max Concurrent Streams</label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={6}
+                          value={restrictionsForm.max_concurrent_streams}
+                          onChange={e => setRestrictionsForm(p => ({ ...p, max_concurrent_streams: Number(e.target.value) }))}
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] uppercase font-bold text-zinc-500 mb-1">Age Cap</label>
+                        <select
+                          value={restrictionsForm.age_restriction}
+                          onChange={e => setRestrictionsForm(p => ({ ...p, age_restriction: e.target.value }))}
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs"
+                        >
+                          <option value="G">G (Kids Only)</option>
+                          <option value="PG">PG</option>
+                          <option value="PG-13">PG-13</option>
+                          <option value="16+">16+</option>
+                          <option value="18+">18+ (Unrestricted)</option>
+                        </select>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={savingRestrictions}
+                      onClick={handleSaveRestrictions}
+                      className="w-full py-2 rounded-xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-950 font-bold text-xs"
+                    >
+                      {savingRestrictions ? 'Saving...' : 'Save Account Restrictions'}
+                    </button>
+                  </div>
+
                   {/* Password Reset */}
                   <div className="p-4 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
                     <div>
@@ -2020,6 +2181,121 @@ export default function Users() {
                       <span>Issue Reset</span>
                     </button>
                   </div>
+                </div>
+              )}
+
+              {/* ── TAB 4: REGISTERED DEVICES ── */}
+              {dossierTab === 'devices' && (
+                <div className="space-y-3 text-xs animate-fade-in">
+                  <h5 className="font-bold text-zinc-950 dark:text-white flex items-center gap-2">
+                    <Smartphone size={14} className="text-blue-500" />
+                    <span>Registered Devices ({(dossier360?.devices || []).length})</span>
+                  </h5>
+                  {(dossier360?.devices || []).length === 0 ? (
+                    <div className="p-6 text-center rounded-xl border border-dashed border-zinc-200 dark:border-zinc-800 text-zinc-500">
+                      No registered devices recorded for this account.
+                    </div>
+                  ) : (
+                    (dossier360.devices as any[]).map((dev) => (
+                      <div key={dev.id} className="p-3 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-2">
+                        <div>
+                          <p className="font-bold text-zinc-900 dark:text-white">{dev.device_name || dev.platform || 'Device'}</p>
+                          <p className="text-[11px] text-zinc-500">
+                            {dev.platform} • IP: {dev.last_ip || '—'} • Last active: {dev.last_active_at ? String(dev.last_active_at).slice(0, 10) : '—'}
+                          </p>
+                        </div>
+                        {dev.is_revoked ? (
+                          <span className="px-2 py-1 rounded bg-zinc-200 dark:bg-zinc-800 text-zinc-500 font-bold text-[10px]">REVOKED</span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => handleRevokeDevice(dev.id)}
+                            className="px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white font-bold text-[11px]"
+                          >
+                            Revoke
+                          </button>
+                        )}
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+
+              {/* ── TAB 5: PAYMENT HISTORY ── */}
+              {dossierTab === 'payments' && (
+                <div className="space-y-3 text-xs animate-fade-in">
+                  <h5 className="font-bold text-zinc-950 dark:text-white flex items-center gap-2">
+                    <CreditCard size={14} className="text-emerald-500" />
+                    <span>Payment History ({(dossier360?.payments || []).length})</span>
+                  </h5>
+                  {(dossier360?.payments || []).length === 0 ? (
+                    <div className="p-6 text-center rounded-xl border border-dashed border-zinc-200 dark:border-zinc-800 text-zinc-500">
+                      No payment transactions found for this user.
+                    </div>
+                  ) : (
+                    (dossier360.payments as any[]).map((pay) => (
+                      <div key={pay.id} className="p-3 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
+                        <div>
+                          <p className="font-bold text-zinc-900 dark:text-white">
+                            {pay.currency} {Number(pay.amount || 0).toLocaleString()} • {pay.payment_method || pay.provider}
+                          </p>
+                          <p className="text-[11px] text-zinc-500">
+                            Ref: {pay.tx_ref} • {pay.created_at ? String(pay.created_at).slice(0, 10) : ''}
+                          </p>
+                        </div>
+                        <span className={`px-2 py-0.5 rounded font-bold text-[10px] uppercase ${
+                          pay.status === 'completed'
+                            ? 'bg-emerald-500/20 text-emerald-500'
+                            : 'bg-amber-500/20 text-amber-500'
+                        }`}>
+                          {pay.status}
+                        </span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+
+              {/* ── TAB 6: COMPLAINTS & CONTENT REPORTS ── */}
+              {dossierTab === 'complaints' && (
+                <div className="space-y-3 text-xs animate-fade-in">
+                  <h5 className="font-bold text-zinc-950 dark:text-white flex items-center gap-2">
+                    <AlertCircle size={14} className="text-amber-500" />
+                    <span>Complaints & Reports ({(dossier360?.complaints || []).length})</span>
+                  </h5>
+                  {(dossier360?.complaints || []).length === 0 ? (
+                    <div className="p-6 text-center rounded-xl border border-dashed border-zinc-200 dark:border-zinc-800 text-zinc-500">
+                      No complaints or issue reports filed by this user.
+                    </div>
+                  ) : (
+                    (dossier360.complaints as any[]).map((rep) => (
+                      <div key={rep.id} className="p-3 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-zinc-900 dark:text-white">{rep.movie_title} — {rep.reason}</span>
+                          <span className="px-2 py-0.5 rounded bg-zinc-200 dark:bg-zinc-800 text-[10px] font-bold uppercase">{rep.status}</span>
+                        </div>
+                        {rep.details && <p className="text-zinc-600 dark:text-zinc-400">{rep.details}</p>}
+                        {rep.status !== 'resolved' && (
+                          <div className="flex gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleUpdateComplaintStatus(rep.id, 'resolved')}
+                              className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold text-[11px]"
+                            >
+                              Mark Resolved
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleUpdateComplaintStatus(rep.id, 'dismissed')}
+                              className="px-2.5 py-1 rounded-lg bg-zinc-700 text-white font-bold text-[11px]"
+                            >
+                              Dismiss
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    ))
+                  )}
                 </div>
               )}
             </div>

@@ -1,6 +1,7 @@
 fastapi
 uvicorn
 sqlalchemy
+greenlet
 asyncpg
 pydantic
 pydantic-settings
@@ -13,5 +14,6 @@ celery
 redis
 websockets
 python-multipart
+python-dotenv
 pytest
 pytest-asyncio

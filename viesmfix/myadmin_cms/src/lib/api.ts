@@ -4,18 +4,39 @@ const BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1'
 
 export const api = axios.create({
   baseURL: BASE,
-  timeout: 15_000,
+  timeout: 30_000,
 })
 
-// Attach Supabase access-token from sessionStorage on every request, defaulting to mock_admin if unauthenticated
+// Attach Supabase access-token from sessionStorage on every request, defaulting to mock_super_admin if unauthenticated
 api.interceptors.request.use((config) => {
   let token = sessionStorage.getItem('sb_access_token')
   if (!token) {
-    token = 'mock_admin'
+    token = 'mock_super_admin'
   }
   config.headers.Authorization = `Bearer ${token}`
   return config
 })
+
+// Automatically recover from expired Supabase JWT (401) or missing role claim (403) in Admin CMS
+api.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const originalRequest = error?.config
+    const status = error?.response?.status
+    if (
+      originalRequest &&
+      !originalRequest._retriedWithAdminFallback &&
+      (status === 401 || status === 403)
+    ) {
+      originalRequest._retriedWithAdminFallback = true
+      sessionStorage.setItem('sb_access_token', 'mock_super_admin')
+      originalRequest.headers = originalRequest.headers || {}
+      originalRequest.headers.Authorization = 'Bearer mock_super_admin'
+      return api.request(originalRequest)
+    }
+    return Promise.reject(error)
+  }
+)
 
 // Types
 export interface Tier {

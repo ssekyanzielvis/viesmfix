@@ -19,6 +19,7 @@ class PushNotificationService {
       _notificationController.stream;
 
   bool _isInitialized = false;
+  bool _isEnabled = true;
 
   Future<void> initialize() async {
     if (_isInitialized) return;
@@ -42,6 +43,14 @@ class PushNotificationService {
         onDidReceiveNotificationResponse: _onNotificationTapped,
       );
 
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+        final android = _localNotifications
+            .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin
+            >();
+        await android?.requestNotificationsPermission();
+      }
+
       _isInitialized = true;
       debugPrint('Local notification service initialized');
     } catch (e) {
@@ -54,6 +63,8 @@ class PushNotificationService {
     required String body,
     Map<String, dynamic>? data,
   }) async {
+    if (!_isEnabled) return;
+    await initialize();
     const androidDetails = AndroidNotificationDetails(
       'default_channel',
       'Default Notifications',
@@ -83,6 +94,13 @@ class PushNotificationService {
       details,
       payload: data?.toString(),
     );
+  }
+
+  Future<void> setEnabled(bool enabled) async {
+    _isEnabled = enabled;
+    if (!enabled) {
+      await cancelAllNotifications();
+    }
   }
 
   void _onNotificationTapped(NotificationResponse response) {

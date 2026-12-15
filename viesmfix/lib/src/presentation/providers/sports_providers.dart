@@ -10,8 +10,16 @@ import '../../data/datasources/sports_local_datasource.dart';
 import '../../data/repositories/sports_repository_impl.dart';
 import 'common_providers.dart';
 
-// Shared Dio provider
-final dioProvider = Provider<Dio>((ref) => Dio());
+// Shared Dio provider with explicit timeouts so connectTimeout is never 0:00:00
+final dioProvider = Provider<Dio>(
+  (ref) => Dio(
+    BaseOptions(
+      connectTimeout: const Duration(seconds: 10),
+      receiveTimeout: const Duration(seconds: 20),
+      sendTimeout: const Duration(seconds: 10),
+    ),
+  ),
+);
 
 // Data sources
 final supabaseClientProvider = Provider<SupabaseClient>((ref) {

@@ -43,3 +43,19 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Environment files
+.env
+.env.*
+!.env.example
+backend/.env
+myadmin_cms/.env
+
+# Local uploaded video streams & large media binaries (never commit to Git)
+backend/data/streams/
+*.mp4
+*.mkv
+*.avi
+*.mov
+
+

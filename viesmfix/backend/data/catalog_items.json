@@ -1,0 +1,558 @@
+{
+  "1423191": {
+    "id": 1423191,
+    "stream_url": "http://localhost:8000/streams/movie_1423191_1794693932_RESIDENT_EVIL.mp4",
+    "video_availability": "ready",
+    "video_filename": "RESIDENT EVIL.mp4",
+    "video_size_bytes": 644751285,
+    "uploaded_at": "2026-11-14T22:05:33.644791+00:00",
+    "status": "PUBLISHED",
+    "publication_status": "Published",
+    "is_published": true,
+    "extended_metadata": {
+      "stream_url": "http://localhost:8000/streams/movie_1423191_1794693932_RESIDENT_EVIL.mp4",
+      "video_filename": "RESIDENT EVIL.mp4",
+      "video_size_bytes": 644751285,
+      "publication_status": "Published"
+    },
+    "title": "Resident Evil",
+    "media_type": "movie",
+    "content_type": "movie",
+    "poster_path": "/gAgWJhUSQWCgtKR8170nMkYlBda.jpg",
+    "backdrop_path": "/8R79AZjX1Bt4219Ub3CrRMsPQsW.jpg",
+    "overview": "Medical courier Bryan unwittingly finds himself fighting for survival as one fateful, horrifying night collapses around him in chaos.",
+    "release_date": "2026-09-16",
+    "country": "US",
+    "age_rating": "18+",
+    "updated_at": "2026-11-24T16:36:09.241035+00:00",
+    "created_at": "2026-11-14T22:05:33.644846+00:00",
+    "show_in_coming_soon": false
+  },
+  "9998881": {
+    "id": 9998881,
+    "overview": "",
+    "title": "Test Classic Film",
+    "ia_identifier": "test_classic_film",
+    "sources": [
+      {
+        "source_type": "internet_archive",
+        "ia_identifier": "test_classic_film",
+        "video_filename": "test_classic_film.mp4",
+        "playback_url": "https://archive.org/download/test_classic_film/test_classic_film.mp4",
+        "video_format": "mp4",
+        "duration_seconds": null,
+        "size_bytes": null,
+        "is_enabled": true,
+        "availability_status": "available",
+        "verification_status": "approved",
+        "license_url": null,
+        "copyright_statement": null,
+        "is_preferred": true,
+        "updated_at": "2026-11-15T05:20:35.488887+00:00"
+      }
+    ],
+    "preferred_source": "internet_archive",
+    "stream_url": "https://archive.org/download/test_classic_film/test_classic_film.mp4",
+    "video_availability": "ready",
+    "ia_rights": {
+      "ia_identifier": "test_classic_film",
+      "copyright_statement": null,
+      "license_url": null,
+      "rights_holder": null,
+      "commercial_use_permitted": false,
+      "redistribution_permitted": false,
+      "verification_status": "approved",
+      "admin_approved": true
+    },
+    "updated_at": "2026-11-15T05:20:35.488887+00:00",
+    "created_at": "2026-11-15T03:23:32.757970+00:00"
+  },
+  "10331": {
+    "id": 10331,
+    "title": "Night of the Living Dead",
+    "overview": "A ragtag group of Pennsylvanians barricade themselves in an old farmhouse to remain safe from a bloodthirsty, flesh-eating breed of monsters.",
+    "poster_path": "https://archive.org/services/img/night_of_the_living_dead",
+    "backdrop_path": "https://archive.org/services/img/night_of_the_living_dead",
+    "release_date": "1968-10-04",
+    "vote_average": 7.6,
+    "vote_count": 2380,
+    "popularity": 95.0,
+    "genres": [
+      {
+        "id": 27,
+        "name": "Horror"
+      },
+      {
+        "id": 53,
+        "name": "Thriller"
+      }
+    ],
+    "runtime": 96,
+    "ia_identifier": "night_of_the_living_dead",
+    "sources": [
+      {
+        "source_type": "internet_archive",
+        "ia_identifier": "night_of_the_living_dead",
+        "video_filename": "night_of_the_living_dead.mp4",
+        "playback_url": "https://archive.org/download/night_of_the_living_dead/night_of_the_living_dead.mp4",
+        "video_format": "mp4",
+        "duration_seconds": 5760,
+        "size_bytes": null,
+        "is_enabled": true,
+        "availability_status": "available",
+        "verification_status": "approved",
+        "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+        "copyright_statement": "Public Domain in the United States (Verified Archive Classic)",
+        "is_preferred": true,
+        "updated_at": "2026-11-15T04:09:35.082470+00:00"
+      }
+    ],
+    "preferred_source": "internet_archive",
+    "stream_url": "https://archive.org/download/night_of_the_living_dead/night_of_the_living_dead.mp4",
+    "video_availability": "ready",
+    "ia_rights": {
+      "ia_identifier": "night_of_the_living_dead",
+      "copyright_statement": "Public Domain in the United States (Verified Archive Classic)",
+      "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "rights_holder": "Public Domain",
+      "commercial_use_permitted": true,
+      "redistribution_permitted": true,
+      "verification_status": "approved",
+      "admin_approved": true
+    },
+    "updated_at": "2026-11-15T04:09:35.082470+00:00",
+    "created_at": "2026-11-15T04:09:35.082470+00:00"
+  },
+  "4808": {
+    "id": 4808,
+    "title": "Charade",
+    "overview": "After Regina Lampert falls for the dashing Peter Joshua on a skiing holiday in the French Alps, she discovers upon her return to Paris that her husband has been murdered.",
+    "poster_path": "https://archive.org/services/img/Charade1963",
+    "backdrop_path": "https://archive.org/services/img/Charade1963",
+    "release_date": "1963-12-05",
+    "vote_average": 7.7,
+    "vote_count": 1410,
+    "popularity": 92.0,
+    "genres": [
+      {
+        "id": 35,
+        "name": "Comedy"
+      },
+      {
+        "id": 9648,
+        "name": "Mystery"
+      },
+      {
+        "id": 10749,
+        "name": "Romance"
+      },
+      {
+        "id": 53,
+        "name": "Thriller"
+      }
+    ],
+    "runtime": 113,
+    "ia_identifier": "Charade1963",
+    "sources": [
+      {
+        "source_type": "internet_archive",
+        "ia_identifier": "Charade1963",
+        "video_filename": "Charade1963.mp4",
+        "playback_url": "https://archive.org/download/Charade1963/Charade1963.mp4",
+        "video_format": "mp4",
+        "duration_seconds": 6780,
+        "size_bytes": null,
+        "is_enabled": true,
+        "availability_status": "available",
+        "verification_status": "approved",
+        "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+        "copyright_statement": "Public Domain in the United States (Verified Archive Classic)",
+        "is_preferred": true,
+        "updated_at": "2026-11-15T04:09:35.183220+00:00"
+      }
+    ],
+    "preferred_source": "internet_archive",
+    "stream_url": "https://archive.org/download/Charade1963/Charade1963.mp4",
+    "video_availability": "ready",
+    "ia_rights": {
+      "ia_identifier": "Charade1963",
+      "copyright_statement": "Public Domain in the United States (Verified Archive Classic)",
+      "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "rights_holder": "Public Domain",
+      "commercial_use_permitted": true,
+      "redistribution_permitted": true,
+      "verification_status": "approved",
+      "admin_approved": true
+    },
+    "updated_at": "2026-11-15T04:09:35.183220+00:00",
+    "created_at": "2026-11-15T04:09:35.183220+00:00"
+  },
+  "3085": {
+    "id": 3085,
+    "title": "His Girl Friday",
+    "overview": "Walter Burns is an investigative reporter and former husband of Hildy Johnson, who is about to remarry and leave the newspaper business.",
+    "poster_path": "https://archive.org/services/img/his_girl_friday",
+    "backdrop_path": "https://archive.org/services/img/his_girl_friday",
+    "release_date": "1940-01-18",
+    "vote_average": 7.7,
+    "vote_count": 980,
+    "popularity": 88.0,
+    "genres": [
+      {
+        "id": 35,
+        "name": "Comedy"
+      },
+      {
+        "id": 18,
+        "name": "Drama"
+      },
+      {
+        "id": 10749,
+        "name": "Romance"
+      }
+    ],
+    "runtime": 92,
+    "ia_identifier": "his_girl_friday",
+    "sources": [
+      {
+        "source_type": "internet_archive",
+        "ia_identifier": "his_girl_friday",
+        "video_filename": "his_girl_friday.mp4",
+        "playback_url": "https://archive.org/download/his_girl_friday/his_girl_friday.mp4",
+        "video_format": "mp4",
+        "duration_seconds": 5520,
+        "size_bytes": null,
+        "is_enabled": true,
+        "availability_status": "available",
+        "verification_status": "approved",
+        "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+        "copyright_statement": "Public Domain in the United States (Verified Archive Classic)",
+        "is_preferred": true,
+        "updated_at": "2026-11-15T04:09:35.333699+00:00"
+      }
+    ],
+    "preferred_source": "internet_archive",
+    "stream_url": "https://archive.org/download/his_girl_friday/his_girl_friday.mp4",
+    "video_availability": "ready",
+    "ia_rights": {
+      "ia_identifier": "his_girl_friday",
+      "copyright_statement": "Public Domain in the United States (Verified Archive Classic)",
+      "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "rights_holder": "Public Domain",
+      "commercial_use_permitted": true,
+      "redistribution_permitted": true,
+      "verification_status": "approved",
+      "admin_approved": true
+    },
+    "updated_at": "2026-11-15T04:09:35.333699+00:00",
+    "created_at": "2026-11-15T04:09:35.333699+00:00"
+  },
+  "15856": {
+    "id": 15856,
+    "title": "House on Haunted Hill",
+    "overview": "Eccentric millionaire Frederick Loren invites five strangers to a 'haunted house' party, offering $10,000 to anyone who can survive the night.",
+    "poster_path": "https://archive.org/services/img/house_on_haunted_hill_ipod",
+    "backdrop_path": "https://archive.org/services/img/house_on_haunted_hill_ipod",
+    "release_date": "1959-02-17",
+    "vote_average": 6.8,
+    "vote_count": 590,
+    "popularity": 84.0,
+    "genres": [
+      {
+        "id": 27,
+        "name": "Horror"
+      },
+      {
+        "id": 9648,
+        "name": "Mystery"
+      }
+    ],
+    "runtime": 75,
+    "ia_identifier": "house_on_haunted_hill_ipod",
+    "sources": [
+      {
+        "source_type": "internet_archive",
+        "ia_identifier": "house_on_haunted_hill_ipod",
+        "video_filename": "house_on_haunted_hill.mp4",
+        "playback_url": "https://archive.org/download/house_on_haunted_hill_ipod/house_on_haunted_hill.mp4",
+        "video_format": "mp4",
+        "duration_seconds": 4500,
+        "size_bytes": null,
+        "is_enabled": true,
+        "availability_status": "available",
+        "verification_status": "approved",
+        "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+        "copyright_statement": "Public Domain in the United States (Verified Archive Classic)",
+        "is_preferred": true,
+        "updated_at": "2026-11-15T04:09:35.491442+00:00"
+      }
+    ],
+    "preferred_source": "internet_archive",
+    "stream_url": "https://archive.org/download/house_on_haunted_hill_ipod/house_on_haunted_hill.mp4",
+    "video_availability": "ready",
+    "ia_rights": {
+      "ia_identifier": "house_on_haunted_hill_ipod",
+      "copyright_statement": "Public Domain in the United States (Verified Archive Classic)",
+      "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "rights_holder": "Public Domain",
+      "commercial_use_permitted": true,
+      "redistribution_permitted": true,
+      "verification_status": "approved",
+      "admin_approved": true
+    },
+    "updated_at": "2026-11-15T04:09:35.491442+00:00",
+    "created_at": "2026-11-15T04:09:35.491442+00:00"
+  },
+  "26670": {
+    "id": 26670,
+    "title": "The Little Shop of Horrors",
+    "overview": "Seymour Krelborn is a nerdy Skid Row floral assistant who cultivates a bizarre plant that feeds on human blood.",
+    "poster_path": "https://archive.org/services/img/TheLittleShopOfHorrors1960",
+    "backdrop_path": "https://archive.org/services/img/TheLittleShopOfHorrors1960",
+    "release_date": "1960-09-14",
+    "vote_average": 6.3,
+    "vote_count": 480,
+    "popularity": 81.0,
+    "genres": [
+      {
+        "id": 35,
+        "name": "Comedy"
+      },
+      {
+        "id": 27,
+        "name": "Horror"
+      }
+    ],
+    "runtime": 72,
+    "ia_identifier": "TheLittleShopOfHorrors1960",
+    "sources": [
+      {
+        "source_type": "internet_archive",
+        "ia_identifier": "TheLittleShopOfHorrors1960",
+        "video_filename": "TheLittleShopOfHorrors1960.mp4",
+        "playback_url": "https://archive.org/download/TheLittleShopOfHorrors1960/TheLittleShopOfHorrors1960.mp4",
+        "video_format": "mp4",
+        "duration_seconds": 4320,
+        "size_bytes": null,
+        "is_enabled": true,
+        "availability_status": "available",
+        "verification_status": "approved",
+        "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+        "copyright_statement": "Public Domain in the United States (Verified Archive Classic)",
+        "is_preferred": true,
+        "updated_at": "2026-11-15T04:09:35.625020+00:00"
+      }
+    ],
+    "preferred_source": "internet_archive",
+    "stream_url": "https://archive.org/download/TheLittleShopOfHorrors1960/TheLittleShopOfHorrors1960.mp4",
+    "video_availability": "ready",
+    "ia_rights": {
+      "ia_identifier": "TheLittleShopOfHorrors1960",
+      "copyright_statement": "Public Domain in the United States (Verified Archive Classic)",
+      "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "rights_holder": "Public Domain",
+      "commercial_use_permitted": true,
+      "redistribution_permitted": true,
+      "verification_status": "approved",
+      "admin_approved": true
+    },
+    "updated_at": "2026-11-15T04:09:35.625020+00:00",
+    "created_at": "2026-11-15T04:09:35.625020+00:00"
+  },
+  "10513": {
+    "id": 10513,
+    "title": "Plan 9 from Outer Space",
+    "overview": "Extraterrestrials resurrect dead humans as zombies and vampires to stop humanity from creating the Solaranite, a sun-driven bomb.",
+    "poster_path": "https://archive.org/services/img/Plan_9_from_Outer_Space_1959",
+    "backdrop_path": "https://archive.org/services/img/Plan_9_from_Outer_Space_1959",
+    "release_date": "1957-07-22",
+    "vote_average": 4.2,
+    "vote_count": 620,
+    "popularity": 79.0,
+    "genres": [
+      {
+        "id": 27,
+        "name": "Horror"
+      },
+      {
+        "id": 878,
+        "name": "Science Fiction"
+      }
+    ],
+    "runtime": 79,
+    "ia_identifier": "Plan_9_from_Outer_Space_1959",
+    "sources": [
+      {
+        "source_type": "internet_archive",
+        "ia_identifier": "Plan_9_from_Outer_Space_1959",
+        "video_filename": "Plan_9_from_Outer_Space_1959.mp4",
+        "playback_url": "https://archive.org/download/Plan_9_from_Outer_Space_1959/Plan_9_from_Outer_Space_1959.mp4",
+        "video_format": "mp4",
+        "duration_seconds": 4740,
+        "size_bytes": null,
+        "is_enabled": true,
+        "availability_status": "available",
+        "verification_status": "approved",
+        "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+        "copyright_statement": "Public Domain in the United States (Verified Archive Classic)",
+        "is_preferred": true,
+        "updated_at": "2026-11-15T04:09:35.782634+00:00"
+      }
+    ],
+    "preferred_source": "internet_archive",
+    "stream_url": "https://archive.org/download/Plan_9_from_Outer_Space_1959/Plan_9_from_Outer_Space_1959.mp4",
+    "video_availability": "ready",
+    "ia_rights": {
+      "ia_identifier": "Plan_9_from_Outer_Space_1959",
+      "copyright_statement": "Public Domain in the United States (Verified Archive Classic)",
+      "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "rights_holder": "Public Domain",
+      "commercial_use_permitted": true,
+      "redistribution_permitted": true,
+      "verification_status": "approved",
+      "admin_approved": true
+    },
+    "updated_at": "2026-11-15T04:09:35.782634+00:00",
+    "created_at": "2026-11-15T04:09:35.782634+00:00"
+  },
+  "1368337": {
+    "id": 1368337,
+    "stream_url": "http://localhost:8000/streams/movie_1368337_1794815000_oddesy.mp4",
+    "video_availability": "ready",
+    "video_filename": "oddesy.mp4",
+    "video_size_bytes": 501854438,
+    "uploaded_at": "2026-11-16T07:43:21.388145+00:00",
+    "status": "PUBLISHED",
+    "publication_status": "Published",
+    "is_published": true,
+    "extended_metadata": {
+      "stream_url": "http://localhost:8000/streams/movie_1368337_1794815000_oddesy.mp4",
+      "video_filename": "oddesy.mp4",
+      "video_size_bytes": 501854438,
+      "publication_status": "Published"
+    },
+    "title": "The Odyssey",
+    "media_type": "movie",
+    "content_type": "movie",
+    "poster_path": "/5rhTDKUhPYvpdQIijFIs5VoWsON.jpg",
+    "backdrop_path": "/mIi99BK2mDpLp2lGsa8jCBDFit4.jpg",
+    "overview": "Odysseus, the legendary King of Ithaca, embarks on a long and perilous journey home following the Trojan War. Throughout his voyage, he is forced to confront the whims of gods, mythological monsters, and trials that stretch both his cunning and his humanity to the breaking point.",
+    "release_date": "2026-07-15",
+    "country": "US",
+    "age_rating": "PG-13",
+    "updated_at": "2026-11-16T07:43:21.389776+00:00",
+    "created_at": "2026-11-16T07:43:21.389776+00:00"
+  },
+  "969681": {
+    "id": 969681,
+    "stream_url": "http://localhost:8000/streams/movie_969681_1794815477_Spiderman_Brand_New_Day_2026__kdramaflame.mkv",
+    "video_availability": "ready",
+    "video_filename": "Spiderman Brand New Day 2026 @kdramaflame.mkv",
+    "video_size_bytes": 445313390,
+    "uploaded_at": "2026-11-16T07:51:18.387877+00:00",
+    "status": "PUBLISHED",
+    "publication_status": "Published",
+    "is_published": true,
+    "extended_metadata": {
+      "stream_url": "http://localhost:8000/streams/movie_969681_1794815477_Spiderman_Brand_New_Day_2026__kdramaflame.mkv",
+      "video_filename": "Spiderman Brand New Day 2026 @kdramaflame.mkv",
+      "video_size_bytes": 445313390,
+      "publication_status": "Published"
+    },
+    "title": "Spider-Man: Brand New Day",
+    "media_type": "movie",
+    "content_type": "movie",
+    "poster_path": "/bjiS5ipwxb9JFy3XRRN4OAilSeX.jpg",
+    "backdrop_path": "/4tjxYg2AbOzzG9G1YuiT2NzYhlH.jpg",
+    "overview": "Fighting crime full-time as Spider-Man in a world that doesn't remember him—and the pressure of seeing his old friends move on without him—sparks a change in Peter Parker he may not have the power to control. But that transformation might also be the only thing that can stop a shocking new threat to the city and those he loves - a powerful villain no one can even see.",
+    "release_date": "2026-07-29",
+    "country": "US",
+    "age_rating": "PG-13",
+    "updated_at": "2026-11-16T07:51:18.388211+00:00",
+    "created_at": "2026-11-16T07:51:18.388211+00:00"
+  },
+  "1294189": {
+    "id": 1294189,
+    "stream_url": "http://localhost:8000/streams/movie_1294189_1794817233_The_Mongoose__2026__VF.mp4",
+    "video_availability": "ready",
+    "video_filename": "The Mongoose (2026) VF.mp4",
+    "video_size_bytes": 1079383172,
+    "uploaded_at": "2026-11-16T08:20:35.996811+00:00",
+    "status": "PUBLISHED",
+    "publication_status": "Published",
+    "is_published": true,
+    "extended_metadata": {
+      "stream_url": "http://localhost:8000/streams/movie_1294189_1794817233_The_Mongoose__2026__VF.mp4",
+      "video_filename": "The Mongoose (2026) VF.mp4",
+      "video_size_bytes": 1079383172,
+      "publication_status": "Published"
+    },
+    "title": "The Mongoose",
+    "media_type": "movie",
+    "content_type": "movie",
+    "poster_path": "/eSS5mvSG84UUuvtbHel5Yu3Wik4.jpg",
+    "backdrop_path": "/bySCyjQXNPgsnLTlgJpSMnRazPD.jpg",
+    "overview": "A falsely accused war hero with nothing to lose leads police on an epic televised cross-country car chase, helped by members of his former Special Forces Army battalion and closely monitored by a fascinated public rooting for his safe getaway.",
+    "release_date": "2026-10-29",
+    "country": "US",
+    "age_rating": "16+",
+    "updated_at": "2026-11-16T08:20:35.997282+00:00",
+    "created_at": "2026-11-16T08:20:35.997282+00:00"
+  },
+  "155": {
+    "id": 155,
+    "stream_url": "http://localhost:8000/streams/movie_155_1794822381_The_dark_Night_1_2.mp4",
+    "video_availability": "ready",
+    "video_filename": "The dark Night 1&2.mp4",
+    "video_size_bytes": 983796171,
+    "uploaded_at": "2026-11-16T09:46:24.452399+00:00",
+    "status": "PUBLISHED",
+    "publication_status": "Published",
+    "is_published": true,
+    "extended_metadata": {
+      "stream_url": "http://localhost:8000/streams/movie_155_1794822381_The_dark_Night_1_2.mp4",
+      "video_filename": "The dark Night 1&2.mp4",
+      "video_size_bytes": 983796171,
+      "publication_status": "Published"
+    },
+    "title": "The Dark Knight",
+    "media_type": "movie",
+    "content_type": "movie",
+    "poster_path": "/qJ2tW6WMUDux911r6m7haRef0WH.jpg",
+    "backdrop_path": "/cfT29Im5VDvjE0RpyKOSdCKZal7.jpg",
+    "overview": "Batman raises the stakes in his war on crime. With the help of Lt. Jim Gordon and District Attorney Harvey Dent, Batman sets out to dismantle the remaining criminal organizations that plague the streets. The partnership proves to be effective, but they soon find themselves prey to a reign of chaos unleashed by a rising criminal mastermind known to the terrified citizens of Gotham as the Joker.",
+    "release_date": "2008-07-16",
+    "country": "US",
+    "age_rating": "16+",
+    "updated_at": "2026-11-16T09:46:24.453315+00:00",
+    "created_at": "2026-11-16T09:46:24.453315+00:00"
+  },
+  "1726": {
+    "id": 1726,
+    "stream_url": "http://localhost:8000/streams/movie_1726_1795379896_Iron_Man_Full_Movie__2008____Robert_Downey_Jr__Jeff_Bridges__Paul_Bettany___Fact___Review.mp4",
+    "video_availability": "ready",
+    "video_filename": "Iron Man Full Movie (2008)   Robert Downey Jr, Jeff Bridges, Paul Bettany   Fact & Review.mp4",
+    "video_size_bytes": 3274809521,
+    "uploaded_at": "2026-11-22T20:38:25.753428+00:00",
+    "status": "PUBLISHED",
+    "publication_status": "Published",
+    "is_published": true,
+    "extended_metadata": {
+      "stream_url": "http://localhost:8000/streams/movie_1726_1795379896_Iron_Man_Full_Movie__2008____Robert_Downey_Jr__Jeff_Bridges__Paul_Bettany___Fact___Review.mp4",
+      "video_filename": "Iron Man Full Movie (2008)   Robert Downey Jr, Jeff Bridges, Paul Bettany   Fact & Review.mp4",
+      "video_size_bytes": 3274809521,
+      "publication_status": "Published"
+    },
+    "title": "Iron Man",
+    "media_type": "movie",
+    "content_type": "movie",
+    "poster_path": "/78lPtwv72eTNqFW9COBYI0dWDJa.jpg",
+    "backdrop_path": "/cKvDv2LpwVEqbdXWoQl4XgGN6le.jpg",
+    "overview": "After being held captive in an Afghan cave, billionaire engineer Tony Stark creates a unique weaponized suit of armor to fight evil.",
+    "release_date": "2008-04-30",
+    "country": "US",
+    "age_rating": "PG-13",
+    "updated_at": "2026-11-22T20:38:25.754226+00:00",
+    "created_at": "2026-11-22T20:38:25.754226+00:00"
+  }
+}

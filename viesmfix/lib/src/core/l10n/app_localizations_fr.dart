@@ -244,71 +244,90 @@ class AppLocalizationsFr extends AppLocalizations {
   String get close => 'Fermer';
 
   @override
-  String get news => 'News';
+  String get news => 'Actualités';
 
   @override
-  String get newsHeadlines => 'Headlines';
+  String get newsHeadlines => 'À la une';
 
   @override
-  String get newsSearch => 'Search News';
+  String get newsSearch => 'Rechercher des actualités';
 
   @override
-  String get newsBookmarks => 'Bookmarked Articles';
+  String get newsBookmarks => 'Articles enregistrés';
 
   @override
-  String get newsGeneral => 'General';
+  String get newsGeneral => 'Général';
 
   @override
-  String get newsTechnology => 'Technology';
+  String get newsTechnology => 'Technologie';
 
   @override
   String get newsSports => 'Sports';
 
   @override
-  String get newsBusiness => 'Business';
+  String get newsBusiness => 'Économie';
 
   @override
-  String get newsEntertainment => 'Entertainment';
+  String get newsEntertainment => 'Divertissement';
 
   @override
-  String get newsScience => 'Science';
+  String get newsScience => 'Sciences';
 
   @override
-  String get newsHealth => 'Health';
+  String get newsHealth => 'Santé';
 
   @override
-  String get newsNoArticles => 'No news articles found';
+  String get newsNoArticles => 'Aucun article d\'actualité trouvé';
 
   @override
-  String get newsLoadFailed => 'Failed to load news';
+  String get newsLoadFailed => 'Échec du chargement des actualités';
 
   @override
-  String get newsSearchPlaceholder => 'Search news...';
+  String get newsSearchPlaceholder => 'Rechercher des actualités...';
 
   @override
-  String get newsNoBookmarks => 'No bookmarks yet';
+  String get newsNoBookmarks => 'Aucun favori pour le moment';
 
   @override
-  String get newsBookmarkHint => 'Bookmark articles to read later';
+  String get newsBookmarkHint =>
+      'Enregistrez des articles pour les lire plus tard';
 
   @override
-  String get newsReadFullArticle => 'Read Full Article';
+  String get newsReadFullArticle => 'Lire l\'article complet';
 
   @override
-  String get newsShare => 'Share Article';
+  String get newsShare => 'Partager l\'article';
 
   @override
-  String get newsRemoveBookmark => 'Remove Bookmark';
+  String get newsRemoveBookmark => 'Retirer des favoris';
 
   @override
-  String get newsRemoveBookmarkMessage => 'Remove this article from bookmarks?';
+  String get newsRemoveBookmarkMessage => 'Retirer cet article des favoris ?';
 
   @override
-  String get newsRateLimitError => 'Rate Limit Exceeded';
+  String get newsRateLimitError => 'Limite de requêtes dépassée';
 
   @override
-  String get newsConnectionError => 'Connection Error';
+  String get newsConnectionError => 'Erreur de connexion';
 
   @override
-  String get newsAuthError => 'Authentication Error';
+  String get newsAuthError => 'Erreur d\'authentification';
+
+  @override
+  String get movies => 'Films';
+
+  @override
+  String get liveSports => 'Sports en direct';
+
+  @override
+  String get downloads => 'Téléchargements';
+
+  @override
+  String get aiHub => 'Centre IA';
+
+  @override
+  String get noRecommendations => 'Aucune recommandation disponible.';
+
+  @override
+  String get feedLoadFailed => 'Échec du chargement du flux';
 }

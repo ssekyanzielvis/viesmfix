@@ -1,5 +1,5 @@
 import React from 'react'
-import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { Sidebar } from '@/components/Sidebar'
 import { Header } from '@/components/Header'
 import Dashboard       from '@/pages/Dashboard'
@@ -22,6 +22,10 @@ import FeedbackTickets from '@/pages/FeedbackTickets'
 import AddContent      from '@/pages/AddContent'
 import CreateUser      from '@/pages/CreateUser'
 import CreateStream    from '@/pages/CreateStream'
+import InternetArchiveCMS from '@/pages/InternetArchiveCMS'
+import SeriesManagement   from '@/pages/SeriesManagement'
+import DiscoveryHub       from '@/pages/DiscoveryHub'
+import Monetization       from '@/pages/Monetization'
 import { AuthProvider, useAuth } from '@/lib/AuthContext'
 import { ThemeProvider } from '@/lib/ThemeContext'
 import { NotificationProvider } from '@/lib/NotificationContext'
@@ -30,8 +34,11 @@ import { Loader2 } from 'lucide-react'
 const PAGE_TITLES: Record<string, string> = {
   '/':               'Dashboard',
   '/catalog':        'Content & Catalog',
+  '/series':         'Series & Bulk Episodes',
+  '/discovery':      'Unified Discovery & Availability',
   '/content/create': 'Comprehensive Content Workflow',
   '/content/add':    'Add New Content',
+  '/content/new':    'Add New Content',
   '/catalog/create': 'Add New Content',
   '/movies':         'Movies',
   '/live':           'Live Programming',
@@ -40,7 +47,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/users':          'User Management',
   '/users/create':   'Create New User / Administrator',
   '/users/new':      'Create New User / Administrator',
-  '/comments':       'Comments Moderation',
+  '/comments':       'Comments & Community Moderation',
   '/ratings':        'Ratings & Reviews',
   '/notifications':  'Push Notifications',
   '/sports':         'Sports CMS',
@@ -49,13 +56,22 @@ const PAGE_TITLES: Record<string, string> = {
   '/dna':            'Movie DNA Engine',
   '/ai':             'AI Services',
   '/reports':        'Reports & Analytics',
-  '/categories':     'Category Engine',
-  '/feedback':       'Support Tickets',
+  '/categories':       'Category Engine',
+  '/feedback':         'Feedback & Support Tickets',
+  '/internet-archive': 'Internet Archive Streaming Hub',
+  '/subscriptions':    'Subscriptions, Billing & Revenue Control Center',
+  '/monetization':     'Subscriptions, Billing & Revenue Control Center',
 }
 
 function Layout() {
-  const path = window.location.pathname
-  const title = PAGE_TITLES[path] ?? 'Admin CMS'
+  const { pathname: path } = useLocation()
+  const title =
+    PAGE_TITLES[path] ??
+    (path.startsWith('/content/edit/')
+      ? 'Edit Content'
+      : path.startsWith('/live/edit/')
+        ? 'Edit Live Broadcast Studio'
+        : 'Admin CMS')
   const [sidebarOpen, setSidebarOpen] = React.useState(true)
 
   return (
@@ -95,14 +111,17 @@ export default function App() {
     <ThemeProvider>
       <NotificationProvider>
         <AuthProvider>
-          <BrowserRouter>
+          <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
             <Routes>
               <Route path="/login" element={<Login />} />
               <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
                 <Route path="/"               element={<Dashboard />} />
                 <Route path="/catalog"        element={<Catalog />} />
+                <Route path="/series"         element={<SeriesManagement />} />
+                <Route path="/discovery"      element={<DiscoveryHub />} />
                 <Route path="/content/create" element={<AddContent />} />
                 <Route path="/content/add"    element={<AddContent />} />
+                <Route path="/content/new"    element={<AddContent />} />
                 <Route path="/content/edit/:id" element={<AddContent />} />
                 <Route path="/catalog/create" element={<AddContent />} />
                 <Route path="/movies"         element={<Movies />} />
@@ -121,9 +140,12 @@ export default function App() {
                 <Route path="/dna"            element={<MovieDNACenter />} />
                 <Route path="/ai"             element={<AI />} />
                 <Route path="/reports"        element={<Reports />} />
-                <Route path="/categories"     element={<Categories />} />
-                <Route path="/feedback"       element={<FeedbackTickets />} />
-                <Route path="*"               element={<Navigate to="/" replace />} />
+                <Route path="/categories"       element={<Categories />} />
+                <Route path="/feedback"         element={<FeedbackTickets />} />
+                <Route path="/internet-archive" element={<InternetArchiveCMS />} />
+                <Route path="/subscriptions"    element={<Monetization />} />
+                <Route path="/monetization"     element={<Monetization />} />
+                <Route path="*"                 element={<Navigate to="/" replace />} />
               </Route>
             </Routes>
           </BrowserRouter>

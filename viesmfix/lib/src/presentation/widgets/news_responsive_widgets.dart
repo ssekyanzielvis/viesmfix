@@ -40,9 +40,9 @@ class NewsResponsiveLayout {
   /// Get optimal image height for article cards
   static double getImageHeight(BuildContext context) {
     final width = MediaQuery.of(context).size.width;
-    if (width >= 900) return 250.0;
-    if (width >= 600) return 220.0;
-    return 200.0;
+    if (width >= 900) return 180.0;
+    if (width >= 600) return 170.0;
+    return 180.0;
   }
 
   /// Get text scale factor with accessibility consideration
@@ -55,9 +55,9 @@ class NewsResponsiveLayout {
 
   /// Get optimal fixed height for article cards to prevent bottom overflow
   static double getCardHeight(BuildContext context) {
-    if (isDesktop(context)) return 480.0;
-    if (isTabletOrLarger(context)) return 460.0;
-    return 400.0;
+    if (isDesktop(context)) return 420.0;
+    if (isTabletOrLarger(context)) return 400.0;
+    return 380.0;
   }
 }
 

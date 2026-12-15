@@ -20,27 +20,32 @@ class NewsRepositoryImpl implements NewsRepository {
     String? country,
     int page = 1,
     int pageSize = 20,
+    bool forceRefresh = false,
   }) async {
     try {
       // Generate cache key
       final cacheKey =
-          'headlines_${category?.key ?? 'all'}_${country ?? 'us'}_$page';
+          'headlines_${category?.key ?? 'movies'}_${country ?? 'us'}_$page';
 
-      // Try to get from cache first
-      final cachedArticles = await localDataSource.getCachedArticles(cacheKey);
-      if (cachedArticles != null && cachedArticles.isNotEmpty) {
-        final bookmarkedIds = await _getBookmarkedIds();
-        final entities = cachedArticles
-            .map(
-              (model) => model.toEntity(
-                category: category,
-                isBookmarked: bookmarkedIds.contains(
-                  model.url.hashCode.toString(),
+      // Try to get from cache first unless explicitly refreshing
+      if (!forceRefresh) {
+        final cachedArticles = await localDataSource.getCachedArticles(cacheKey);
+        if (cachedArticles != null && cachedArticles.isNotEmpty) {
+          final bookmarkedIds = await _getBookmarkedIds();
+          final entities = cachedArticles
+              .map(
+                (model) => model.toEntity(
+                  category: category,
+                  isBookmarked: bookmarkedIds.contains(
+                    model.url.isNotEmpty
+                        ? model.url.hashCode.toString()
+                        : model.title.hashCode.toString(),
+                  ),
                 ),
-              ),
-            )
-            .toList();
-        return Right(entities);
+              )
+              .toList();
+          return Right(entities);
+        }
       }
 
       // Fetch from remote
@@ -51,8 +56,10 @@ class NewsRepositoryImpl implements NewsRepository {
         pageSize: pageSize,
       );
 
-      // Cache the results
-      await localDataSource.cacheArticles(cacheKey, articles);
+      // Only cache non-empty real article lists
+      if (articles.isNotEmpty) {
+        await localDataSource.cacheArticles(cacheKey, articles);
+      }
 
       // Convert to entities with bookmark status
       final bookmarkedIds = await _getBookmarkedIds();
@@ -61,7 +68,9 @@ class NewsRepositoryImpl implements NewsRepository {
             (model) => model.toEntity(
               category: category,
               isBookmarked: bookmarkedIds.contains(
-                model.url.hashCode.toString(),
+                model.url.isNotEmpty
+                    ? model.url.hashCode.toString()
+                    : model.title.hashCode.toString(),
               ),
             ),
           )

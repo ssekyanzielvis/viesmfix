@@ -121,6 +121,72 @@ enum MoviePersonality {
     '🧠',
     'You prefer thought-provoking and complex narratives',
     ['Deep-thinking', 'Philosophical', 'Challenging'],
+  ),
+  theAdrenalineSeeker(
+    'The Adrenaline Seeker',
+    '🔥',
+    'Thrives on high-stakes action, relentless pacing, and edge-of-seat tension',
+    ['Bold', 'Fast-Paced', 'High-Energy', 'Thrill-Driven'],
+  ),
+  theThinker(
+    'The Thinker',
+    '🧠',
+    'Gravitates toward cerebral science fiction, philosophical dilemmas, and deep documentaries',
+    ['Analytical', 'Intellectual', 'Inquisitive', 'Reflective'],
+  ),
+  theRomantic(
+    'The Romantic',
+    '💖',
+    'Connects deeply with emotional resonance, human relationships, and heartfelt storytelling',
+    ['Empathetic', 'Passionate', 'Warm', 'Emotionally Attuned'],
+  ),
+  theDreamer(
+    'The Dreamer',
+    '✨',
+    'Immerses in imaginative universes, mythological realms, and visionary animation',
+    ['Imaginative', 'Visionary', 'Wonder-Seeking', 'Creative'],
+  ),
+  theDetective(
+    'The Detective',
+    '🕵️',
+    'Loves untangling intricate puzzles, investigative crime, and psychological mysteries',
+    ['Observant', 'Sharp', 'Methodical', 'Puzzle-Solver'],
+  ),
+  theStoryteller(
+    'The Storyteller',
+    '📖',
+    'Values rich character arcs, multi-season dramatic depth, and literary narrative craft',
+    ['Character-Focused', 'Patient', 'Literary', 'Perceptive'],
+  ),
+  theHistorian(
+    'The Historian',
+    '🏛️',
+    'Fascinated by real-world events, historical epochs, biographies, and cultural heritage',
+    ['Knowledge-Driven', 'Contextual', 'Truth-Seeking', 'Worldly'],
+  ),
+  theJoySeeker(
+    'The Joy Seeker',
+    '😊',
+    'Turns to cinema for uplifting humor, feel-good adventures, and vibrant entertainment',
+    ['Optimistic', 'Social', 'Lighthearted', 'Playful'],
+  ),
+  theCinephile(
+    'The Cinephile',
+    '🎞️',
+    'Appreciates auteur direction, high-rated masterpieces, and cinema across eras',
+    ['Discerning', 'Aesthetic', 'Film-Literate', 'Completionist'],
+  ),
+  theNostalgic(
+    'The Nostalgic',
+    '🕰️',
+    'Treasures timeless classics, golden-age cinema, and comfort rewatches',
+    ['Loyal', 'Classic-Loving', 'Sentimental', 'Archival'],
+  ),
+  theNightWatcher(
+    'The Night Watcher',
+    '🌙',
+    'Fearlessly explores dark thrillers, supernatural horror, and late-night suspense',
+    ['Fearless', 'Intense', 'Nocturnal', 'Edge-Seeking'],
   );
 
   final String title;
@@ -129,6 +195,16 @@ enum MoviePersonality {
   final List<String> traits;
 
   const MoviePersonality(this.title, this.emoji, this.description, this.traits);
+
+  static MoviePersonality fromTitle(String? rawTitle) {
+    final normalized = (rawTitle ?? '').trim().toLowerCase();
+    for (final value in MoviePersonality.values) {
+      if (value.title.toLowerCase() == normalized) {
+        return value;
+      }
+    }
+    return MoviePersonality.theExplorer;
+  }
 }
 
 /// Taste comparison between two users

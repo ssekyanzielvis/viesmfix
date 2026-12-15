@@ -13,6 +13,9 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/router/app_router.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../auth/widgets/auth_prompt_sheet.dart';
+import '../../gamification/screens/gamification_dashboard.dart';
+import '../../multimedia/screens/multimedia_hub_screen.dart';
+import '../../community/screens/community_hub_screen.dart';
 
 class UserProfileScreen extends ConsumerStatefulWidget {
   const UserProfileScreen({super.key});
@@ -60,6 +63,24 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
   void _onNavigateToHelp() {
     Navigator.of(context).push(
       MaterialPageRoute(builder: (context) => const HelpSupportScreen()),
+    );
+  }
+
+  void _onNavigateToGamification() {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (context) => const GamificationDashboard()),
+    );
+  }
+
+  void _onNavigateToMultimediaHub() {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (context) => const MultimediaHubScreen()),
+    );
+  }
+
+  void _onNavigateToCommunityHub() {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (context) => const CommunityHubScreen()),
     );
   }
 
@@ -189,20 +210,37 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
                     subtitle: 'Watch history, downloads, and favorites',
                     onTap: _onNavigateToMyStuff,
                   ),
-                  if (isAuthenticated) ...[
+                  _buildMenuItem(
+                    icon: Icons.groups_outlined,
+                    title: 'Entertainment Community',
+                    subtitle: 'Public collections, discussions, picks & profiles',
+                    onTap: _onNavigateToCommunityHub,
+                  ),
+                  _buildMenuItem(
+                    icon: Icons.library_music_outlined,
+                    title: 'Multimedia Hub',
+                    subtitle: 'Audiobooks, documentaries & digital books',
+                    onTap: _onNavigateToMultimediaHub,
+                  ),
+                  _buildMenuItem(
+                    icon: Icons.emoji_events_outlined,
+                    title: 'Gamification & Rewards',
+                    subtitle: 'XP, levels, streaks, quizzes & Free Watch Hours',
+                    onTap: _onNavigateToGamification,
+                  ),
+                  if (isAuthenticated)
                     _buildMenuItem(
                       icon: Icons.manage_accounts_outlined,
                       title: 'Personal Info',
                       subtitle: 'Update your email and password',
                       onTap: _onNavigateToPersonalInfo,
                     ),
-                    _buildMenuItem(
-                      icon: Icons.subscriptions_outlined,
-                      title: 'Subscription',
-                      subtitle: 'Manage your billing and plans',
-                      onTap: _onNavigateToSubscription,
-                    ),
-                  ],
+                  _buildMenuItem(
+                    icon: Icons.subscriptions_outlined,
+                    title: 'Subscription & Plans',
+                    subtitle: 'Free, Silver, Gold, Diamond & Family • MoMo, Airtel & Cards',
+                    onTap: _onNavigateToSubscription,
+                  ),
                   const SizedBox(height: 16),
                   const Padding(
                     padding: EdgeInsets.only(left: 8, bottom: 8, top: 8),

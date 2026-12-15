@@ -1,0 +1,14 @@
+{
+  "test_user_mm": {
+    "art_of_war_librivox": {
+      "content_external_id": "art_of_war_librivox",
+      "content_type": "audiobook",
+      "title": "The Art of War",
+      "position_seconds": 125,
+      "duration_seconds": 3960,
+      "current_track_index": 1,
+      "playback_speed": 1.25,
+      "updated_at": "2026-11-15T05:20:35.530534+00:00"
+    }
+  }
+}

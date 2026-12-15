@@ -86,6 +86,7 @@ class _QuizScreenState extends State<QuizScreen> with SingleTickerProviderStateM
     );
 
     Future.delayed(const Duration(seconds: 2), () {
+      if (!mounted) return;
       Navigator.pop(context); // remove dialog
       if (_currentQuestionIndex < _questions.length - 1) {
         setState(() {

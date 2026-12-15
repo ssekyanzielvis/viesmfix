@@ -1,0 +1,302 @@
+{
+  "counters": {
+    "quiz": 100,
+    "question": 1000,
+    "badge": 10,
+    "challenge": 10
+  },
+  "economy": {
+    "xp_per_correct_answer": 20,
+    "max_score_bonus_xp": 100,
+    "daily_streak_bonus_xp": 30,
+    "watch_activity_xp": 15,
+    "default_target_score_pct": 100.0,
+    "default_free_watch_hours_reward": 2.0,
+    "free_watch_expiry_days": 30,
+    "max_xp_awards_per_minute": 10,
+    "quiz_reward_cooldown_hours": 24
+  },
+  "quizzes": {
+    "1": {
+      "id": 1,
+      "movie_id": 27205,
+      "movie_title": "Inception",
+      "title": "Inception: Dream Architects Challenge",
+      "quiz_type": "TRIVIA",
+      "difficulty": "MEDIUM",
+      "target_score_pct": 100.0,
+      "free_watch_hours_reward": 2.0,
+      "is_ai_generated": false,
+      "is_published": true,
+      "created_by": "system",
+      "created_at": "2026-11-18T00:00:00+00:00",
+      "updated_at": "2026-11-18T00:00:00+00:00",
+      "questions": [
+        {
+          "id": 101,
+          "question_text": "What personal totem does Dom Cobb use to tell dreams apart from reality?",
+          "options": [
+            "A spinning pewter top",
+            "A silver pocket watch",
+            "A loaded brass die",
+            "A red chess bishop"
+          ],
+          "correct_index": 0,
+          "explanation": "Dom Cobb uses Mal's spinning top.",
+          "points": 20,
+          "time_limit_seconds": 20
+        },
+        {
+          "id": 102,
+          "question_text": "Which Edith Piaf song serves as the synchronized kick cue across dream layers?",
+          "options": [
+            "La Vie En Rose",
+            "Non, Je Ne Regrette Rien",
+            "Padam Padam",
+            "Milord"
+          ],
+          "correct_index": 1,
+          "explanation": "'Non, Je Ne Regrette Rien' alerts dreamers before the kick.",
+          "points": 20,
+          "time_limit_seconds": 20
+        },
+        {
+          "id": 103,
+          "question_text": "Who directed and wrote Inception (2010)?",
+          "options": [
+            "Denis Villeneuve",
+            "Christopher Nolan",
+            "Ridley Scott",
+            "Jonathan Nolan"
+          ],
+          "correct_index": 1,
+          "explanation": "Christopher Nolan wrote and directed Inception.",
+          "points": 20,
+          "time_limit_seconds": 20
+        }
+      ]
+    },
+    "2": {
+      "id": 2,
+      "movie_id": 155,
+      "movie_title": "The Dark Knight",
+      "title": "Gotham Cinema Mastery Quiz",
+      "quiz_type": "TRIVIA",
+      "difficulty": "MEDIUM",
+      "target_score_pct": 100.0,
+      "free_watch_hours_reward": 2.0,
+      "is_ai_generated": false,
+      "is_published": true,
+      "created_by": "system",
+      "created_at": "2026-11-18T00:00:00+00:00",
+      "updated_at": "2026-11-18T00:00:00+00:00",
+      "questions": [
+        {
+          "id": 201,
+          "question_text": "Which district attorney earns the nickname 'White Knight' of Gotham?",
+          "options": [
+            "Harvey Dent",
+            "Lucius Fox",
+            "James Gordon",
+            "Bruce Wayne"
+          ],
+          "correct_index": 0,
+          "explanation": "Harvey Dent championed clean prosecution before becoming Two-Face.",
+          "points": 20,
+          "time_limit_seconds": 20
+        },
+        {
+          "id": 202,
+          "question_text": "What technology does Lucius Fox refuse to keep active indefinitely?",
+          "options": [
+            "Tumbler stealth mode",
+            "Citywide sonar surveillance",
+            "Batpod EMP canon",
+            "Grapnel launcher"
+          ],
+          "correct_index": 1,
+          "explanation": "Lucius Fox enters his name to destroy the citywide sonar machine.",
+          "points": 20,
+          "time_limit_seconds": 20
+        },
+        {
+          "id": 203,
+          "question_text": "Who composed the score for The Dark Knight alongside Hans Zimmer?",
+          "options": [
+            "James Newton Howard",
+            "Ludwig Goransson",
+            "Alan Silvestri",
+            "John Powell"
+          ],
+          "correct_index": 0,
+          "explanation": "Hans Zimmer and James Newton Howard co-composed the score.",
+          "points": 20,
+          "time_limit_seconds": 20
+        }
+      ]
+    },
+    "3": {
+      "id": 3,
+      "movie_id": 157336,
+      "movie_title": "Interstellar",
+      "title": "Deep Space & Cinema Science Quiz",
+      "quiz_type": "TRIVIA",
+      "difficulty": "HARD",
+      "target_score_pct": 100.0,
+      "free_watch_hours_reward": 2.0,
+      "is_ai_generated": false,
+      "is_published": true,
+      "created_by": "system",
+      "created_at": "2026-11-18T00:00:00+00:00",
+      "updated_at": "2026-11-18T00:00:00+00:00",
+      "questions": [
+        {
+          "id": 301,
+          "question_text": "Why does 1 hour on Miller's planet equal 7 years on Earth?",
+          "options": [
+            "Orbital solar flare",
+            "Extreme gravitational time dilation near Gargantua",
+            "Cryosleep clock drift",
+            "Faster-than-light warp"
+          ],
+          "correct_index": 1,
+          "explanation": "Miller's planet orbits closely around the supermassive black hole Gargantua.",
+          "points": 20,
+          "time_limit_seconds": 20
+        },
+        {
+          "id": 302,
+          "question_text": "What is the name of the witty former-Marine tactical robot aboard the Endurance?",
+          "options": [
+            "TARS",
+            "R2-D2",
+            "WALL-E",
+            "JARVIS"
+          ],
+          "correct_index": 0,
+          "explanation": "TARS accompanies Cooper throughout the mission.",
+          "points": 20,
+          "time_limit_seconds": 20
+        },
+        {
+          "id": 303,
+          "question_text": "Where does the NASA secret launch facility hide in Interstellar?",
+          "options": [
+            "Inside an underground NORAD-style silo beneath cornfields",
+            "On an aircraft carrier",
+            "Inside Mount Rushmore",
+            "On the Moon"
+          ],
+          "correct_index": 0,
+          "explanation": "Professor Brand leads NASA secretly underground.",
+          "points": 20,
+          "time_limit_seconds": 20
+        }
+      ]
+    }
+  },
+  "users": {
+    "guest": {
+      "user_id": "guest",
+      "display_name": "Guest Viewer",
+      "total_xp": 30,
+      "free_watch_hours_balance": 0.0,
+      "free_watch_expires_at": null,
+      "current_streak": 1,
+      "longest_streak": 1,
+      "streak_freezes": 1,
+      "last_active_date": "2026-11-18",
+      "quizzes_completed": 0,
+      "updated_at": "2026-11-18T18:56:38.299806+00:00"
+    },
+    "00000000-0000-0000-0000-000000000000": {
+      "user_id": "00000000-0000-0000-0000-000000000000",
+      "display_name": "super_admin@example.com",
+      "total_xp": 0,
+      "free_watch_hours_balance": 0.0,
+      "free_watch_expires_at": null,
+      "current_streak": 0,
+      "longest_streak": 0,
+      "streak_freezes": 1,
+      "last_active_date": null,
+      "quizzes_completed": 0,
+      "updated_at": "2026-11-22T15:18:44.614450+00:00"
+    }
+  },
+  "xp_transactions": [
+    {
+      "id": "5047b121-de63-4636-b2ba-0e54907bffd5",
+      "user_id": "guest",
+      "amount": 30,
+      "source": "daily_streak",
+      "created_at": "2026-11-18T18:56:38.299764+00:00"
+    }
+  ],
+  "attempts": [],
+  "watch_hour_rewards": [],
+  "badges": {
+    "1": {
+      "id": 1,
+      "name": "First Step",
+      "description": "Completed your first movie or series quiz.",
+      "rarity": "COMMON",
+      "criteria": "first_quiz",
+      "required_xp": 0
+    },
+    "2": {
+      "id": 2,
+      "name": "Perfectionist",
+      "description": "Hit the target max score to unlock Free Watching Hours.",
+      "rarity": "EPIC",
+      "criteria": "target_score_hit",
+      "required_xp": 0
+    },
+    "3": {
+      "id": 3,
+      "name": "Cinema Explorer",
+      "description": "Earned at least 500 XP across quizzes and streaks.",
+      "rarity": "RARE",
+      "criteria": "xp_threshold",
+      "required_xp": 500
+    },
+    "4": {
+      "id": 4,
+      "name": "Streak Keeper",
+      "description": "Maintained a 3-day active watching/quiz streak.",
+      "rarity": "RARE",
+      "criteria": "streak_3",
+      "required_xp": 0
+    },
+    "5": {
+      "id": 5,
+      "name": "Master Critic",
+      "description": "Reached 4,000 XP and achieved Critic rank.",
+      "rarity": "LEGENDARY",
+      "criteria": "xp_threshold",
+      "required_xp": 4000
+    }
+  },
+  "user_achievements": [],
+  "daily_challenges": {
+    "1": {
+      "id": 1,
+      "title": "Cinema Streak Check-In",
+      "description": "Check in today and play any movie trivia challenge.",
+      "target_count": 1,
+      "xp_reward": 50,
+      "free_hours_reward": 0.5,
+      "active_date": "2026-11-18",
+      "created_at": "2026-11-18T00:00:00+00:00"
+    },
+    "2": {
+      "id": 2,
+      "title": "Perfectionist Bonus",
+      "description": "Score 100% on a quiz to unlock 2 Free Watching Hours.",
+      "target_count": 1,
+      "xp_reward": 100,
+      "free_hours_reward": 2.0,
+      "active_date": "2026-11-18",
+      "created_at": "2026-11-18T00:00:00+00:00"
+    }
+  }
+}

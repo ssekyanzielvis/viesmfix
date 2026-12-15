@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../core/l10n/app_localizations.dart';
 
-class AppBottomNavigation extends StatelessWidget {
+class AppBottomNavigation extends StatefulWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
 
@@ -11,7 +12,37 @@ class AppBottomNavigation extends StatelessWidget {
   });
 
   @override
+  State<AppBottomNavigation> createState() => _AppBottomNavigationState();
+}
+
+class _AppBottomNavigationState extends State<AppBottomNavigation> {
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void didUpdateWidget(covariant AppBottomNavigation oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.currentIndex != widget.currentIndex) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!_scrollController.hasClients) return;
+        final target = (widget.currentIndex * 72.0) - 100;
+        _scrollController.animateTo(
+          target.clamp(0.0, _scrollController.position.maxScrollExtent),
+          duration: const Duration(milliseconds: 280),
+          curve: Curves.easeOut,
+        );
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Container(
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
@@ -23,54 +54,89 @@ class AppBottomNavigation extends StatelessWidget {
           ),
         ],
       ),
-      child: NavigationBar(
-        selectedIndex: currentIndex > 7 ? 7 : currentIndex,
-        onDestinationSelected: onTap,
-        backgroundColor: Colors.transparent,
-        indicatorColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.2),
-        labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'Home',
+      child: SingleChildScrollView(
+        controller: _scrollController,
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        child: SizedBox(
+          width: 936,
+          child: NavigationBar(
+            selectedIndex: widget.currentIndex.clamp(0, 12),
+            onDestinationSelected: widget.onTap,
+            backgroundColor: Colors.transparent,
+            indicatorColor: Theme.of(
+              context,
+            ).colorScheme.primary.withValues(alpha: 0.2),
+            labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
+            destinations: [
+              NavigationDestination(
+                icon: Icon(Icons.home_outlined),
+                selectedIcon: Icon(Icons.home),
+                label: l10n.home,
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.movie_outlined),
+                selectedIcon: Icon(Icons.movie),
+                label: l10n.movies,
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.search_outlined),
+                selectedIcon: Icon(Icons.search),
+                label: l10n.search,
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.live_tv_outlined),
+                selectedIcon: Icon(Icons.live_tv),
+                label: l10n.liveSports,
+              ),
+              const NavigationDestination(
+                icon: Icon(Icons.emoji_events_outlined, color: Color(0xFFF59E0B)),
+                selectedIcon: Icon(Icons.emoji_events, color: Color(0xFFF59E0B)),
+                label: 'Rewards',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.newspaper_outlined),
+                selectedIcon: Icon(Icons.newspaper),
+                label: l10n.news,
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.bookmark_outline),
+                selectedIcon: Icon(Icons.bookmark),
+                label: l10n.watchlist,
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.download_outlined),
+                selectedIcon: Icon(Icons.download),
+                label: l10n.downloads,
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.psychology_outlined),
+                selectedIcon: Icon(Icons.psychology),
+                label: l10n.aiHub,
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.person_outline),
+                selectedIcon: Icon(Icons.person),
+                label: 'Profile',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.settings_outlined),
+                selectedIcon: Icon(Icons.settings),
+                label: l10n.settings,
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.notifications_none),
+                selectedIcon: Icon(Icons.notifications),
+                label: l10n.notifications,
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.feedback_outlined),
+                selectedIcon: Icon(Icons.feedback),
+                label: 'Feedback',
+              ),
+            ],
           ),
-          NavigationDestination(
-            icon: Icon(Icons.search_outlined),
-            selectedIcon: Icon(Icons.search),
-            label: 'Search',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.live_tv_outlined),
-            selectedIcon: Icon(Icons.live_tv),
-            label: 'Live',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.newspaper_outlined),
-            selectedIcon: Icon(Icons.newspaper),
-            label: 'News',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.bookmark_outline),
-            selectedIcon: Icon(Icons.bookmark),
-            label: 'Watchlist',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.download_outlined),
-            selectedIcon: Icon(Icons.download),
-            label: 'Downloads',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.psychology_outlined),
-            selectedIcon: Icon(Icons.psychology),
-            label: 'AI Hub',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: 'Profile',
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -106,7 +172,9 @@ class _AppSideNavState extends State<AppSideNav> {
           color: Theme.of(context).colorScheme.surface,
           border: Border(
             right: BorderSide(
-              color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.3),
+              color: Theme.of(
+                context,
+              ).colorScheme.outlineVariant.withValues(alpha: 0.3),
             ),
           ),
         ),
@@ -118,24 +186,60 @@ class _AppSideNavState extends State<AppSideNav> {
               _buildLogo(),
               const SizedBox(height: 32),
               _buildNavItem(0, Icons.home_outlined, Icons.home, 'Home'),
-              _buildNavItem(1, Icons.search_outlined, Icons.search, 'Search'),
-              _buildNavItem(2, Icons.live_tv_outlined, Icons.live_tv, 'Live Sports'),
-              _buildNavItem(3, Icons.newspaper_outlined, Icons.newspaper, 'News'),
-              _buildNavItem(4, Icons.psychology_outlined, Icons.psychology, 'AI Hub'),
+              _buildNavItem(1, Icons.movie_outlined, Icons.movie, 'Movies'),
+              _buildNavItem(2, Icons.search_outlined, Icons.search, 'Search'),
+              _buildNavItem(
+                3,
+                Icons.live_tv_outlined,
+                Icons.live_tv,
+                'Live Sports',
+              ),
+              _buildNavItem(
+                4,
+                Icons.newspaper_outlined,
+                Icons.newspaper,
+                'News',
+              ),
+              _buildNavItem(
+                5,
+                Icons.psychology_outlined,
+                Icons.psychology,
+                'AI Hub',
+              ),
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 8.0, horizontal: 24),
                 child: Divider(),
               ),
               if (_isHovered) _buildSectionTitle('MY STUFF'),
-              _buildNavItem(5, Icons.bookmark_outline, Icons.bookmark, 'Watchlist'),
-              _buildNavItem(6, Icons.download_outlined, Icons.download, 'Downloads'),
-              _buildNavItem(7, Icons.emoji_events_outlined, Icons.emoji_events, 'Gamification'),
+              _buildNavItem(
+                6,
+                Icons.bookmark_outline,
+                Icons.bookmark,
+                'Watchlist',
+              ),
+              _buildNavItem(
+                7,
+                Icons.download_outlined,
+                Icons.download,
+                'Downloads',
+              ),
+              _buildNavItem(
+                8,
+                Icons.emoji_events_outlined,
+                Icons.emoji_events,
+                'Gamification',
+              ),
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 8.0, horizontal: 24),
                 child: Divider(),
               ),
-              _buildNavItem(8, Icons.person_outline, Icons.person, 'Profile'),
-              _buildNavItem(9, Icons.settings_outlined, Icons.settings, 'Settings'),
+              _buildNavItem(9, Icons.person_outline, Icons.person, 'Profile'),
+              _buildNavItem(
+                10,
+                Icons.settings_outlined,
+                Icons.settings,
+                'Settings',
+              ),
               const SizedBox(height: 32),
             ],
           ),
@@ -165,7 +269,11 @@ class _AppSideNavState extends State<AppSideNav> {
               child: const Center(
                 child: Text(
                   'V',
-                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 20),
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 20,
+                  ),
                 ),
               ),
             ),
@@ -209,10 +317,15 @@ class _AppSideNavState extends State<AppSideNav> {
     );
   }
 
-  Widget _buildNavItem(int index, IconData icon, IconData activeIcon, String label) {
+  Widget _buildNavItem(
+    int index,
+    IconData icon,
+    IconData activeIcon,
+    String label,
+  ) {
     final isSelected = widget.currentIndex == index;
     final primaryColor = Theme.of(context).colorScheme.primary;
-    
+
     return InkWell(
       onTap: () => widget.onTap(index),
       splashColor: primaryColor.withValues(alpha: 0.1),
@@ -239,7 +352,9 @@ class _AppSideNavState extends State<AppSideNav> {
             children: [
               Icon(
                 isSelected ? activeIcon : icon,
-                color: isSelected ? primaryColor : Theme.of(context).colorScheme.onSurfaceVariant,
+                color: isSelected
+                    ? primaryColor
+                    : Theme.of(context).colorScheme.onSurfaceVariant,
                 size: 26,
               ),
               if (_isHovered) ...[
@@ -249,11 +364,13 @@ class _AppSideNavState extends State<AppSideNav> {
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                    color: isSelected ? primaryColor : Theme.of(context).colorScheme.onSurfaceVariant,
+                    color: isSelected
+                        ? primaryColor
+                        : Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
-              ]
+              ],
             ],
           ),
         ),

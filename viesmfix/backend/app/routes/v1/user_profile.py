@@ -5,8 +5,10 @@ from app.core.database import get_db
 from app.core.security import get_current_user
 from pydantic import BaseModel
 from typing import Optional, List
+import json
 import uuid
 import os
+import re
 import shutil
 from datetime import datetime
 
@@ -32,6 +34,139 @@ class TrackUsageRequest(BaseModel):
     device_model: Optional[str] = "Mobile App"
     event_type: Optional[str] = "playback_progress"
     bitrate_kbps: Optional[int] = 2500
+
+
+class MobileRegisterRequest(BaseModel):
+    email: str
+    password: str
+    username: str
+
+
+@router.post("/register", response_model=dict)
+async def register_mobile_user(
+    payload: MobileRegisterRequest,
+    db: AsyncSession = Depends(get_db),
+):
+    """Public mobile signup helper that creates and auto-confirms email accounts
+    in auth.users + auth.identities + public.profiles without hitting Supabase SMTP rate limits."""
+    email = payload.email.strip().lower()
+    password = payload.password
+    username = re.sub(r"\s+", "", payload.username.strip())
+
+    if not email or "@" not in email:
+        raise HTTPException(status_code=400, detail="Valid email address is required")
+    if not password or len(password) < 6:
+        raise HTTPException(status_code=400, detail="Password must be at least 6 characters")
+    if not username or len(username) < 3:
+        username = email.split("@")[0][:24] or f"user_{uuid.uuid4().hex[:6]}"
+
+    try:
+        existing_res = await db.execute(
+            text("SELECT id, email_confirmed_at FROM auth.users WHERE LOWER(email) = LOWER(:email) LIMIT 1"),
+            {"email": email},
+        )
+        existing_row = existing_res.first()
+
+        user_meta = json.dumps({"username": username})
+        app_meta = '{"provider":"email","providers":["email"]}'
+
+        if existing_row is not None:
+            user_id = existing_row[0]
+            confirmed_at = existing_row[1]
+            if confirmed_at is None:
+                await db.execute(
+                    text(
+                        "UPDATE auth.users SET "
+                        "encrypted_password = crypt(:password, gen_salt('bf')), "
+                        "email_confirmed_at = now(), "
+                        "raw_user_meta_data = COALESCE(raw_user_meta_data, '{}'::jsonb) || CAST(:user_meta AS jsonb), "
+                        "updated_at = now() WHERE id = :id"
+                    ),
+                    {"id": user_id, "password": password, "user_meta": user_meta},
+                )
+                reg_status = "confirmed"
+            else:
+                reg_status = "exists"
+        else:
+            ins_res = await db.execute(
+                text(
+                    """
+                    INSERT INTO auth.users (
+                        instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+                        raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+                        confirmation_token, email_change, email_change_token_new, recovery_token
+                    ) VALUES (
+                        '00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated',
+                        :email, crypt(:password, gen_salt('bf')), now(),
+                        CAST(:app_meta AS jsonb), CAST(:user_meta AS jsonb), now(), now(),
+                        '', '', '', ''
+                    ) RETURNING id
+                    """
+                ),
+                {"email": email, "password": password, "app_meta": app_meta, "user_meta": user_meta},
+            )
+            user_id = ins_res.scalar()
+            reg_status = "registered"
+
+        # Ensure auth.identities row exists (omit GENERATED ALWAYS 'email' column)
+        ident_res = await db.execute(
+            text("SELECT id FROM auth.identities WHERE user_id = :uid AND provider = 'email' LIMIT 1"),
+            {"uid": user_id},
+        )
+        if ident_res.first() is None:
+            ident_data = json.dumps({
+                "sub": str(user_id),
+                "email": email,
+                "username": username,
+                "email_verified": True,
+                "phone_verified": False,
+            })
+            await db.execute(
+                text(
+                    """
+                    INSERT INTO auth.identities (
+                        id, provider_id, user_id, identity_data, provider,
+                        last_sign_in_at, created_at, updated_at
+                    ) VALUES (
+                        gen_random_uuid(), :provider_id, :user_id, CAST(:identity_data AS jsonb), 'email',
+                        now(), now(), now()
+                    )
+                    """
+                ),
+                {"provider_id": str(user_id), "user_id": user_id, "identity_data": ident_data},
+            )
+
+        # Ensure public.profiles exists with unique username
+        if reg_status in ("registered", "confirmed"):
+            uname_taken = await db.execute(
+                text("SELECT id FROM public.profiles WHERE username = :uname AND id <> :uid LIMIT 1"),
+                {"uname": username, "uid": user_id},
+            )
+            safe_username = username if uname_taken.first() is None else f"{username}_{str(user_id)[:6]}"
+            await db.execute(
+                text(
+                    """
+                    INSERT INTO public.profiles (id, username, email, role, status, plan, created_at, updated_at)
+                    VALUES (:uid, :uname, :email, 'user', 'active', 'Free', now(), now())
+                    ON CONFLICT (id) DO UPDATE SET
+                        email = EXCLUDED.email,
+                        username = COALESCE(public.profiles.username, EXCLUDED.username),
+                        updated_at = now()
+                    """
+                ),
+                {"uid": user_id, "uname": safe_username, "email": email},
+            )
+
+        await db.commit()
+        return {"status": reg_status, "user_id": str(user_id), "email": email}
+    except HTTPException:
+        raise
+    except Exception as e:
+        await db.rollback()
+        raise HTTPException(
+            status_code=400,
+            detail=f"Failed to register account: {str(e) or type(e).__name__}",
+        )
 
 @router.get("/me", response_model=dict)
 async def get_my_profile(

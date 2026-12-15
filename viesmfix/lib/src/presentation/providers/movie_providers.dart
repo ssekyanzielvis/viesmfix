@@ -1,7 +1,162 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/entities/movie_entity.dart';
+import '../../data/mappers/movie_mapper.dart';
+import '../../data/models/remote/tmdb_movie_model.dart';
 import 'app_providers.dart';
 import '../../domain/repositories/movie_repository.dart';
+
+class CatalogFilterState {
+  final String mediaType; // 'all', 'movie', 'tv'
+  final String categoryId; // e.g. 'trending', 'series', 'nollywood', 'kung_fu', etc.
+  final String countryCode; // 'ALL', 'UG', 'NG', 'ZA', 'US', 'IN', 'CN', etc.
+  final String ageRating; // 'all', 'family', 'pg', '16+', '18+'
+  final String sortBy; // 'popularity.desc', 'vote_average.desc', 'primary_release_date.desc', 'country_asc', 'title_asc'
+  final String searchQuery;
+
+  const CatalogFilterState({
+    this.mediaType = 'all',
+    this.categoryId = 'trending',
+    this.countryCode = 'ALL',
+    this.ageRating = 'all',
+    this.sortBy = 'popularity.desc',
+    this.searchQuery = '',
+  });
+
+  CatalogFilterState copyWith({
+    String? mediaType,
+    String? categoryId,
+    String? countryCode,
+    String? ageRating,
+    String? sortBy,
+    String? searchQuery,
+  }) {
+    return CatalogFilterState(
+      mediaType: mediaType ?? this.mediaType,
+      categoryId: categoryId ?? this.categoryId,
+      countryCode: countryCode ?? this.countryCode,
+      ageRating: ageRating ?? this.ageRating,
+      sortBy: sortBy ?? this.sortBy,
+      searchQuery: searchQuery ?? this.searchQuery,
+    );
+  }
+}
+
+final catalogFilterProvider = StateProvider<CatalogFilterState>(
+  (ref) => const CatalogFilterState(),
+);
+
+final adult18VerifiedProvider = StateProvider<bool>((ref) => false);
+
+class HomeRowRequest {
+  final String categoryId;
+  final String mediaType;
+  final String countryCode;
+  final String ageRating;
+  final String sortBy;
+
+  const HomeRowRequest({
+    required this.categoryId,
+    this.mediaType = 'all',
+    this.countryCode = 'ALL',
+    this.ageRating = 'all',
+    this.sortBy = 'popularity.desc',
+  });
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is HomeRowRequest &&
+          runtimeType == other.runtimeType &&
+          categoryId == other.categoryId &&
+          mediaType == other.mediaType &&
+          countryCode == other.countryCode &&
+          ageRating == other.ageRating &&
+          sortBy == other.sortBy;
+
+  @override
+  int get hashCode =>
+      Object.hash(categoryId, mediaType, countryCode, ageRating, sortBy);
+}
+
+final homeCategoryRowProvider =
+    FutureProvider.family<List<MovieEntity>, HomeRowRequest>((ref, req) async {
+      ref.keepAlive();
+      final backendService = ref.watch(backendApiServiceProvider);
+      final response = await backendService.discoverCatalogContent(
+        page: 1,
+        mediaType: req.mediaType,
+        categoryId: req.categoryId,
+        countryCode: req.countryCode,
+        ageRating: req.ageRating,
+        sortBy: req.sortBy,
+      );
+      return MovieMapper.fromTMDBModelList(response.results);
+    });
+
+/// Fetches curated spotlight movies for the Hero banner with bounded cold-start payload.
+final heroSpotlightMoviesProvider =
+    FutureProvider.family<List<MovieEntity>, HomeRowRequest>((ref, req) async {
+      ref.keepAlive();
+      final backendService = ref.watch(backendApiServiceProvider);
+      final Map<int, TMDBMovieModel> byId = {};
+
+      // Fetch a bounded set of DB movies + page 1 discovery in parallel for fast cold start
+      final dbFuture = backendService
+          .getMovies(page: 1, limit: 25)
+          .timeout(const Duration(seconds: 3))
+          .catchError((_) => <Map<String, dynamic>>[]);
+
+      final discoveryFuture = backendService
+          .discoverCatalogContent(
+            page: 1,
+            mediaType: req.mediaType,
+            categoryId: req.categoryId,
+            countryCode: req.countryCode,
+            ageRating: req.ageRating,
+            sortBy: req.sortBy,
+          )
+          .catchError(
+            (_) => TMDBMovieListResponse(
+              page: 1,
+              results: [],
+              totalPages: 1,
+              totalResults: 0,
+            ),
+          );
+
+      final dbMovies = await dbFuture;
+      for (final raw in dbMovies) {
+        try {
+          final m = TMDBMovieModel.fromJson(raw);
+          byId[m.id] = m;
+        } catch (_) {}
+      }
+
+      final resp = await discoveryFuture;
+      for (final m in resp.results) {
+        byId.putIfAbsent(m.id, () => m);
+      }
+
+      final list = byId.values.toList();
+      final capped = list.length > 15 ? list.sublist(0, 15) : list;
+      return MovieMapper.fromTMDBModelList(capped);
+    });
+
+final catalogDiscoveryProvider = FutureProvider<List<MovieEntity>>((ref) async {
+  final filter = ref.watch(catalogFilterProvider);
+  final backendService = ref.watch(backendApiServiceProvider);
+
+  final response = await backendService.discoverCatalogContent(
+    page: 1,
+    mediaType: filter.mediaType,
+    categoryId: filter.categoryId,
+    countryCode: filter.countryCode,
+    ageRating: filter.ageRating,
+    sortBy: filter.sortBy,
+    searchQuery: filter.searchQuery,
+  );
+  return MovieMapper.fromTMDBModelList(response.results);
+});
 
 // Trending Movies Provider
 final trendingMoviesProvider = FutureProvider<List<MovieEntity>>((ref) async {
@@ -43,10 +198,14 @@ final searchFiltersProvider = StateProvider<Map<String, dynamic>>((ref) => {});
 final searchResultsProvider = FutureProvider<List<MovieEntity>>((ref) async {
   final query = ref.watch(searchQueryProvider);
   final filters = ref.watch(searchFiltersProvider);
-  
-  if (query.isEmpty && filters.isEmpty) return [];
-
   final repository = ref.watch(movieRepositoryProvider);
+
+  if (query.isEmpty && filters.isEmpty) {
+    final trending = await repository.getTrendingMovies();
+    if (trending.isNotEmpty) return trending;
+    return repository.getPopularMovies();
+  }
+
   return repository.searchMovies(query: query, filters: filters);
 });
 

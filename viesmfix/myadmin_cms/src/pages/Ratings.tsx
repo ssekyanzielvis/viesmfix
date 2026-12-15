@@ -1,23 +1,71 @@
-import React from 'react'
-import { Star, TrendingUp, AlertOctagon, Trash2, Shield } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { Star, TrendingUp, BarChart3, RefreshCw, Loader2 } from 'lucide-react'
+import { api } from '../lib/api'
+
+interface RatedMovie {
+  movie_id: number
+  title: string
+  total_ratings: number
+  avg_rating: number
+}
+
+interface RatingBucket {
+  rating: number
+  count: number
+}
 
 export default function Ratings() {
-  const topRated = [
-    { id: 1, title: 'Inception', score: 4.9, total: 12450 },
-    { id: 2, title: 'Interstellar', score: 4.8, total: 9820 },
-    { id: 3, title: 'The Dark Knight', score: 4.8, total: 15300 },
-  ]
+  const [topRated, setTopRated] = useState<RatedMovie[]>([])
+  const [distribution, setDistribution] = useState<RatingBucket[]>([])
+  const [needsSync, setNeedsSync] = useState(false)
+  const [loading, setLoading] = useState(true)
 
-  const flagged = [
-    { id: 1, title: 'Controversial Doc', reason: 'Review Bombing Detected (500 1-star ratings in 10 mins)', actionReq: true },
-  ]
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true)
+    try {
+      const { data } = await api.get<{
+        available: boolean
+        top_rated: RatedMovie[]
+        distribution: RatingBucket[]
+      }>('/admin/analytics/ratings')
+      setTopRated(data.top_rated ?? [])
+      setDistribution(data.distribution ?? [])
+      setNeedsSync(!data.available)
+    } catch {
+      setNeedsSync(true)
+    } finally {
+      if (!silent) setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => { load() }, [load])
+
+  useEffect(() => {
+    if (!needsSync) return
+    const timer = window.setTimeout(() => {
+      load(true)
+    }, 3000)
+    return () => window.clearTimeout(timer)
+  }, [needsSync, load])
+
+  const totalCount = distribution.reduce((sum, b) => sum + Number(b.count), 0)
+  const countFor = (star: number) =>
+    Number(distribution.find(d => Number(d.rating) === star)?.count ?? 0)
 
   return (
     <div className="space-y-6 animate-in">
       <div className="flex items-center justify-between border-b border-surface-800 pb-4">
-        <h2 className="text-2xl font-bold text-white flex items-center gap-2">
-          <Star className="text-brand-400" /> Ratings & Reviews
-        </h2>
+        <div>
+          <h2 className="text-2xl font-bold text-white flex items-center gap-2">
+            <Star className="text-brand-400" /> Ratings & Reviews
+          </h2>
+          <p className="text-sm text-surface-400 mt-1">
+            Live star ratings submitted by viewers ({totalCount.toLocaleString()} total).
+          </p>
+        </div>
+        <button onClick={() => load()} disabled={loading} className="btn-secondary flex items-center gap-2 text-sm">
+          {loading ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />} Refresh
+        </button>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -25,60 +73,53 @@ export default function Ratings() {
           <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
             <TrendingUp size={18} className="text-emerald-400" /> Highest Rated Content
           </h3>
-          <div className="space-y-4">
+          {!loading && topRated.length === 0 && (
+            <p className="text-sm text-surface-400">No ratings submitted yet.</p>
+          )}
+          <div className="space-y-3">
             {topRated.map((item, i) => (
-              <div key={item.id} className="flex items-center justify-between p-3 rounded-lg bg-surface-900/50 border border-surface-800">
+              <div
+                key={item.movie_id}
+                className="flex items-center justify-between p-3 rounded-lg bg-surface-900/50 border border-surface-800"
+              >
                 <div className="flex items-center gap-3">
-                  <span className="text-xl font-bold text-surface-600 w-6">{i + 1}</span>
+                  <span className="text-lg font-bold text-surface-500 w-6">{i + 1}</span>
                   <div>
                     <p className="font-medium text-white">{item.title}</p>
-                    <p className="text-xs text-surface-400">{item.total.toLocaleString()} reviews</p>
+                    <p className="text-xs text-surface-400">
+                      {Number(item.total_ratings).toLocaleString()} rating{Number(item.total_ratings) === 1 ? '' : 's'}
+                    </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-1 bg-amber-500/10 px-3 py-1 rounded-full border border-amber-500/20">
                   <Star size={14} className="text-amber-400 fill-amber-400" />
-                  <span className="font-bold text-amber-400">{item.score}</span>
+                  <span className="font-bold text-amber-400">{Number(item.avg_rating).toFixed(2)}</span>
                 </div>
               </div>
             ))}
           </div>
         </div>
 
-        <div className="card p-6 border border-red-500/20 relative overflow-hidden">
-          <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
-            <Shield size={120} />
-          </div>
+        <div className="card p-6">
           <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-            <AlertOctagon size={18} className="text-red-400" /> Abuse Detection
+            <BarChart3 size={18} className="text-brand-400" /> Star Distribution (1–5)
           </h3>
-          <p className="text-sm text-surface-300 mb-4">
-            Our AI automatically monitors for unnatural rating velocity and review bombing campaigns.
-          </p>
-          
-          <div className="space-y-4 relative z-10">
-            {flagged.map((item) => (
-              <div key={item.id} className="p-4 rounded-lg bg-red-500/10 border border-red-500/30">
-                <div className="flex justify-between items-start mb-2">
-                  <span className="font-bold text-white">{item.title}</span>
-                  <span className="text-xs font-bold bg-red-500 text-white px-2 py-0.5 rounded">ACTION REQUIRED</span>
+          <div className="space-y-3">
+            {[5, 4, 3, 2, 1].map(star => {
+              const count = countFor(star)
+              const pct = totalCount > 0 ? Math.round((count / totalCount) * 100) : 0
+              return (
+                <div key={star} className="space-y-1">
+                  <div className="flex justify-between text-xs text-surface-300">
+                    <span>{star} ★</span>
+                    <span>{count.toLocaleString()} ({pct}%)</span>
+                  </div>
+                  <div className="w-full h-2 rounded bg-surface-800 overflow-hidden">
+                    <div className="h-full bg-amber-400" style={{ width: `${pct}%` }} />
+                  </div>
                 </div>
-                <p className="text-sm text-red-200 mb-4">{item.reason}</p>
-                
-                <div className="flex gap-2">
-                  <button className="btn-primary bg-red-600 hover:bg-red-500 flex items-center gap-2 py-1.5 text-sm">
-                    <Trash2 size={14} /> Purge Fake Ratings
-                  </button>
-                  <button className="btn-secondary flex items-center gap-2 py-1.5 text-sm">
-                    Ignore
-                  </button>
-                </div>
-              </div>
-            ))}
-            {flagged.length === 0 && (
-              <div className="p-4 text-center text-emerald-400 bg-emerald-500/10 rounded-lg border border-emerald-500/20">
-                No anomalous rating activity detected.
-              </div>
-            )}
+              )
+            })}
           </div>
         </div>
       </div>

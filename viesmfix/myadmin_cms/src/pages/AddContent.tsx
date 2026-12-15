@@ -188,15 +188,19 @@ const INITIAL_FORM: ContentFormData = {
 }
 
 const STANDARD_GENRES = [
-  'Action', 'Adventure', 'Animation', 'Comedy', 'Crime', 
-  'Documentary', 'Drama', 'Family', 'Fantasy', 'History', 
-  'Horror', 'Music', 'Mystery', 'Romance', 'Sci-Fi', 
-  'TV Movie', 'Thriller', 'War', 'Western'
+  'Action', 'Action Paced', 'Kung Fu', 'Adventure', 'Animation', 'Comedy', 'Crime', 
+  'Documentary', 'Drama', 'Family', 'Fantasy', 'Myths', 'History', 
+  'Horror', 'Witches', 'Halloween', 'Music', 'Musical', 'Mystery', 'Suspense',
+  'Romance', 'Love Story', 'Sci-Fi', 'Science Fiction', 'High School',
+  'TV Series', 'Thriller', 'War', 'Catastrophe', 'Western',
+  'Business', 'Economic', 'Political', 'Education', 'Games',
+  'Biblical', 'Quranic', 'LGBTQ+', 'Hollywood', 'Bollywood', 'Nollywood', 'Afro', 'Local'
 ]
 
 const VIBE_MOODS = [
   'Mind-Bending', 'Adrenaline Rush', 'Feel-Good', 'Dark & Gritty', 
-  'Late Night Mystery', 'Emotional Depth', 'Family Safe', 'Epic Scale'
+  'Late Night Mystery', 'Emotional Depth', 'Family Safe', 'Epic Scale',
+  'Parental Guidance (PG)', '18+ Adults Only', 'Faith & Spiritual', 'Educational'
 ]
 
 const STEPS = [
@@ -222,6 +226,50 @@ export default function AddContent() {
   const [saving, setSaving] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
   const [successMsg, setSuccessMsg] = useState('')
+  const [uploadingVideo, setUploadingVideo] = useState(false)
+  const [videoUploadProgress, setVideoUploadProgress] = useState(0)
+
+  const handleVideoFileUpload = async (file: File) => {
+    const effectiveId = form.id || editId || String(Math.floor(Math.random() * 900000) + 100000)
+    if (!form.id && !editId) {
+      updateField('id', effectiveId)
+    }
+    setUploadingVideo(true)
+    setVideoUploadProgress(1)
+    setErrorMsg('')
+    try {
+      const formData = new FormData()
+      formData.append('file', file)
+      formData.append('title', form.title || file.name)
+      formData.append('media_type', form.extended_metadata.movie_type === 'Series' ? 'tv' : 'movie')
+      if (form.poster_path) formData.append('poster_path', form.poster_path)
+      if (form.backdrop_path) formData.append('backdrop_path', form.backdrop_path)
+      if (form.overview) formData.append('overview', form.overview)
+      if (form.release_date) formData.append('release_date', form.release_date)
+      if (form.country) formData.append('country', form.country)
+      if (form.extended_metadata.legal_and_seo.age_rating) {
+        formData.append('age_rating', form.extended_metadata.legal_and_seo.age_rating)
+      }
+
+      const res = await api.post(`/admin/catalog/movies/${effectiveId}/upload-video`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+        timeout: 0,
+        onUploadProgress: (evt) => {
+          const total = evt.total || file.size || 1
+          setVideoUploadProgress(Math.min(99, Math.round((evt.loaded * 100) / total)))
+        }
+      })
+
+      const uploadedUrl = res.data?.stream_url || ''
+      setVideoUploadProgress(100)
+      updateField('stream_url', uploadedUrl)
+      setSuccessMsg(`Video "${file.name}" uploaded and linked! Ready for immediate playback.`)
+    } catch (err: any) {
+      setErrorMsg(err?.response?.data?.detail || 'Video upload failed. Please try again.')
+    } finally {
+      setUploadingVideo(false)
+    }
+  }
 
   // TMDB Quick Search / Import State
   const [tmdbSearchInput, setTmdbSearchInput] = useState('')
@@ -518,18 +566,34 @@ export default function AddContent() {
       genres: form.genres.map(name => ({ id: Math.floor(Math.random() * 1000), name })),
       extended_metadata: {
         ...form.extended_metadata,
-        publication_status: finalStatus
+        publication_status: finalStatus,
+        stream_url: form.stream_url,
+        trailer_url: form.trailer_url,
+        age_rating: form.extended_metadata.legal_and_seo.age_rating || 'PG-13',
+        country: form.country || 'US'
       }
     }
 
     try {
       if (editId) {
         await api.put(`/admin/catalog/movies/${editId}`, payload)
-        setSuccessMsg(`"${form.title}" successfully updated!`)
       } else {
         await api.post('/admin/catalog/movies', payload)
-        setSuccessMsg(`"${form.title}" successfully saved as ${finalStatus}!`)
       }
+
+      if (finalStatus === 'Published') {
+        try {
+          await api.post(`/admin/catalog/movies/${effectiveId}/publish`)
+        } catch (publishError: any) {
+          setErrorMsg(
+            publishError?.response?.data?.detail ||
+              'Metadata saved, but publication requires a ready Cloudflare video asset.',
+          )
+          return
+        }
+      }
+
+      setSuccessMsg(`"${form.title}" successfully saved as ${finalStatus}!`)
       setTimeout(() => {
         navigate('/catalog')
       }, 1500)
@@ -1179,13 +1243,42 @@ export default function AddContent() {
                 <div className="space-y-4">
                   <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Stream Delivery Specs</h4>
                   
+                  <div className="space-y-2">
+                    <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Direct Video File Upload (MP4, MKV, WebM, MOV)</label>
+                    <label className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl border-2 border-dashed border-zinc-300 dark:border-zinc-700 hover:border-zinc-900 dark:hover:border-white cursor-pointer bg-zinc-50/70 dark:bg-zinc-950/60 transition-all">
+                      <div className="flex items-center gap-2.5 text-xs font-semibold text-zinc-800 dark:text-zinc-200">
+                        <Upload size={16} />
+                        <span>{uploadingVideo ? `Uploading video (${videoUploadProgress}%)...` : 'Choose Video File from Computer'}</span>
+                      </div>
+                      <span className="px-2.5 py-1 rounded-lg bg-zinc-900 text-white dark:bg-white dark:text-zinc-950 text-[11px] font-bold">
+                        {uploadingVideo ? `${videoUploadProgress}%` : 'Browse'}
+                      </span>
+                      <input
+                        type="file"
+                        accept="video/*,.mp4,.mkv,.webm,.mov,.m4v"
+                        className="hidden"
+                        disabled={uploadingVideo}
+                        onChange={e => {
+                          const f = e.target.files?.[0]
+                          if (f) handleVideoFileUpload(f)
+                          e.target.value = ''
+                        }}
+                      />
+                    </label>
+                    {uploadingVideo && (
+                      <div className="w-full h-1.5 bg-zinc-200 dark:bg-zinc-800 rounded-full overflow-hidden">
+                        <div className="h-full bg-emerald-500 transition-all duration-200" style={{ width: `${videoUploadProgress}%` }} />
+                      </div>
+                    )}
+                  </div>
+
                   <div className="space-y-1.5">
                     <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Master Stream Feed (HLS M3U8 / MP4)</label>
                     <input
                       type="text"
                       value={form.stream_url}
                       onChange={e => updateField('stream_url', e.target.value)}
-                      placeholder="https://cdn.viesmfix.com/hls/master.m3u8"
+                      placeholder="https://cdn.viesmfix.com/hls/master.m3u8 or auto-filled by upload above"
                       className="w-full text-xs px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white outline-none"
                     />
                   </div>

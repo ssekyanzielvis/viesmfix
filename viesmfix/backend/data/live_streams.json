@@ -1,0 +1,18 @@
+[
+  {
+    "id": "1794599836468",
+    "title": "CARTOON",
+    "description": "It's for kids",
+    "thumbnail_url": "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=1200&q=80",
+    "category": "Music",
+    "start_time": "2026-11-13T19:58:00Z",
+    "end_time": "2026-11-13T20:49:00Z",
+    "status": "live",
+    "viewer_count": 1450,
+    "viewer_count_available": true,
+    "stream_url": "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8",
+    "stream_available": true,
+    "admin_created": true
+  }
+]
+

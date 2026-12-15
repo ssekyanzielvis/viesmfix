@@ -23,6 +23,14 @@ class TMDBMovieModel {
   @JsonKey(name: 'original_language')
   final String? originalLanguage;
   final double? popularity;
+  @JsonKey(name: 'media_type')
+  final String? mediaType;
+  @JsonKey(name: 'content_type')
+  final String? contentType;
+  @JsonKey(name: 'age_rating')
+  final String? ageRating;
+  @JsonKey(name: 'origin_country')
+  final String? originCountry;
 
   TMDBMovieModel({
     required this.id,
@@ -37,6 +45,10 @@ class TMDBMovieModel {
     this.adult,
     this.originalLanguage,
     this.popularity,
+    this.mediaType,
+    this.contentType,
+    this.ageRating,
+    this.originCountry,
   });
 
   factory TMDBMovieModel.fromJson(Map<String, dynamic> json) =>
@@ -90,6 +102,10 @@ class TMDBMovieDetailModel extends TMDBMovieModel {
     super.adult,
     super.originalLanguage,
     super.popularity,
+    super.mediaType,
+    super.contentType,
+    super.ageRating,
+    super.originCountry,
     this.runtime,
     this.genres,
     this.tagline,
