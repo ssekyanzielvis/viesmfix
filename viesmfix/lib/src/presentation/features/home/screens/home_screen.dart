@@ -25,6 +25,10 @@ import '../../search/screens/search_screen.dart';
 import '../../discovery/screens/unified_discovery_screen.dart';
 import '../../series/screens/series_discover_screen.dart';
 import '../../gamification/screens/gamification_dashboard.dart';
+import '../../community/screens/community_hub_screen.dart';
+import '../../profile/screens/subscription_screen.dart';
+import '../../auth/providers/auth_provider.dart';
+import '../../../screens/settings_screen.dart';
 
 final homePersonalizedDnaProvider =
     FutureProvider<Map<String, dynamic>>((ref) async {
@@ -162,7 +166,9 @@ const List<Map<String, dynamic>> _kHubGroups = [
 ];
 
 class HomeScreen extends ConsumerStatefulWidget {
-  const HomeScreen({super.key});
+  final VoidCallback? onOpenSidebar;
+
+  const HomeScreen({super.key, this.onOpenSidebar});
 
   @override
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
@@ -174,7 +180,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Timer? _heroTimer;
   int _visibleRowCount = 6;
   int _heroCount = 1;
-  bool _showQuickTopBar = false;
 
   @override
   void initState() {
@@ -353,38 +358,277 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  Widget _buildTopQuickPill({
-    required IconData icon,
-    required String label,
-    required VoidCallback onTap,
-    Color? accentColor,
-  }) {
-    final Color color = accentColor ?? Colors.white;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-        decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: 0.68),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: accentColor != null
-                ? accentColor.withValues(alpha: 0.5)
-                : Colors.white.withValues(alpha: 0.18),
-          ),
+  Widget _buildDrawerSectionHeader(String title) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+      child: Text(
+        title,
+        style: const TextStyle(
+          color: Colors.white38,
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 1.2,
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
+      ),
+    );
+  }
+
+  Widget _buildDrawerTile({
+    required BuildContext context,
+    required IconData icon,
+    required String title,
+    String? subtitle,
+    Color? iconColor,
+    int badgeCount = 0,
+    required VoidCallback onTap,
+  }) {
+    return ListTile(
+      dense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      leading: Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          color: (iconColor ?? primaryPurpleLight).withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Icon(icon, size: 19, color: iconColor ?? primaryPurpleLight),
+      ),
+      title: Text(
+        title,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 13.5,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      subtitle: subtitle != null
+          ? Text(
+              subtitle,
+              style: const TextStyle(color: Colors.white54, fontSize: 11),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            )
+          : null,
+      trailing: badgeCount > 0
+          ? Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+              decoration: BoxDecoration(
+                color: errorRed,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                badgeCount > 99 ? '99+' : '$badgeCount',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            )
+          : const Icon(Icons.chevron_right_rounded, color: Colors.white24, size: 18),
+      onTap: () {
+        Navigator.of(context).pop();
+        onTap();
+      },
+    );
+  }
+
+  Widget _buildSidebarDrawer(
+    BuildContext context,
+    void Function(Widget screen) pushScreen,
+  ) {
+    final authState = ref.watch(authStateProvider);
+    final user = authState.userProfile;
+    final notificationsState = ref.watch(notificationsProvider);
+    int unreadCount = 0;
+    if (notificationsState.hasValue) {
+      unreadCount = notificationsState.value!
+          .where((n) => n['is_read'] != true)
+          .length;
+    }
+
+    return Drawer(
+      backgroundColor: const Color(0xFF0E0D16),
+      surfaceTintColor: Colors.transparent,
+      width: 296,
+      child: SafeArea(
+        child: Column(
           children: [
-            Icon(icon, size: 16, color: color),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                color: accentColor ?? Colors.white,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
+            // Branded Cinematic Sidebar Header
+            Container(
+              padding: const EdgeInsets.fromLTRB(16, 18, 12, 16),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    primaryPurple.withValues(alpha: 0.28),
+                    const Color(0xFF0E0D16),
+                  ],
+                ),
+                border: Border(
+                  bottom: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(9),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [primaryPurple, Color(0xFF9333EA)],
+                      ),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(Icons.movie_filter_rounded, color: Colors.white, size: 22),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'ViesMFix',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 0.6,
+                          ),
+                        ),
+                        Text(
+                          authState.isAuthenticated
+                              ? (user?.username ?? user?.email ?? 'Signed-in Member')
+                              : 'Guest Explorer',
+                          style: const TextStyle(color: Colors.white60, fontSize: 11.5),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Close Menu',
+                    icon: const Icon(Icons.close_rounded, color: Colors.white54, size: 20),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
+              ),
+            ),
+
+            // Scrollable Sidebar Items
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                children: [
+                  _buildDrawerSectionHeader('DISCOVER & STREAM'),
+                  _buildDrawerTile(
+                    context: context,
+                    icon: Icons.search_rounded,
+                    title: 'Search',
+                    subtitle: 'Movies, series, cast & natural queries',
+                    iconColor: const Color(0xFF38BDF8),
+                    onTap: () => pushScreen(const SearchScreen()),
+                  ),
+                  _buildDrawerTile(
+                    context: context,
+                    icon: Icons.tune_rounded,
+                    title: 'Explore & Filters',
+                    subtitle: 'Genre, year, country, rating & runtime',
+                    iconColor: primaryPurpleLight,
+                    onTap: () => pushScreen(const ExploreScreen()),
+                  ),
+                  _buildDrawerTile(
+                    context: context,
+                    icon: Icons.explore_outlined,
+                    title: 'Unified Discovery',
+                    subtitle: 'Playable catalog & availability alerts',
+                    iconColor: const Color(0xFF34D399),
+                    onTap: () => pushScreen(const UnifiedDiscoveryScreen()),
+                  ),
+                  _buildDrawerTile(
+                    context: context,
+                    icon: Icons.live_tv_outlined,
+                    title: 'TV Series & Episodes',
+                    subtitle: 'Seasons, episode picker & recaps',
+                    iconColor: const Color(0xFFA78BFA),
+                    onTap: () => pushScreen(const SeriesDiscoverScreen()),
+                  ),
+                  _buildDrawerTile(
+                    context: context,
+                    icon: Icons.library_music_outlined,
+                    title: 'Multimedia Hub',
+                    subtitle: 'Audiobooks, documentaries & e-books',
+                    iconColor: const Color(0xFFF472B6),
+                    onTap: () => pushScreen(const MultimediaHubScreen()),
+                  ),
+
+                  _buildDrawerSectionHeader('INTELLIGENCE & COMMUNITY'),
+                  _buildDrawerTile(
+                    context: context,
+                    icon: Icons.auto_awesome_rounded,
+                    title: 'Vies AI Hub & Movie DNA',
+                    subtitle: 'Gemini assistant, Deep Dive & Watch Plan',
+                    iconColor: const Color(0xFF818CF8),
+                    onTap: () => pushScreen(const MovieDNAScreen()),
+                  ),
+                  _buildDrawerTile(
+                    context: context,
+                    icon: Icons.groups_outlined,
+                    title: 'Entertainment Community',
+                    subtitle: 'Collections, discussions & public profiles',
+                    iconColor: const Color(0xFF2DD4BF),
+                    onTap: () => pushScreen(const CommunityHubScreen()),
+                  ),
+                  _buildDrawerTile(
+                    context: context,
+                    icon: Icons.emoji_events_rounded,
+                    title: 'Quizzes & Rewards',
+                    subtitle: 'XP, badges, trivia & watch-hour rewards',
+                    iconColor: const Color(0xFFF59E0B),
+                    onTap: () => pushScreen(const GamificationDashboard()),
+                  ),
+
+                  _buildDrawerSectionHeader('ACCOUNT & ALERTS'),
+                  _buildDrawerTile(
+                    context: context,
+                    icon: Icons.notifications_outlined,
+                    title: 'Notifications',
+                    subtitle: unreadCount > 0
+                        ? '$unreadCount unread alert${unreadCount == 1 ? '' : 's'}'
+                        : 'Releases, episodes & system alerts',
+                    iconColor: const Color(0xFFFB7185),
+                    badgeCount: unreadCount,
+                    onTap: () => pushScreen(const NotificationsScreen()),
+                  ),
+                  _buildDrawerTile(
+                    context: context,
+                    icon: Icons.person_outline_rounded,
+                    title: 'My Profile',
+                    subtitle: 'Account, watch history & downloads',
+                    iconColor: Colors.white70,
+                    onTap: () => pushScreen(const UserProfileScreen()),
+                  ),
+                  _buildDrawerTile(
+                    context: context,
+                    icon: Icons.workspace_premium_outlined,
+                    title: 'Subscription & Plans',
+                    subtitle: 'Free, Silver, Gold, Diamond & Family',
+                    iconColor: const Color(0xFFFBBF24),
+                    onTap: () => pushScreen(const SubscriptionScreen()),
+                  ),
+                  _buildDrawerTile(
+                    context: context,
+                    icon: Icons.settings_outlined,
+                    title: 'App Settings',
+                    subtitle: 'Theme, language & playback preferences',
+                    iconColor: Colors.white60,
+                    onTap: () => pushScreen(const SettingsScreen()),
+                  ),
+                  const SizedBox(height: 12),
+                ],
               ),
             ),
           ],
@@ -446,8 +690,42 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     return Scaffold(
       extendBodyBehindAppBar: true,
+      drawer: widget.onOpenSidebar == null
+          ? _buildSidebarDrawer(context, pushScreen)
+          : null,
       appBar: AppBar(
-        titleSpacing: 14,
+        automaticallyImplyLeading: false,
+        titleSpacing: 8,
+        leading: Builder(
+          builder: (drawerCtx) => Padding(
+            padding: const EdgeInsets.only(left: 10),
+            child: Center(
+              child: Consumer(
+                builder: (context, ref, child) {
+                  final notificationsState = ref.watch(notificationsProvider);
+                  int unreadCount = 0;
+                  if (notificationsState.hasValue) {
+                    unreadCount = notificationsState.value!
+                        .where((n) => n['is_read'] != true)
+                        .length;
+                  }
+                  return _buildTopBarIconButton(
+                    tooltip: 'Open Menu',
+                    icon: Icons.menu_rounded,
+                    badgeCount: unreadCount,
+                    onPressed: () {
+                      if (widget.onOpenSidebar != null) {
+                        widget.onOpenSidebar!();
+                      } else {
+                        Scaffold.of(drawerCtx).openDrawer();
+                      }
+                    },
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -508,111 +786,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ],
             ),
           ),
-        ),
-        actions: [
-          _buildTopBarIconButton(
-            tooltip: 'Search Movies & Series',
-            icon: Icons.search_rounded,
-            onPressed: () => pushScreen(const SearchScreen()),
-          ),
-          const SizedBox(width: 8),
-          _buildTopBarIconButton(
-            tooltip: 'Quizzes & Rewards',
-            icon: Icons.emoji_events_rounded,
-            iconColor: const Color(0xFFF59E0B),
-            onPressed: () => pushScreen(const GamificationDashboard()),
-          ),
-          const SizedBox(width: 8),
-          Consumer(
-            builder: (context, ref, child) {
-              final notificationsState = ref.watch(notificationsProvider);
-              int unreadCount = 0;
-              if (notificationsState.hasValue) {
-                unreadCount = notificationsState.value!
-                    .where((n) => n['is_read'] != true)
-                    .length;
-              }
-              return _buildTopBarIconButton(
-                tooltip: 'Notifications',
-                icon: Icons.notifications_outlined,
-                badgeCount: unreadCount,
-                onPressed: () => pushScreen(const NotificationsScreen()),
-              );
-            },
-          ),
-          const SizedBox(width: 8),
-          _buildTopBarIconButton(
-            tooltip: _showQuickTopBar ? 'Hide Quick Menu' : 'Quick Menu',
-            icon: _showQuickTopBar
-                ? Icons.expand_less_rounded
-                : Icons.apps_rounded,
-            isActive: _showQuickTopBar,
-            onPressed: () =>
-                setState(() => _showQuickTopBar = !_showQuickTopBar),
-          ),
-          const SizedBox(width: 12),
-        ],
-        bottom: PreferredSize(
-          preferredSize: Size.fromHeight(_showQuickTopBar ? 48 : 0),
-          child: _showQuickTopBar
-              ? SizedBox(
-                  height: 48,
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(14, 2, 14, 10),
-                    child: Row(
-                      children: [
-                        _buildTopQuickPill(
-                          icon: Icons.explore_outlined,
-                          label: 'Discover',
-                          onTap: () =>
-                              pushScreen(const UnifiedDiscoveryScreen()),
-                        ),
-                        const SizedBox(width: 10),
-                        _buildTopQuickPill(
-                          icon: Icons.live_tv_outlined,
-                          label: 'TV Series',
-                          onTap: () => pushScreen(const SeriesDiscoverScreen()),
-                        ),
-                        const SizedBox(width: 10),
-                        _buildTopQuickPill(
-                          icon: Icons.emoji_events_rounded,
-                          label: 'Quizzes & Rewards',
-                          accentColor: const Color(0xFFF59E0B),
-                          onTap: () =>
-                              pushScreen(const GamificationDashboard()),
-                        ),
-                        const SizedBox(width: 10),
-                        _buildTopQuickPill(
-                          icon: Icons.person_outline,
-                          label: 'Profile',
-                          onTap: () => pushScreen(const UserProfileScreen()),
-                        ),
-                        const SizedBox(width: 10),
-                        _buildTopQuickPill(
-                          icon: Icons.explore_rounded,
-                          label: 'Explore',
-                          accentColor: primaryPurpleLight,
-                          onTap: () => pushScreen(const ExploreScreen()),
-                        ),
-                        const SizedBox(width: 10),
-                        _buildTopQuickPill(
-                          icon: Icons.search_rounded,
-                          label: 'Search',
-                          onTap: () => pushScreen(const SearchScreen()),
-                        ),
-                        const SizedBox(width: 10),
-                        _buildTopQuickPill(
-                          icon: Icons.notifications_outlined,
-                          label: 'Notifications',
-                          onTap: () => pushScreen(const NotificationsScreen()),
-                        ),
-                      ],
-                    ),
-                  ),
-                )
-              : const SizedBox.shrink(),
         ),
       ),
       body: RefreshIndicator(

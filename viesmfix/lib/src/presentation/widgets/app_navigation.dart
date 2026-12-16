@@ -235,10 +235,22 @@ class _AppSideNavState extends State<AppSideNav> {
               ),
               _buildNavItem(9, Icons.person_outline, Icons.person, 'Profile'),
               _buildNavItem(
+                11,
+                Icons.notifications_none,
+                Icons.notifications,
+                'Notifications',
+              ),
+              _buildNavItem(
                 10,
                 Icons.settings_outlined,
                 Icons.settings,
                 'Settings',
+              ),
+              _buildNavItem(
+                12,
+                Icons.feedback_outlined,
+                Icons.feedback,
+                'Feedback',
               ),
               const SizedBox(height: 32),
             ],
